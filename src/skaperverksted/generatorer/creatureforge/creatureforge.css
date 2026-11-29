@@ -36,88 +36,48 @@
   inset: 0;
   pointer-events: none;
   font-size: 13px;
+  color: var(--fg);
 }
-
 .cf-overlegg button,
-.cf-overlegg .cf-meny,
-.cf-overlegg .cf-tom {
+.cf-overlegg select,
+.cf-overlegg [role='toolbar'],
+.cf-overlegg .cf-bunn {
   pointer-events: auto;
 }
-
-.cf-overlegg button {
-  font: inherit;
-  cursor: pointer;
-}
-
 .cf-overlegg :focus-visible {
-  outline: 2px solid var(--fokus);
+  outline: 2px solid var(--fokus, #6a2fe0);
   outline-offset: 2px;
 }
 
-/* empty state */
-.cf-tom {
+/* top: the wiggle and the check chip */
+.cf-topp {
   position: absolute;
-  top: 38%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  max-width: min(360px, calc(100% - 32px));
-  padding: 16px 20px;
-  border: 1px solid var(--linje);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--panel, #f6f8fb) 88%, transparent);
-  color: var(--fg);
-  text-align: center;
-}
-
-.cf-tom h2 {
-  margin: 0 0 4px;
-  font-family: var(--font-overskrift, inherit);
-  font-size: 18px;
-  font-weight: 400;
-}
-
-.cf-tom p {
-  margin: 0;
-  color: var(--fg-dempet);
-}
-
-/* view toolbar and status */
-.cf-verktoy {
-  position: absolute;
-  top: 48px;
+  /* below the prototype label */
+  top: 140px;
   left: 12px;
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  max-width: calc(100% - 24px);
 }
-
-.cf-verktoy > button,
-.cf-segment button,
+.cf-knapp,
 .cf-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--linje);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel, #f6f8fb) 90%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel, #f6f8fb) 92%, transparent);
   color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
-
-.cf-verktoy > button[aria-pressed='true'],
-.cf-segment button[aria-checked='true'] {
-  border-color: var(--dp-lilla, #883dff);
-  background: var(--dp-lilla, #883dff);
+.cf-knapp[aria-pressed='true'] {
+  background: var(--handling-hover, #6a2fe0);
+  border-color: var(--handling-hover, #6a2fe0);
   color: #fff;
 }
-
-.cf-segment {
-  display: inline-flex;
-  gap: 2px;
-}
-
 .cf-status {
   position: absolute;
   top: 132px;
@@ -126,458 +86,324 @@
   align-items: flex-end;
   gap: 0;
   padding: 4px 10px;
-  font-weight: 600;
   line-height: 1.3;
 }
-
 .cf-status.gronn {
   color: #1d6b3f;
 }
-
 .cf-status.gul {
   color: var(--advarsel-mork, #8a5200);
 }
-
 .cf-status.rod {
   color: #b3261e;
 }
-
 .cf-status.gra {
   color: var(--fg-dempet);
 }
-
 .cf-status-merk {
   font-size: 11px;
   font-weight: 400;
   color: var(--fg-dempet);
 }
 
-/* joint markers and snap points */
-.cf-leddmerke {
+/* the glowing joints a module fits */
+.cf-mal {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  padding: 0;
-  border: 2px solid var(--dp-lilla, #883dff);
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
   border-radius: 50%;
-  background: color-mix(in srgb, #fff 70%, transparent);
+  border: 3px solid #fff;
+  background: color-mix(in srgb, var(--handling-hover, #6a2fe0) 70%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--handling-hover, #6a2fe0) 35%, transparent),
+    0 2px 8px rgb(0 0 0 / 25%);
+  cursor: pointer;
+  animation: cf-puls 1.4s ease-in-out infinite;
 }
-
-.cf-leddmerke.valgt {
-  background: var(--dp-lilla, #883dff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #883dff) 30%, transparent);
+.cf-mal:hover,
+.cf-mal.aktiv {
+  transform: scale(1.3);
+  background: var(--handling-hover, #6a2fe0);
 }
-
-.cf-snap {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border: 2px dashed var(--dp-lilla, #883dff);
-  border-radius: 50%;
-  background: color-mix(in srgb, #fff 55%, transparent);
+@keyframes cf-puls {
+  50% {
+    box-shadow:
+      0 0 0 9px color-mix(in srgb, var(--handling-hover, #6a2fe0) 12%, transparent),
+      0 2px 8px rgb(0 0 0 / 25%);
+  }
 }
-
-.cf-snap.aktiv {
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border: 3px solid #1d8a4e;
-  background: color-mix(in srgb, #1d8a4e 25%, transparent);
-}
-
-.cf-snap span {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translate(-50%, 4px);
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--panel, #f6f8fb);
-  color: var(--fg);
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.cf-drahjelp {
-  position: absolute;
-  top: 88px;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 6px 12px;
+.cf-spokelse {
+  z-index: 50;
+  transform: translate(14px, 14px);
+  padding: 4px 8px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--panel, #f6f8fb) 92%, transparent);
-  color: var(--fg);
-  white-space: nowrap;
+  background: var(--handling-hover, #6a2fe0);
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;
 }
 
-/* bottom tab bar, partly transparent over the canvas */
+/* quick tools above the selected module */
+.cf-hurtig {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  transform: translate(-50%, -100%);
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  background: var(--overflate, #fff);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
+}
+.cf-ikonknapp {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 20px;
+  cursor: pointer;
+}
+.cf-ikonknapp:hover,
+.cf-ikonknapp[aria-pressed='true'] {
+  background: var(--panel-2, #e8ecf4);
+}
+.cf-ikonknapp.fare {
+  color: #b3261e;
+}
+
+/* the building tray */
 .cf-bunn {
   position: absolute;
   left: 50%;
   bottom: 12px;
+  width: min(760px, calc(100% - 24px));
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 24px));
-  pointer-events: none;
-}
-
-.cf-meny {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--linje) 80%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--panel, #f6f8fb) 78%, transparent);
+  border: 1px solid var(--linje);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--overflate, #fff) 88%, transparent);
   backdrop-filter: blur(6px);
-  color: var(--fg);
+  box-shadow: 0 6px 24px rgb(20 30 60 / 14%);
 }
-
-.cf-panel {
-  padding: 10px 12px 6px;
-}
-
-.cf-runde-rad {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.cf-runde {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  touch-action: none;
-}
-
-.cf-runde-sirkel {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border: 1px solid var(--linje-sterk);
-  border-radius: 50%;
-  background: var(--panel, #f6f8fb);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.cf-runde:hover:not([aria-disabled='true']) .cf-runde-sirkel,
-.cf-runde[aria-expanded='true'] .cf-runde-sirkel,
-.cf-runde.drar .cf-runde-sirkel {
-  border-color: var(--dp-lilla, #883dff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #883dff) 22%, transparent);
-}
-
-.cf-runde[aria-disabled='true'] {
-  cursor: not-allowed;
-}
-
-.cf-runde[aria-disabled='true'] .cf-runde-sirkel {
-  border-style: dashed;
-  color: var(--fg-dempet);
-}
-
-.cf-planlagt {
-  margin: 4px 0;
-  color: var(--fg-dempet);
-}
-
-.cf-planlagt.kort {
-  flex: 1 1 140px;
-  align-self: center;
-  font-size: 12px;
-}
-
 .cf-faner {
   display: flex;
-  border-top: 1px solid color-mix(in srgb, var(--linje) 70%, transparent);
+  gap: 2px;
+  padding: 6px 8px 0;
+  overflow-x: auto;
 }
-
-.cf-faner [role='tab'] {
-  flex: 1;
-  min-height: 40px;
-  padding: 0 8px;
+.cf-fane {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: none;
-  color: var(--fg);
-}
-
-.cf-faner [role='tab'][aria-selected='true'] {
-  border-bottom-color: var(--dp-lilla, #883dff);
-  font-weight: 600;
-}
-
-.cf-faner [role='tab'].planlagt {
   color: var(--fg-dempet);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
-
+.cf-fane[aria-selected='true'] {
+  color: var(--fg);
+  border-bottom-color: var(--handling-hover, #6a2fe0);
+}
 .cf-kommer {
   font-size: 11px;
+  font-weight: 400;
 }
-
-.cf-feste {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
+.cf-kortrad {
   display: flex;
-  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  overflow-x: auto;
+}
+.cf-kort {
+  flex: none;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--linje);
-  border-radius: 10px;
+  gap: 2px;
+  width: 96px;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
   background: var(--panel, #f6f8fb);
-}
-
-.cf-feste p {
-  margin: 0 4px 0 0;
-}
-
-.cf-feste button {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--dp-lilla, #883dff);
-  border-radius: 8px;
-  background: none;
   color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: grab;
+  touch-action: manipulation;
 }
-
-.cf-feste .cf-avbryt {
+.cf-kort:hover {
   border-color: var(--linje);
 }
-
-.cf-drahint {
-  position: fixed;
-  z-index: 50;
-  transform: translate(12px, 12px);
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--dp-lilla, #883dff);
-  color: #fff;
+.cf-kort[aria-pressed='true'] {
+  border-color: var(--handling-hover, #6a2fe0);
+  background: color-mix(in srgb, var(--handling-hover, #6a2fe0) 10%, var(--panel, #f6f8fb));
+}
+.cf-kort img {
+  width: 72px;
+  height: 72px;
   pointer-events: none;
-  white-space: nowrap;
+}
+.cf-tomt {
+  margin: 0;
+  padding: 8px;
+  color: var(--fg-dempet);
+}
+.cf-festeliste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.cf-feste {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--linje);
+  border-radius: 8px;
+  background: var(--overflate, #fff);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.cf-feste.avbryt {
+  color: var(--fg-dempet);
+}
+.cf-hjelpelinje {
+  margin: 0;
+  padding: 0 12px 8px;
+  min-height: 1em;
+  color: var(--fg-dempet);
+}
+.cf-hjelpelinje:empty {
+  display: none;
 }
 
 /* properties */
-.cf-egenskaper .cf-hjelp {
-  margin: 4px 12px 8px;
+.cf-hjelp {
+  margin: 4px 0 8px;
   color: var(--fg-dempet);
   line-height: 1.45;
 }
-
-.cf-liste {
-  margin: 0;
-  padding: 0 8px 8px;
-  list-style: none;
+.cf-stortbilde {
+  display: block;
+  margin: 0 auto 6px;
 }
-
-.cf-liste button {
-  display: flex;
+.cf-felt {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  margin: 8px 0;
+}
+.cf-felt select {
   min-height: 32px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--fg);
-  text-align: left;
-}
-
-.cf-liste button:hover {
-  background: var(--panel-2);
-}
-
-.cf-farge {
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--linje-sterk);
-  border-radius: 3px;
-}
-
-.cf-leddprikk {
-  width: 12px;
-  height: 12px;
-  margin: 0 1px;
-  border: 2px solid var(--dp-lilla, #883dff);
-  border-radius: 50%;
-}
-
-.cf-funn {
-  margin: 0;
-  padding: 0 12px 10px;
-  list-style: none;
-}
-
-.cf-funn li {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 8px;
-  padding: 6px 8px;
-  border-left: 3px solid var(--linje);
-  line-height: 1.4;
-}
-
-.cf-funn li.feil {
-  border-left-color: #b3261e;
-}
-
-.cf-funn li.advarsel {
-  border-left-color: #c78a00;
-}
-
-.cf-funn .cf-regel {
-  color: var(--fg-dempet);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.cf-toleranse {
-  margin-bottom: 4px;
-}
-
-.cf-sikkerhet {
-  display: flex;
-  gap: 8px;
-  margin: -2px 12px 6px;
-  color: var(--fg-dempet);
-  font-size: 12px;
-}
-
-.cf-lenkeknapp {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--lenke);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.cf-profil {
-  margin: 4px 12px 10px;
-}
-
-.cf-profil summary {
-  cursor: pointer;
-}
-
-.cf-profil dl {
-  margin: 6px 0 0;
-}
-
-.cf-profil dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 0;
-  border-bottom: 1px solid var(--linje);
-}
-
-.cf-profil dd {
-  margin: 0;
-  text-align: right;
-}
-
-.cf-v3 {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.cf-v3 legend {
-  padding: 6px 12px 0;
-  color: var(--fg-dempet);
-}
-
-.cf-tekstfelt {
-  display: grid;
-  gap: 4px;
-  margin: 4px 12px 8px;
-}
-
-.cf-tekstfelt input,
-.cf-tekstfelt select {
-  min-height: var(--kontroll-h);
-  padding: 0 8px;
-  border: 1px solid var(--linje);
-  border-radius: var(--radius-felt);
-  background: var(--overflate);
-  color: var(--fg);
   font: inherit;
 }
-
+.cf-fargeprikk {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--linje);
+}
 .cf-avkrysning {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 12px 8px;
+  margin: 8px 0;
 }
-
-.cf-knapperad {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 12px;
-}
-
-.cf-knapperad button,
 .cf-slett {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--linje);
+  width: 100%;
+  min-height: 36px;
+  margin-top: 8px;
+  border: 1px solid #b3261e;
   border-radius: 8px;
   background: none;
-  color: var(--fg);
+  color: #b3261e;
   font: inherit;
   cursor: pointer;
 }
-
-.cf-slett {
-  margin: 4px 12px 12px;
-  border-color: #b3261e;
+.cf-liste {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.cf-liste button,
+.cf-lenke {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lenke, #5b24c9);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cf-funn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.cf-funn li {
+  display: grid;
+  gap: 2px;
+}
+.cf-niva {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cf-funn .feil .cf-niva {
   color: #b3261e;
+}
+.cf-funn .advarsel .cf-niva {
+  color: var(--advarsel-mork, #8a5200);
+}
+.cf-maal {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0 0 8px;
+}
+.cf-maal dt {
+  color: var(--fg-dempet);
+}
+.cf-maal dd {
+  margin: 0;
 }
 
 @media (max-width: 760px) {
-  .cf-tom {
-    top: 56%;
-  }
-
-  /* below the shared camera buttons and the prototype label */
-  .cf-verktoy {
+  /* below the camera presets and the prototype label */
+  .cf-topp {
     top: 136px;
-    left: 8px;
   }
-
   .cf-status {
-    top: 176px;
-    right: 8px;
+    top: 136px;
   }
-
-  .cf-drahjelp {
-    top: 216px;
-    white-space: normal;
-    max-width: calc(100% - 24px);
-  }
-
   .cf-bunn {
     bottom: 8px;
     width: calc(100% - 16px);
   }
-
-  .cf-runde-sirkel {
+  .cf-kort {
+    width: 80px;
+  }
+  .cf-kort img {
     width: 56px;
     height: 56px;
-    font-size: 11px;
   }
+}
 
-  .cf-planlagt.kort {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .cf-mal {
+    animation: none;
   }
 }

@@ -5,11 +5,9 @@
 import { tomtDokument, type Dokument } from '../../core/dokument';
 import type { GeneratorPlugin } from '../../core/generator';
 import { standardPrinter } from '../../core/materialer';
-import { beregn } from './beregning';
-import type { CfResultat } from './bygg';
-import { SIKKERHET_NAVN, STANDARDPROFIL } from './ledd';
+import { byggCreature, type CfResultat } from './bygg';
 import { meta } from './meta';
-import { tomtProsjekt } from './parametre';
+import { SKJEMA, tomtProsjekt } from './prosjekt';
 
 export const PROTOTYPEMERKE = 'Prototype: leddene er ikke testprintet';
 
@@ -19,31 +17,19 @@ export function kontrollrapport(dok: Dokument, r: CfResultat): string {
     {
       verktoy: meta.navn,
       prosjekt: dok.navn,
-      revisjon: r.revisjon,
       laget: new Date().toISOString(),
       enheter: 'mm',
-      printposisjon: 'Liggende på ryggen, forsiden opp, alle ledd i null.',
+      moduler: r.katalog,
+      printposisjon: 'Liggende flatt på plata, alle ledd ferdig montert (print-in-place). Ingen støtte.',
       status: r.status,
       fysiskTestet: false,
-      profil: r.profil && {
-        id: r.profil.id,
-        versjon: r.profil.versjon,
-        fysiskStatus: r.profil.fysiskStatus,
-        maal: Object.fromEntries(
-          Object.entries(r.profil.maal).map(([k, m]) => [
-            k,
-            { verdi: m.verdi, enhet: m.enhet, sikkerhet: SIKKERHET_NAVN[m.sikkerhet] },
-          ]),
-        ),
-      },
-      toleranser: r.toleranser,
       deler: r.deler.map((d) => ({
         id: d.id,
         navn: d.navn,
         farge: d.materialId,
         trekanter: d.mesh.indekser.length / 3,
       })),
-      ledd: r.ledd.map((l) => ({ id: l.id, sving: l.sving, fangst: Math.round(l.fangst * 100) / 100 })),
+      ledd: r.ledd.map((l) => ({ modul: l.modulId, vinkel: l.vinkel, maltGrense: l.grense })),
       funn: r.funn,
     },
     null,
@@ -66,10 +52,15 @@ export const creatureKjerne: Omit<GeneratorPlugin, 'ui'> = {
       hoyde: standardPrinter.byggHoyde,
       printerProfilId: standardPrinter.id,
     });
-    const p = tomtProsjekt({ id: STANDARDPROFIL.id, versjon: STANDARDPROFIL.versjon });
-    return { ...dok, parametre: p as unknown as Record<string, unknown> };
+    return { ...dok, parametre: tomtProsjekt() as unknown as Record<string, unknown> };
   },
-  byggModell: (dok) => beregn(dok.parametre),
+  // Projects from the first prototype (base shapes and domes) cannot be built from modules; they
+  // open empty (Sivert, 2026-11-29: «start helt på nytt»).
+  lesInn(dok) {
+    if ((dok.parametre as { skjema?: string }).skjema === SKJEMA) return dok;
+    return { ...dok, parametre: tomtProsjekt() as unknown as Record<string, unknown> };
+  },
+  byggModell: (dok) => byggCreature(dok.parametre, dok.plate),
   eksport(dok, modell) {
     const r = modell as CfResultat;
     const rode = (r.funn ?? []).filter((f) => f.niva === 'feil');
@@ -80,9 +71,9 @@ export const creatureKjerne: Omit<GeneratorPlugin, 'ui'> = {
           ? `Rett dette først: ${rode.map((f) => f.tittel).join('; ')}. Prosjektet kan fortsatt lagres.`
           : undefined,
       merknad:
-        'Filene er i printposisjon: figuren ligger på ryggen med alle ledd i null. Leddene er en prøveprofil og er ikke testprintet, så det er ikke kjent om de løsner eller tåler bruk. Figuren er ikke testet som leke.',
+        'Filene er i printposisjon: figuren ligger flatt på plata, i ett stykke, med leddene ferdig montert, og trenger ikke støtte. Ikke skaler modellen, for da krymper klaringen i leddene. Leddene er ikke testprintet, og figuren er ikke testet som leke.',
       stlPerDel: true,
-      vedlegg: r.funn && {
+      vedlegg: {
         navn: 'Kontrollrapport (JSON)',
         filnavn: `${dok.navn || 'figur'}-kontrollrapport.json`,
         innhold: kontrollrapport(dok, r),

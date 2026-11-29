@@ -1,318 +1,269 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { volum } from '../../geometri/mesh';
-import { byggCreature, type CfResultat } from './bygg';
-import { antallBiter, tetthet } from './kontroll';
-import { kuppelFelt, kuppelSenter } from './kuppel';
+import { byggMedKatalog } from './bygg';
+import { creatureKjerne } from './kjerne';
+import { finnModul, hentKatalog, hentMesh, settKilde, type Katalog } from './katalog';
+import { kolliderer, verdensomriss } from './kollisjon';
 import {
-  KJEDELEDD_PROVE,
-  KJEDELEDD_PROVE_2,
-  mekanisme,
-  STANDARDPROFIL,
-  STIFTLEDD_PROVE,
-  toleranser,
-} from './ledd';
-import { lagRutenett, marsjer } from './marsj';
-import { tomtProsjekt, valider, type CfParametre, type Ledd } from './parametre';
-import { finnPunkt, koble, krumning, leddTil, ledigeFor, leggTilRot, plasser, slett } from './plassering';
-import { kule } from './sdf';
-import { pluss, skaler, type V3 } from './vektor';
+  endreModul,
+  invers,
+  gang,
+  koblingIVerden,
+  kollisjoner,
+  leddgrense,
+  ledige,
+  leggTil,
+  plasser,
+  slett,
+  speilvendt,
+} from './plassering';
+import { tomtProsjekt, valider, type CfProsjekt } from './prosjekt';
 
-const profil = { id: KJEDELEDD_PROVE.id, versjon: KJEDELEDD_PROVE.versjon };
+const MAPPE = join(process.cwd(), 'public', 'skaperverksted', 'creatureforge');
+settKilde(async (fil) => {
+  const b = readFileSync(join(MAPPE, fil));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+});
 
-function figur(): CfParametre {
-  const a = leggTilRot(tomtProsjekt(profil), 'hode');
-  if (!a.ok) throw new Error(a.grunn);
-  const b = koble(a.p, 'overkropp', { del: a.id, punkt: 'hals' });
-  if (!b.ok) throw new Error(b.grunn);
-  return b.p;
+let k: Katalog;
+beforeAll(async () => {
+  k = await hentKatalog();
+});
+
+/** Adds modules in turn; each entry is [type, parent index, parent connector]. */
+function figur(...steg: [string, number?, string?][]): CfProsjekt {
+  let p = tomtProsjekt();
+  const ider: string[] = [];
+  for (const [type, forelder, kobling] of steg) {
+    const r = leggTil(
+      p,
+      k,
+      type,
+      forelder === undefined ? undefined : { modulId: ider[forelder]!, kobling: kobling! },
+    );
+    if (!r.ok) throw new Error(r.grunn);
+    p = r.p;
+    ider.push(r.id);
+  }
+  return p;
 }
 
-const medLedd = (p: CfParametre, endring: Partial<Ledd>): CfParametre => ({
-  ...p,
-  ledd: p.ledd.map((l) => ({ ...l, ...endring, kuppel: { ...l.kuppel, ...(endring.kuppel ?? {}) } })),
-});
+async function mesher(p: CfProsjekt) {
+  const m = new Map<string, { posisjoner: Float32Array; indekser: Uint32Array }>();
+  for (const x of p.moduler) m.set(x.id, await hentMesh(finnModul(k, x.type)!));
+  return m;
+}
 
-const regler = (r: CfResultat, niva: 'feil' | 'advarsel' | 'info') =>
-  r.funn.filter((f) => f.niva === niva).map((f) => f.regel);
-
-describe('Creature Forge: prosjekt og hierarki', () => {
-  test('et tomt prosjekt og en figur er gyldige', () => {
-    expect(valider(tomtProsjekt(profil)).ok).toBe(true);
-    expect(valider(figur()).ok).toBe(true);
-  });
-
-  test('avviser to røtter, ukjente snappunkter og ledd som ikke passer', () => {
-    const p = figur();
-    const [hode, kropp] = p.deler;
-    expect(valider({ ...p, ledd: [] }).ok).toBe(false);
-    expect(valider(medLedd(p, { forelder: { del: hode!.id, punkt: 'finnes-ikke' } })).ok).toBe(false);
-    // a part cannot hang on itself, and the sides must differ
-    expect(valider(medLedd(p, { forelder: { del: kropp!.id, punkt: 'hofte' } })).ok).toBe(false);
-    expect(valider({ ...p, deler: [{ ...hode!, lengde: 500 }, kropp!] }).ok).toBe(false);
-  });
-
-  test('en del fester seg bare på et ledig snappunkt som passer, med et ledd', () => {
-    const a = leggTilRot(tomtProsjekt(profil), 'hode');
-    if (!a.ok) throw new Error();
-    expect(ledigeFor(a.p, 'overkropp').map((l) => l.forelder.punkt)).toEqual(['hals']);
-    expect(ledigeFor(a.p, 'hode')).toEqual([]);
-    const b = koble(a.p, 'overkropp', { del: a.id, punkt: 'hals' });
-    expect(b.ok).toBe(true);
-    if (!b.ok) return;
-    expect(b.p.ledd).toHaveLength(1);
-    expect(b.p.ledd[0]!.barn).toEqual({ del: b.id, punkt: 'hals' });
-    // the neck is taken now
-    expect(ledigeFor(b.p, 'overkropp')).toEqual([]);
-    expect(koble(b.p, 'overkropp', { del: a.id, punkt: 'hals' }).ok).toBe(false);
-    expect(koble(a.p, 'overkropp', { del: a.id, punkt: 'nese' }).ok).toBe(false);
-  });
-
-  test('barnet henger under hodet og følger når hodet flyttes eller roteres', () => {
-    const p = figur();
-    const [hode, kropp] = p.deler;
-    const o = plasser(p);
-    const ph = o.deler.get(hode!.id)!,
-      pk = o.deler.get(kropp!.id)!;
-    // head bottom at 61 − 17; the upper body sinks 4 mm into it and is 48 mm long
-    expect(pk.t[2]).toBeCloseTo(61 - 17 + 4 - 24, 6);
-    expect(ph.t[2] - pk.t[2]).toBeCloseTo(17 + 24 - 4, 6);
-    const flyttet = plasser({ ...p, deler: [{ ...hode!, posisjon: [10, -5, 61] }, kropp!] });
-    expect(flyttet.deler.get(kropp!.id)!.t).toEqual(
-      pluss(pk.t, [10, -5, 0]).map((v) => expect.closeTo(v, 6)),
-    );
-    const dreid = plasser({ ...p, deler: [{ ...hode!, rotasjon: [0, 90, 0] }, kropp!] });
-    const t = dreid.deler.get(kropp!.id)!.t;
-    // turned 90° about Y, the upper body hangs out to the side (−X) at the head's height
-    expect(t[0]).toBeCloseTo(-(17 + 24 - 4), 6);
-    expect(t[2]).toBeCloseTo(61, 6);
-  });
-
-  test('sletting tar med det som henger under', () => {
-    const p = figur();
-    expect(slett(p, p.deler[0]!.id).deler).toEqual([]);
-    const uten = slett(p, p.deler[1]!.id);
-    expect(uten.deler).toHaveLength(1);
-    expect(uten.ledd).toEqual([]);
-    expect(leddTil(uten, p.deler[0]!.id)).toBeUndefined();
-  });
-});
-
-describe('Creature Forge: kuppelen', () => {
-  const k = { diameter: 24, dybde: 0, helning: 0, retning: 0, tykkelseSenter: 6, tykkelseKant: 2 };
-
-  test('tykkelsen i sentrum og i kanten styres hver for seg', () => {
-    const f = kuppelFelt(k);
-    expect(f(2.9, 0, 0)).toBeLessThan(0);
-    expect(f(3.1, 0, 0)).toBeGreaterThan(0);
-    // near the rim (radius 11.5 of 12) the cut is about 2.2 mm thick
-    const halv = (6 + (2 - 6) * (11.5 / 12)) / 2;
-    expect(f(halv - 0.1, 11.5, 0)).toBeLessThan(0);
-    expect(f(halv + 0.1, 11.5, 0)).toBeGreaterThan(0);
-    const tynnKant = kuppelFelt({ ...k, tykkelseKant: 0.5 });
-    expect(tynnKant(2.9, 0, 0)).toBeLessThan(0);
-    expect(tynnKant(halv - 0.1, 11.5, 0)).toBeGreaterThan(0);
-  });
-
-  test('dybden løfter kanten mot foreldredelen, toppen ligger i leddpunktet', () => {
-    const f = kuppelFelt({ ...k, dybde: 4, tykkelseSenter: 1, tykkelseKant: 1 });
-    expect(f(0, 0, 0)).toBeLessThan(0);
-    expect(f(1, 0, 0)).toBeGreaterThan(0);
-    // the rim lies 4 mm towards the parent (−t)
-    expect(f(-4, 11.9, 0)).toBeLessThan(0);
-    expect(f(0, 11.9, 0)).toBeGreaterThan(0);
-  });
-
-  test('vinkel og orientering dreier kuppelen', () => {
-    const rett = kuppelFelt({ ...k, tykkelseSenter: 1, tykkelseKant: 1 });
-    const skra = kuppelFelt({ ...k, tykkelseSenter: 1, tykkelseKant: 1, helning: 30 });
-    // tilted 30° towards up (v), a point on the tilted disc is in the cut only for the tilted dome
-    const p: V3 = skaler([-Math.sin(Math.PI / 6), 0, Math.cos(Math.PI / 6)], 8);
-    expect(skra(...p)).toBeLessThan(0);
-    expect(rett(...p)).toBeGreaterThan(0);
-    const mot = kuppelFelt({ ...k, tykkelseSenter: 1, tykkelseKant: 1, helning: 30, retning: 90 });
-    expect(mot(...p)).toBeGreaterThan(0);
-  });
-
-  test('kuppelen er et lukket volum', () => {
-    const m = marsjer(lagRutenett({ min: [-20, -20, -20], maks: [20, 20, 20] }, 0.5, 600_000), kuppelFelt(k));
-    expect(tetthet(m).lukket).toBe(true);
-    expect(volum(m)).toBeGreaterThan(0);
-  });
-});
-
-describe('Creature Forge: mekanismene', () => {
-  test('hetten og knotten er fanget med prøveprofilen', () => {
-    const tol = toleranser(tomtProsjekt(profil), KJEDELEDD_PROVE);
-    for (const m of ['kjede', 'knott'] as const)
-      expect(mekanisme(m, KJEDELEDD_PROVE, tol).fangst).toBeGreaterThanOrEqual(
-        KJEDELEDD_PROVE.maal.minFang.verdi,
-      );
-  });
-
-  test('en kule gir et lukket mesh med marsjeringen', () => {
-    const m = marsjer(lagRutenett({ min: [-5, -5, -5], maks: [5, 5, 5] }, 0.4, 200_000), kule(4));
-    expect(tetthet(m).lukket).toBe(true);
-    expect(antallBiter(m)).toBe(1);
-    expect(Math.abs(volum(m) / ((4 / 3) * Math.PI * 64) - 1)).toBeLessThan(0.03);
-  });
-});
-
-describe('Creature Forge: bygget figur', () => {
-  const p = figur();
-  const r = byggCreature(p);
-
-  test('hver del er tett og i ett stykke, og delene holder klaringen', () => {
-    expect(r.deler).toHaveLength(2);
-    for (const d of r.deler) {
-      expect(tetthet(d.mesh).lukket).toBe(true);
-      expect(antallBiter(d.mesh)).toBe(1);
+describe('Creature Forge: modulene fra Blender', () => {
+  test('ni moduler, alle tette og i ett stykke, med ett leddstandard', () => {
+    expect(k.moduler.map((m) => m.id)).toEqual([
+      'hode-drage',
+      'hode-rund',
+      'hals',
+      'kropp',
+      'skulder',
+      'hale',
+      'halespiss',
+      'bein',
+      'vinge',
+    ]);
+    for (const m of k.moduler) {
+      expect(m.kontroll.lukket).toBe(true);
+      expect(m.kontroll.biter).toBe(1);
+      expect(m.volum).toBeGreaterThan(1000);
+      expect(m.fotavtrykk.length).toBeGreaterThan(20);
     }
-    expect(regler(r, 'feil')).toEqual([]);
-    expect(regler(r, 'info')).toContain('CF-KLAR-01');
-    expect(r.status).not.toBe('rod');
-  }, 60_000);
-
-  test('eksporten ligger i printposisjon på platen', () => {
-    let minZ = Infinity;
-    for (const d of r.deler)
-      for (let i = 2; i < d.mesh.posisjoner.length; i += 3) minZ = Math.min(minZ, d.mesh.posisjoner[i]!);
-    expect(minZ).toBeCloseTo(0, 5);
-    expect(r.utskrift?.R).toEqual([1, 0, 0, 0, 0, 1, 0, -1, 0]);
+    expect(k.ledd.id).toBe('cf-ledd-1');
+    expect(k.ledd.klaring).toBe(0.4);
   });
 
-  test('knottleddet bygges også uten feil', () => {
-    const k = byggCreature(medLedd(p, { mekanisme: 'knott' }));
-    expect(regler(k, 'feil')).toEqual([]);
-  }, 60_000);
+  test('hvert par hunn × hann holder klaringen i null og svinger minst ±30°', () => {
+    const hunner = k.moduler.flatMap((m) => m.koblinger.filter((x) => x.kjonn === 'hunn')).length;
+    const hanner = k.moduler.flatMap((m) => m.koblinger.filter((x) => x.kjonn === 'hann')).length;
+    expect(k.par).toHaveLength(hunner * hanner * 2);
+    for (const p of k.par) {
+      expect(p.avstand).toBeGreaterThanOrEqual(0.39);
+      expect(Math.min(p.minus, p.pluss)).toBeGreaterThanOrEqual(30);
+    }
+  });
 
-  test('en tykkere kuppel skjærer mer av begge delene', () => {
-    const tykk = byggCreature(medLedd(p, { kuppel: { ...p.ledd[0]!.kuppel, tykkelseSenter: 9 } }));
-    for (let i = 0; i < 2; i++) expect(volum(tykk.deler[i]!.mesh)).toBeLessThan(volum(r.deler[i]!.mesh) - 1);
-  }, 60_000);
-
-  test('overlapp og for stor klaring i mekanismen blir røde funn', () => {
-    const inni = byggCreature(
-      medLedd(p, { avstand: -14, kuppel: { ...p.ledd[0]!.kuppel, tykkelseSenter: 1 } }),
-    );
-    expect(regler(inni, 'feil')).toContain('CF-KLAR-01');
-    const los = byggCreature({ ...p, toleranser: { klaring: 1.2, spillerom: 1.5 } });
-    expect(regler(los, 'feil')).toContain('CF-FANG-01');
-  }, 60_000);
-
-  test('et ugyldig prosjekt bygges ikke', () => {
-    const u = byggCreature({ skjema: 'feil' });
-    expect(u.deler).toEqual([]);
-    expect(regler(u, 'feil')).toEqual(['CF-PROSJEKT-01']);
+  test('meshene har det antallet punkter og trekanter katalogen sier, og positivt volum', async () => {
+    for (const m of k.moduler) {
+      const mesh = await hentMesh(m);
+      expect(mesh.posisjoner.length).toBe(m.punkter * 3);
+      expect(mesh.indekser.length).toBe(m.trekanter * 3);
+      expect(volum(mesh)).toBeCloseTo(m.volum, -1);
+    }
   });
 });
 
-describe('Creature Forge: dreiepunkt i kuppelen (profil 0.2.0)', () => {
-  const profil2 = { id: KJEDELEDD_PROVE_2.id, versjon: KJEDELEDD_PROVE_2.versjon };
-  const figur2 = (): CfParametre => {
-    const a = leggTilRot(tomtProsjekt(profil2), 'hode');
-    if (!a.ok) throw new Error(a.grunn);
-    const b = koble(a.p, 'overkropp', { del: a.id, punkt: 'hals' });
-    if (!b.ok) throw new Error(b.grunn);
-    return b.p;
-  };
-
-  test('krumningen måles på formen', () => {
-    const p = figur2();
-    const hode = p.deler[0]!;
-    // an ellipsoid 36 wide and 34 tall curves with radius 18² / 17 at its bottom
-    expect(krumning(hode, finnPunkt(hode, 'hals')!)).toBeCloseTo(18 ** 2 / 17, 0);
+describe('Creature Forge: bygging', () => {
+  test('første modul legges på plata, neste festes i et ledig ledd og leddene møtes', () => {
+    const p = figur(['hode-drage'], ['kropp', 0, 'nakke']);
+    const o = plasser(p, k);
+    const [hode, kropp] = p.moduler;
+    const a = koblingIVerden(o.moduler.get(hode!.id)!, finnModul(k, 'hode-drage')!.koblinger[0]!);
+    const b = koblingIVerden(
+      o.moduler.get(kropp!.id)!,
+      finnModul(k, 'kropp')!.koblinger.find((x) => x.id === 'fram')!,
+    );
+    expect(b.x).toBeCloseTo(a.x, 6);
+    expect(b.y).toBeCloseTo(a.y, 6);
+    // the two connectors face each other
+    expect(Math.abs(((b.retning - a.retning + 540) % 360) - 180)).toBeCloseTo(180, 6);
+    // the head's neck is taken, the body's back is free
+    const fri = ledige(p, o).map((l) => `${l.modulId === hode!.id ? 'hode' : 'kropp'}.${l.kobling.id}`);
+    expect(fri).toEqual(['kropp.bak']);
   });
 
-  test('delene står et gap fra hverandre og kuppelen er et kuleskall rundt hodets krumningssenter', () => {
-    const p = figur2();
-    const l = p.ledd[0]!;
-    expect(l.avstand).toBeCloseTo(1, 6);
-    const senter = kuppelSenter(l.kuppel)!;
-    // the centre lies 19 mm plus half the gap behind the joint point, inside the head
-    expect(-senter[0]).toBeCloseTo(18 ** 2 / 17 + 0.5, 0);
-    expect(l.kuppel.tykkelseSenter).toBeLessThan(l.avstand);
+  test('å vri et ledd dreier modulen om leddets akse, og det som henger på følger med', () => {
+    const p = figur(['hode-drage'], ['kropp', 0, 'nakke'], ['hale', 1, 'bak']);
+    const kropp = p.moduler[1]!.id;
+    const vridd = endreModul(p, kropp, { vinkel: 30 });
+    const o0 = plasser(p, k),
+      o1 = plasser(vridd, k);
+    const ledd = finnModul(k, 'kropp')!.koblinger.find((x) => x.id === 'fram')!;
+    const a0 = koblingIVerden(o0.moduler.get(kropp)!, ledd),
+      a1 = koblingIVerden(o1.moduler.get(kropp)!, ledd);
+    expect(a1.x).toBeCloseTo(a0.x, 6);
+    expect(a1.y).toBeCloseTo(a0.y, 6);
+    expect(a1.retning - a0.retning).toBeCloseTo(30, 6);
+    // the tail moved with it
+    const hale = p.moduler[2]!.id;
+    expect(o1.moduler.get(hale)!.M[4]).not.toBeCloseTo(o0.moduler.get(hale)!.M[4], 1);
   });
 
-  test('grunnoppsettet svinger ±60° uten funn, med begge mekanismene', () => {
-    const p = figur2();
-    for (const mekanisme of ['kjede', 'knott'] as const) {
-      const r = byggCreature(medLedd(p, { mekanisme }));
-      expect(r.funn.filter((f) => f.niva !== 'info').map((f) => f.tittel)).toEqual([]);
-      expect(r.ledd[0]!.sving).toEqual({ pluss: 60, minus: 60, maal: 60 });
-      for (const d of r.deler) {
-        expect(tetthet(d.mesh).lukket).toBe(true);
-        expect(antallBiter(d.mesh)).toBe(1);
+  test('leddgrensen er den som er målt i Blender', () => {
+    const p = figur(['hode-drage'], ['skulder', 0, 'nakke'], ['bein', 1, 'venstre'], ['skulder', 1, 'bak']);
+    const o = plasser(p, k);
+    expect(leddgrense(k, o, p.moduler[0]!.id)).toBeNull();
+    expect(leddgrense(k, o, p.moduler[1]!.id)).toBe(65);
+    expect(leddgrense(k, o, p.moduler[2]!.id)).toBe(45);
+    expect(leddgrense(k, o, p.moduler[3]!.id)).toBe(30);
+  });
+
+  test('beina speiles så foten peker fram på begge sider', () => {
+    const p = figur(['hode-drage'], ['skulder', 0, 'nakke'], ['bein', 1, 'venstre'], ['bein', 1, 'hoyre']);
+    const [, sk, v, h] = p.moduler;
+    expect(v!.speilet).not.toBe(h!.speilet);
+    const o = plasser(p, k);
+    const fram = (id: string) => {
+      const M = gang(invers(o.moduler.get(sk!.id)!.M), o.moduler.get(id)!.M);
+      return M[0];
+    };
+    expect(fram(v!.id)).toBeGreaterThan(0.99);
+    expect(fram(h!.id)).toBeGreaterThan(0.99);
+    expect(speilvendt(o.moduler.get(v!.id)!.M)).not.toBe(speilvendt(o.moduler.get(h!.id)!.M));
+  });
+
+  test('en modul kan ikke festes der den ville kommet borti en annen', () => {
+    // a body curled round on itself: the sixth segment at 60° each reaches back to the head
+    let p = figur(['hode-rund'], ['kropp', 0, 'nakke']);
+    for (let i = 0; i < 6; i++) {
+      const siste = p.moduler[p.moduler.length - 1]!;
+      p = endreModul(p, siste.id, { vinkel: 60 });
+      const r = leggTil(p, k, 'kropp', { modulId: siste.id, kobling: 'bak' });
+      if (!r.ok) {
+        expect(r.grunn).toMatch(/^Ikke plass der/);
+        return;
       }
+      p = r.p;
     }
-  }, 120_000);
+    throw new Error('ventet en kollisjon');
+  });
 
-  test('prosjekter med profil 0.1.0 bygges som før', () => {
-    const r = byggCreature(figur());
-    expect(r.profil?.versjon).toBe('0.1.0');
-    expect(r.ledd[0]!.sving.maal).toBe(35);
-  }, 60_000);
+  test('sletting tar med det som henger på', () => {
+    const p = figur(['hode-drage'], ['kropp', 0, 'nakke'], ['hale', 1, 'bak'], ['halespiss', 2, 'bak']);
+    expect(slett(p, p.moduler[1]!.id).moduler).toHaveLength(1);
+  });
+
+  test('valideringen avviser to røtter og ledd som brukes to ganger', () => {
+    const p = figur(['hode-drage'], ['kropp', 0, 'nakke']);
+    expect(valider(p).ok).toBe(true);
+    expect(valider({ ...p, moduler: p.moduler.map((m) => ({ ...m, feste: undefined })) }).ok).toBe(false);
+    const dobbel = { ...p, moduler: [...p.moduler, { ...p.moduler[1]!, id: 'x' }] };
+    expect(valider(dobbel).ok).toBe(false);
+  });
 });
 
-describe('Creature Forge: stiftledd (stiftledd-prove 0.1.0)', () => {
-  const figur3 = (): CfParametre => {
-    const a = leggTilRot(tomtProsjekt({ id: STANDARDPROFIL.id, versjon: STANDARDPROFIL.versjon }), 'hode');
-    if (!a.ok) throw new Error(a.grunn);
-    const b = koble(a.p, 'overkropp', { del: a.id, punkt: 'hals' });
-    if (!b.ok) throw new Error(b.grunn);
-    return b.p;
-  };
-
-  test('nye prosjekter får stiftleddet, og kuppelen er et hulrom i begge delene', () => {
-    expect(STANDARDPROFIL).toBe(STIFTLEDD_PROVE);
-    const l = figur3().ledd[0]!;
-    expect(l.mekanisme).toBe('stifter');
-    expect(l.avstand).toBeCloseTo(1, 6);
-    // thick in the middle for the staples, thin at the rim, and reaching the sides of the upper body
-    expect(l.kuppel.tykkelseSenter).toBeGreaterThan(10);
-    expect(l.kuppel.tykkelseKant).toBeLessThan(l.kuppel.tykkelseSenter / 4);
-    expect(l.kuppel.diameter).toBe(34);
+describe('Creature Forge: kollisjon', () => {
+  const firkant = (x: number): [number, number][] => [
+    [x, 0],
+    [x + 10, 0],
+    [x + 10, 10],
+    [x, 10],
+  ];
+  const I = [1, 0, 0, 1, 0, 0] as const;
+  test('avstand under klaringen, overlapp og fri', () => {
+    const a = verdensomriss(firkant(0), [...I]);
+    expect(kolliderer(a, verdensomriss(firkant(20), [...I]), 0.4)).toBeNull();
+    expect(kolliderer(a, verdensomriss(firkant(10.2), [...I]), 0.4)).toBeCloseTo(0.2, 6);
+    expect(kolliderer(a, verdensomriss(firkant(5), [...I]), 0.4)).toBe(0);
   });
+});
 
-  test('stiftene er hektet i hverandre, én i hver del, med klaring', () => {
-    const tol = toleranser(figur3(), STIFTLEDD_PROVE);
-    const m = mekanisme('stifter', STIFTLEDD_PROVE, tol, 6);
-    const luft = tol.klaring + tol.spillerom;
-    // each crossbar lies in the other staple's loop
-    expect(m.forelderPluss(0.5, 0, 0)).toBeGreaterThan(0);
-    expect(m.barnPluss(-2, 0, 0)).toBeLessThan(0);
-    expect(m.forelderPluss(2, 0, 0)).toBeLessThan(0);
-    // the two staples never come closer than the clearance and the play
-    for (let t = -12; t <= 12; t += 0.25)
-      for (let s = -6; s <= 6; s += 0.25)
-        for (let v = -6; v <= 6; v += 0.5)
-          if (m.barnPluss(t, s, v) <= 0) expect(m.forelderPluss(t, s, v)).toBeGreaterThan(luft - 0.36);
-    expect(m.fangst).toBeGreaterThanOrEqual(STIFTLEDD_PROVE.maal.minFang.verdi);
-  });
-
-  test('grunnoppsettet svinger fritt uten tynne kanter, og delene er tette', () => {
-    const r = byggCreature(figur3());
-    expect(regler(r, 'feil')).toEqual([]);
-    expect(regler(r, 'advarsel').filter((x) => x !== 'CF-SVING-01')).toEqual([]);
-    expect(r.ledd[0]!.sving.pluss).toBeGreaterThanOrEqual(55);
-    expect(r.ledd[0]!.sving.minus).toBeGreaterThanOrEqual(55);
-    expect(r.ledd[0]!.nikk).toEqual({ pluss: 60, minus: 60, maal: 60 });
+describe('Creature Forge: modellen', () => {
+  test('en figur bygges uten funn, og hver modul er en del i printposisjon', async () => {
+    const p = figur(
+      ['hode-drage'],
+      ['hals', 0, 'nakke'],
+      ['skulder', 1, 'bak'],
+      ['bein', 2, 'venstre'],
+      ['bein', 2, 'hoyre'],
+      ['kropp', 2, 'bak'],
+      ['hale', 5, 'bak'],
+      ['halespiss', 6, 'bak'],
+    );
+    const r = byggMedKatalog(p, k, { bredde: 256, dybde: 256 }, await mesher(p));
+    expect(r.funn.filter((f) => f.niva !== 'info')).toEqual([]);
+    expect(r.status).toBe('gronn');
+    expect(r.deler.map((d) => d.navn)).toEqual([
+      'Dragehode',
+      'Halsledd',
+      'Skulderledd',
+      'Bein',
+      'Bein 2',
+      'Kroppsledd',
+      'Haleledd',
+      'Halespiss',
+    ]);
     for (const d of r.deler) {
-      expect(tetthet(d.mesh).lukket).toBe(true);
-      expect(antallBiter(d.mesh)).toBe(1);
+      // a mirrored leg keeps its triangles facing out
+      expect(volum(d.mesh)).toBeGreaterThan(1000);
+      let minZ = Infinity;
+      for (let i = 2; i < d.mesh.posisjoner.length; i += 3) minZ = Math.min(minZ, d.mesh.posisjoner[i]!);
+      expect(minZ).toBeCloseTo(0, 4);
     }
-  }, 60_000);
+    expect(r.ledd).toHaveLength(7);
+  });
 
-  test('et smalt og et lite hode får heller ingen tynne kanter', () => {
-    for (const [tykkelse, lengde] of [
-      [24, 40],
-      [18, 18],
-    ] as const) {
-      const a = leggTilRot(tomtProsjekt({ id: STANDARDPROFIL.id, versjon: STANDARDPROFIL.versjon }), 'hode');
-      if (!a.ok) throw new Error(a.grunn);
-      const p0 = { ...a.p, deler: a.p.deler.map((d) => ({ ...d, tykkelse, lengde })) };
-      const b = koble(p0, 'overkropp', { del: a.id, punkt: 'hals' });
-      if (!b.ok) throw new Error(b.grunn);
-      const r = byggCreature(b.p);
-      expect(r.funn.filter((f) => f.niva !== 'info').map((f) => f.tittel)).toEqual([]);
+  test('for mye vridd ledd, kollisjon og en for liten plate gir funn', async () => {
+    const p = figur(['hode-drage'], ['kropp', 0, 'nakke']);
+    const vridd = endreModul(p, p.moduler[1]!.id, { vinkel: 80 });
+    const r = byggMedKatalog(vridd, k, undefined, await mesher(vridd));
+    expect(r.funn.find((f) => f.regel === 'CF-SVING-01')?.niva).toBe('feil');
+    const liten = byggMedKatalog(p, k, { bredde: 40, dybde: 40 }, await mesher(p));
+    expect(liten.funn.map((f) => f.regel)).toContain('CF-PLATE-01');
+    // a curl that reaches back to the head
+    let q = figur(['hode-rund'], ['kropp', 0, 'nakke']);
+    for (let i = 0; i < 5; i++) {
+      const siste = q.moduler[q.moduler.length - 1]!;
+      const r2 = leggTil(q, k, 'kropp', { modulId: siste.id, kobling: 'bak' });
+      if (!r2.ok) break;
+      q = r2.p;
     }
-  }, 120_000);
+    q = { ...q, moduler: q.moduler.map((m) => (m.feste ? { ...m, vinkel: 60 } : m)) };
+    expect(kollisjoner(q, k).length).toBeGreaterThan(0);
+    const kr = byggMedKatalog(q, k, undefined, await mesher(q));
+    expect(kr.funn.map((f) => f.regel)).toContain('CF-KOLL-01');
+    expect(kr.status).toBe('rod');
+  });
+
+  test('prosjekter fra den første prototypen åpnes tomme', () => {
+    const dok = creatureKjerne.nyttDokument();
+    const gammel = { ...dok, parametre: { skjema: 'creatureforge/0.1', deler: [{ id: 'x' }], ledd: [] } };
+    expect(creatureKjerne.lesInn!(gammel).parametre).toEqual(tomtProsjekt());
+    expect(creatureKjerne.lesInn!(dok)).toBe(dok);
+  });
 });

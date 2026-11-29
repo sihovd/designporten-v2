@@ -1,302 +1,271 @@
 /**
- * The hierarchy: where every part is, where every joint is, and the
- * operations that change it. The root keeps its own position and rotation;
- * every other part is placed by the joint it hangs on, so moving a parent
- * moves its children without breaking anything.
+ * Where every module lies on the plate. Everything turns about vertical axes, so a placement is a 2D
+ * affine map (rotation, translation and, for a mirrored module, a reflection); z is untouched.
  *
- * A joint's frame has its axis along the parent snap point's normal, turned
- * by the joint's rotation; its up direction is the snap point's «opp». The
- * child is placed so its own snap point faces back along the axis with the
- * same up direction, `avstand` further along.
+ * A child hangs on its parent like this: the joint's frame is the parent's connector turned by the
+ * joint angle; the child's own connector is laid on it facing back (turned 180°), mirrored about
+ * the joint's axis line when the child is mirrored.
  */
-import { nyId } from '../../core/dokument';
-import { grunnformer, type Deltype, type Snappunkt } from './grunnformer';
-import { finnProfil, toleranser } from './ledd';
-import {
-  STANDARD_AVSTAND,
-  standardKuppel,
-  type CfParametre,
-  type Del,
-  type Ende,
-  type Ledd,
-} from './parametre';
-import {
-  anvend,
-  fraEuler,
-  gange,
-  kolonne,
-  kolonner,
-  kryss,
-  pluss,
-  skaler,
-  transponer,
-  type M3,
-  type V3,
-} from './vektor';
+import { finnKobling, finnModul, parGrense, type Katalog, type Kobling, type Modulinfo } from './katalog';
+import { etterkommere, STANDARDFARGE, type CfProsjekt, type Modul } from './prosjekt';
+import { kolliderer, verdensomriss } from './kollisjon';
 
-export interface Plassering {
-  /** Part frame → figure coordinates: p_world = R · p + t. */
-  R: M3;
-  t: V3;
-}
+/** x' = a·x + c·y + e, y' = b·x + d·y + f */
+export type Affin = [number, number, number, number, number, number];
 
-export interface Leddramme {
-  /** The joint point (figure coordinates). */
-  punkt: V3;
-  /** Columns: axis (towards the child), s, up. */
-  R: M3;
-}
-
-export const snappunkter = (d: Del): Snappunkt[] => grunnformer[d.type].snappunkter(d.lengde, d.tykkelse);
-export const finnPunkt = (d: Del, id: string): Snappunkt | undefined =>
-  snappunkter(d).find((s) => s.id === id);
-
-/** The snap point's basis: columns normal, up × normal, up. */
-const basis = (s: Snappunkt): M3 => kolonner(s.normal, kryss(s.opp, s.normal), s.opp);
-/** Turns the axis and the side half round, keeping up: the child faces the parent. */
-const SNU: M3 = [-1, 0, 0, 0, -1, 0, 0, 0, 1];
-
-export const rot = (p: CfParametre): Del | undefined => {
-  const barn = new Set(p.ledd.map((l) => l.barn.del));
-  return p.deler.find((d) => !barn.has(d.id));
+export const ENHET: Affin = [1, 0, 0, 1, 0, 0];
+export const gang = (m: Affin, n: Affin): Affin => [
+  m[0] * n[0] + m[2] * n[1],
+  m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3],
+  m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4],
+  m[1] * n[4] + m[3] * n[5] + m[5],
+];
+export const rot = (grader: number): Affin => {
+  const v = (grader * Math.PI) / 180;
+  return [Math.cos(v), Math.sin(v), -Math.sin(v), Math.cos(v), 0, 0];
 };
+export const flytt = (x: number, y: number): Affin => [1, 0, 0, 1, x, y];
+export const SPEIL: Affin = [1, 0, 0, -1, 0, 0];
+export const invers = (m: Affin): Affin => {
+  const det = m[0] * m[3] - m[1] * m[2];
+  const a = m[3] / det,
+    b = -m[1] / det,
+    c = -m[2] / det,
+    d = m[0] / det;
+  return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
+};
+export const anvend = (m: Affin, x: number, y: number): [number, number] => [
+  m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5],
+];
+export const speilvendt = (m: Affin): boolean => m[0] * m[3] - m[1] * m[2] < 0;
 
-export const leddTil = (p: CfParametre, delId: string): Ledd | undefined =>
-  p.ledd.find((l) => l.barn.del === delId);
-export const leddFra = (p: CfParametre, delId: string): Ledd[] =>
-  p.ledd.filter((l) => l.forelder.del === delId);
-export const finnDel = (p: CfParametre, id: string): Del | undefined => p.deler.find((d) => d.id === id);
+/** A connector's frame in its module: the axis at the origin, the partner towards +x. */
+export const koblingsramme = (k: Kobling): Affin => gang(flytt(k.x, k.y), rot(k.vinkel));
+
+export interface Plassert {
+  modul: Modul;
+  info: Modulinfo;
+  M: Affin;
+}
 
 export interface Oppsett {
-  deler: Map<string, Plassering>;
-  ledd: Map<string, Leddramme>;
+  moduler: Map<string, Plassert>;
+  /** Modules that could not be placed (unknown module or connector) and why. */
+  feil: { id: string; grunn: string }[];
 }
 
-/** The frame a joint turns from: the parent snap point's basis in figure coordinates (before the joint's own rotation). */
-export function grunnramme(p: CfParametre, oppsett: Oppsett, l: Ledd): M3 | null {
-  const f = finnDel(p, l.forelder.del);
-  const sf = f && finnPunkt(f, l.forelder.punkt);
-  const pl = f && oppsett.deler.get(f.id);
-  return sf && pl ? gange(pl.R, basis(sf)) : null;
-}
+/** Angles to use instead of the stored ones (the wiggle preview). */
+export type Vinkler = Map<string, number>;
 
-/** Places every part and joint, parents before children. Assumes validated data. */
-export function plasser(p: CfParametre): Oppsett {
-  const deler = new Map<string, Plassering>();
-  const ledd = new Map<string, Leddramme>();
-  const r = rot(p);
-  if (!r) return { deler, ledd };
-  deler.set(r.id, { R: fraEuler(r.rotasjon ?? [0, 0, 0]), t: r.posisjon ?? [0, 0, 0] });
-  const ko = [r.id];
-  while (ko.length) {
-    const fId = ko.shift()!;
-    const f = finnDel(p, fId)!;
-    const fp = deler.get(fId)!;
-    for (const l of leddFra(p, fId)) {
-      const b = finnDel(p, l.barn.del);
-      const sf = finnPunkt(f, l.forelder.punkt);
-      const sb = b && finnPunkt(b, l.barn.punkt);
-      if (!b || !sf || !sb) continue;
-      const Rj = gange(gange(fp.R, basis(sf)), fraEuler(l.rotasjon));
-      const akse = kolonne(Rj, 0);
-      const punkt = pluss(
-        pluss(fp.t, anvend(fp.R, pluss(sf.posisjon, l.forskyvning))),
-        skaler(akse, l.avstand / 2),
-      );
-      ledd.set(l.id, { punkt, R: Rj });
-      const Rb = gange(gange(Rj, SNU), transponer(basis(sb)));
-      const barnPunkt = pluss(punkt, skaler(akse, l.avstand / 2));
-      deler.set(b.id, { R: Rb, t: pluss(barnPunkt, skaler(anvend(Rb, sb.posisjon), -1)) });
-      ko.push(b.id);
-    }
-  }
-  return { deler, ledd };
-}
-
-/** A snap point in figure coordinates. */
-export function punktIVerden(pl: Plassering, s: Snappunkt): { punkt: V3; normal: V3 } {
-  return { punkt: pluss(pl.t, anvend(pl.R, s.posisjon)), normal: anvend(pl.R, s.normal) };
-}
-
-/** Free parent snap points a new part of this type can hang on, with the child point it would use. */
-export function ledigeFor(
-  p: CfParametre,
-  type: Deltype,
-): { forelder: Ende; barnPunkt: string; navn: string }[] {
-  const brukt = new Set(p.ledd.map((l) => `${l.forelder.del}/${l.forelder.punkt}`));
-  const ny = grunnformer[type];
-  const barnPunkter = ny
-    .snappunkter(ny.lengde.standard, ny.tykkelse.standard)
-    .filter((s) => s.side === 'barn');
-  const ut: { forelder: Ende; barnPunkt: string; navn: string }[] = [];
-  for (const d of p.deler)
-    for (const s of snappunkter(d)) {
-      if (s.side !== 'forelder' || brukt.has(`${d.id}/${s.id}`)) continue;
-      const passer = barnPunkter.find((b) => b.type === s.type);
-      if (passer)
-        ut.push({
-          forelder: { del: d.id, punkt: s.id },
-          barnPunkt: passer.id,
-          navn: `${s.navn} på ${d.navn}`,
+export function plasser(p: CfProsjekt, k: Katalog, vinkler?: Vinkler): Oppsett {
+  const moduler = new Map<string, Plassert>();
+  const feil: Oppsett['feil'] = [];
+  const vinkel = (m: Modul) => vinkler?.get(m.id) ?? m.vinkel;
+  let igjen = p.moduler.filter((m) => {
+    const info = finnModul(k, m.type);
+    if (!info) feil.push({ id: m.id, grunn: `Modulen «${m.type}» finnes ikke i katalogen.` });
+    return !!info;
+  });
+  // parents before children
+  for (let runde = 0; igjen.length && runde <= p.moduler.length; runde++) {
+    igjen = igjen.filter((m) => {
+      const info = finnModul(k, m.type)!;
+      if (!m.feste) {
+        const [x, y] = m.posisjon ?? [0, 0];
+        moduler.set(m.id, {
+          modul: m,
+          info,
+          M: gang(gang(flytt(x, y), rot(vinkel(m))), m.speilet ? SPEIL : ENHET),
         });
+        return false;
+      }
+      const f = moduler.get(m.feste.forelder);
+      if (!f) return true;
+      const kf = finnKobling(f.info, m.feste.forelderKobling);
+      const kb = finnKobling(info, m.feste.kobling);
+      if (!kf || !kb || kf.kjonn === kb.kjonn) {
+        feil.push({ id: m.id, grunn: `${info.navn} passer ikke i leddet den henger i.` });
+        return false;
+      }
+      const ledd = gang(gang(f.M, koblingsramme(kf)), rot(vinkel(m)));
+      const M = gang(gang(gang(ledd, rot(180)), m.speilet ? SPEIL : ENHET), invers(koblingsramme(kb)));
+      moduler.set(m.id, { modul: m, info, M });
+      return false;
+    });
+  }
+  for (const m of igjen) feil.push({ id: m.id, grunn: 'Modulen henger ikke på resten av figuren.' });
+  return { moduler, feil };
+}
+
+/** A connector on the plate: the axis point and the direction towards the partner (degrees). */
+export function koblingIVerden(pl: Plassert, k: Kobling): { x: number; y: number; retning: number } {
+  const R = gang(pl.M, koblingsramme(k));
+  return { x: R[4], y: R[5], retning: (Math.atan2(R[1], R[0]) * 180) / Math.PI };
+}
+
+export interface LedigKobling {
+  modulId: string;
+  kobling: Kobling;
+}
+
+/** Connectors nothing hangs on, on modules that are placed. */
+export function ledige(p: CfProsjekt, oppsett: Oppsett): LedigKobling[] {
+  const brukt = new Set<string>();
+  for (const m of p.moduler)
+    if (m.feste) {
+      brukt.add(`${m.feste.forelder}/${m.feste.forelderKobling}`);
+      brukt.add(`${m.id}/${m.feste.kobling}`);
     }
+  const ut: LedigKobling[] = [];
+  for (const [id, pl] of oppsett.moduler)
+    for (const k of pl.info.koblinger) if (!brukt.has(`${id}/${k.id}`)) ut.push({ modulId: id, kobling: k });
   return ut;
 }
 
-export type Resultat = { ok: true; p: CfParametre; id: string } | { ok: false; grunn: string };
-
-const nyttNavn = (p: CfParametre, type: Deltype): string => {
-  const navn = grunnformer[type].navn;
-  const antall = p.deler.filter((d) => d.type === type).length;
-  return antall ? `${navn} ${antall + 1}` : navn;
-};
-
-function nyDel(p: CfParametre, type: Deltype): Del {
-  const g = grunnformer[type];
-  return {
-    id: nyId('del'),
-    type,
-    navn: nyttNavn(p, type),
-    farge: g.farge,
-    lengde: g.lengde.standard,
-    tykkelse: g.tykkelse.standard,
-  };
+/** The connector a new module uses to hang on `mal`: one of the other sex, the same kind first. */
+export function valgtKobling(info: Modulinfo, mal: Kobling): Kobling | undefined {
+  const motsatt = info.koblinger.filter((k) => k.kjonn !== mal.kjonn);
+  return motsatt.find((k) => k.type === mal.type) ?? motsatt[0];
 }
 
-/** The head (or another part) as the figure's root, standing on the plate. Only when the figure is empty. */
-export function leggTilRot(p: CfParametre, type: Deltype): Resultat {
-  if (p.deler.length) return { ok: false, grunn: 'Figuren har allerede en del å bygge videre fra.' };
-  const d = nyDel(p, type);
-  // high enough that an upper body under it stands on the plate
-  d.posisjon = [0, 0, Math.round(d.lengde / 2 + grunnformer.overkropp.lengde.standard - 4)];
-  d.rotasjon = [0, 0, 0];
-  return { ok: true, p: { ...p, deler: [d] }, id: d.id };
+/** The measured limit of the joint a module hangs in (degrees each way); null for the root. */
+export function leddgrense(k: Katalog, oppsett: Oppsett, id: string): number | null {
+  const pl = oppsett.moduler.get(id);
+  const f = pl?.modul.feste && oppsett.moduler.get(pl.modul.feste.forelder);
+  if (!pl || !f || !pl.modul.feste) return null;
+  const kf = finnKobling(f.info, pl.modul.feste.forelderKobling);
+  const kb = finnKobling(pl.info, pl.modul.feste.kobling);
+  if (!kf || !kb) return null;
+  // the pair was measured with the male module mirrored or not relative to the female one
+  const speilet = speilvendt(f.M) !== speilvendt(pl.M);
+  return kf.kjonn === 'hunn'
+    ? parGrense(k, [f.info.id, kf.id], [pl.info.id, kb.id], speilet)
+    : parGrense(k, [pl.info.id, kb.id], [f.info.id, kf.id], speilet);
 }
 
-/** Hangs a new part on a free parent snap point, with an automatic joint. */
-export function koble(p: CfParametre, type: Deltype, forelder: Ende): Resultat {
-  const f = finnDel(p, forelder.del);
-  const sf = f && finnPunkt(f, forelder.punkt);
-  if (!f || !sf || sf.side !== 'forelder') return { ok: false, grunn: 'Punktet finnes ikke.' };
-  if (p.ledd.some((l) => l.forelder.del === forelder.del && l.forelder.punkt === forelder.punkt))
-    return { ok: false, grunn: `${sf.navn} på ${f.navn} er allerede i bruk.` };
-  const b = nyDel(p, type);
-  const sb = snappunkter(b).find((s) => s.side === 'barn' && s.type === sf.type);
-  if (!sb) return { ok: false, grunn: `${grunnformer[type].navn} passer ikke på ${sf.navn.toLowerCase()}.` };
-  const ledd: Ledd = {
-    id: nyId('ledd'),
-    forelder,
-    barn: { del: b.id, punkt: sb.id },
-    mekanisme: finnProfil(p.profil.id, p.profil.versjon)?.mekanismer[0] ?? 'kjede',
-    forskyvning: [0, 0, 0],
-    rotasjon: [0, 0, 0],
-    ...startverdier(p, f, sf, b),
-  };
-  return { ok: true, p: { ...p, deler: [...p.deler, b], ledd: [...p.ledd, ledd] }, id: b.id };
+/** What each module is called: «Kroppsledd», «Kroppsledd 2» … in the order they were added. */
+export function navngi(p: CfProsjekt, k: Katalog): Map<string, string> {
+  const antall = new Map<string, number>();
+  const ut = new Map<string, string>();
+  for (const m of p.moduler) {
+    const info = finnModul(k, m.type);
+    if (!info) continue;
+    const n = (antall.get(info.id) ?? 0) + 1;
+    antall.set(info.id, n);
+    ut.set(m.id, n === 1 ? info.navn : `${info.navn} ${n}`);
+  }
+  return ut;
 }
+
+export type Resultat = { ok: true; p: CfProsjekt; id: string } | { ok: false; grunn: string };
+
+let teller = 0;
+export const nyModulId = (): string =>
+  `m_${Date.now().toString(36)}${(teller++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /**
- * How sharply the parent curves at a snap point, in the plane the joint swings in (the normal and
- * the side direction): the radius of the circle through the surface at the point and a few
- * millimetres to each side (mm). Measured on the base shape.
+ * Adds a module: on an empty plate as the root, otherwise on a free connector. A limb is mirrored
+ * when that makes it point the same way as its parent's front (a leg on the right side then also
+ * has its foot forwards). Refused when there is no room.
  */
-export function krumning(d: Del, s: Snappunkt): number {
-  const f = grunnformer[d.type].felt(d.lengde, d.tykkelse);
-  const side = kryss(s.opp, s.normal);
-  const x = Math.max(2, Math.min(6, d.tykkelse / 6));
-  const dypt = 4;
-  // where a line along the normal, x to the side, leaves the shape: its drop behind the point
-  const fall = (fortegn: number): number => {
-    const start: V3 = pluss(pluss(s.posisjon, skaler(s.normal, -dypt)), skaler(side, fortegn * x));
-    let inne = 0,
-      ute = dypt + x;
-    if (f(...start) >= 0) return dypt;
-    for (let i = 0; i < 50; i++) {
-      const m = (inne + ute) / 2;
-      if (f(...pluss(start, skaler(s.normal, m))) < 0) inne = m;
-      else ute = m;
-    }
-    return dypt - (inne + ute) / 2;
-  };
-  const delta = Math.max(1e-3, (fall(1) + fall(-1)) / 2);
-  return (x * x + delta * delta) / (2 * delta);
-}
-
-/**
- * What a new joint starts with. With the pivot in the dome (profile 0.2.0) the parts stand a gap
- * apart (the clearance plus the play), and the dome is a spherical shell round the parent's centre of
- * curvature, a little thinner than the gap: it cuts nothing to begin with, so no thin edges, and the
- * parent's surface turns in place as the joint swings. With the staples (stiftledd 0.1.0), the same
- * gap and a bowl that is the staples' cavity (below). With the pivot in the joint (0.1.0), the
- * earlier start: the child sunk 4 mm into the parent and a curved dome parting them.
- */
-function startverdier(p: CfParametre, f: Del, sf: Snappunkt, b: Del): Pick<Ledd, 'avstand' | 'kuppel'> {
-  const profil = finnProfil(p.profil.id, p.profil.versjon);
-  if (!profil || (profil.dreiepunkt !== 'kuppel' && profil.mekanismer[0] !== 'stifter'))
-    return { avstand: STANDARD_AVSTAND, kuppel: standardKuppel(f, b) };
-  const tol = toleranser(p, profil);
-  const gap = tol.klaring + tol.spillerom;
-  const s = Math.min(f.tykkelse, b.tykkelse);
-  const R = Math.min(s * 1.5, Math.max(s * 0.3, krumning(f, sf))) + gap / 2;
-  const r = Math.min(Math.round(s * 0.8) / 2, R * 0.95);
-  const tidel = (v: number) => Math.round(v * 10) / 10;
-  const dybde = Math.round((R - Math.sqrt(R * R - r * r)) * 100) / 100;
-  if (profil.mekanismer[0] === 'stifter') {
-    // A wide bowl round the parent's curvature that reaches past the sides of the parts, so its rim
-    // leaves no edge, and thick enough in the middle to make a cavity for the hooked staples. It thins
-    // towards the rim, so the cavity meets the parts' surfaces at a shallow, blunt angle.
-    const e = profil.maal.stift.verdi;
-    const rekk = 2 * e + gap * 1.5 + 0.3;
-    // the rim reaches the thinner part's sides; where the parent curves more sharply than that allows,
-    // the bowl is flatter than the parent, so the rim does not end inside it as a thin ring
-    const rs = s / 2;
-    const Rs = Math.max(R, rs / 0.95);
+export function leggTil(
+  p: CfProsjekt,
+  k: Katalog,
+  type: string,
+  ved?: { modulId: string; kobling: string },
+  farge?: string,
+): Resultat {
+  const info = finnModul(k, type);
+  if (!info) return { ok: false, grunn: 'Den modulen finnes ikke.' };
+  const id = nyModulId();
+  const rot0 = p.moduler.find((m) => !m.feste);
+  const fargeValg = farge ?? rot0?.farge ?? STANDARDFARGE;
+  if (!ved) {
+    if (p.moduler.length) return { ok: false, grunn: 'Velg et ledig ledd å feste modulen på.' };
     return {
-      avstand: tidel(gap),
-      kuppel: {
-        diameter: tidel(rs * 2),
-        dybde: Math.round((Rs - Math.sqrt(Rs * Rs - rs * rs)) * 100) / 100,
-        helning: 0,
-        retning: 0,
-        tykkelseSenter: tidel(Math.min(s * 0.7, 2 * (rekk + gap) + 1.4)),
-        tykkelseKant: tidel(gap + 1),
-      },
+      ok: true,
+      id,
+      p: { ...p, moduler: [{ id, type, farge: fargeValg, speilet: false, vinkel: 0, posisjon: [0, 0] }] },
     };
   }
-  const baand = tidel(Math.max(0.2, gap - 0.2));
-  return {
-    avstand: tidel(gap),
-    kuppel: {
-      diameter: tidel(r * 2),
-      dybde,
-      helning: 0,
-      retning: 0,
-      tykkelseSenter: baand,
-      tykkelseKant: baand,
-    },
-  };
-}
-
-/** All parts that hang below a part, at any depth. */
-export function etterkommere(p: CfParametre, id: string): string[] {
-  const ut: string[] = [];
-  const ko = [id];
-  while (ko.length) {
-    const n = ko.shift()!;
-    for (const l of leddFra(p, n)) {
-      ut.push(l.barn.del);
-      ko.push(l.barn.del);
-    }
-  }
-  return ut;
-}
-
-/** Removes a part, everything hanging on it and their joints. */
-export function slett(p: CfParametre, id: string): CfParametre {
-  const borte = new Set([id, ...etterkommere(p, id)]);
-  return {
+  const oppsett = plasser(p, k);
+  const f = oppsett.moduler.get(ved.modulId);
+  const kf = f && finnKobling(f.info, ved.kobling);
+  if (!f || !kf) return { ok: false, grunn: 'Fant ikke leddet.' };
+  if (!ledige(p, oppsett).some((l) => l.modulId === ved.modulId && l.kobling.id === kf.id))
+    return { ok: false, grunn: 'Det leddet er allerede i bruk.' };
+  const kb = valgtKobling(info, kf);
+  if (!kb) return { ok: false, grunn: `${info.navn} har ikke et ledd som passer der.` };
+  const lag = (speilet: boolean): CfProsjekt => ({
     ...p,
-    deler: p.deler.filter((d) => !borte.has(d.id)),
-    ledd: p.ledd.filter((l) => !borte.has(l.barn.del) && !borte.has(l.forelder.del)),
-  };
+    moduler: [
+      ...p.moduler,
+      {
+        id,
+        type,
+        farge: fargeValg,
+        speilet,
+        vinkel: 0,
+        feste: { forelder: f.modul.id, forelderKobling: kf.id, kobling: kb.id },
+      },
+    ],
+  });
+  let ny = lag(false);
+  if (info.kategori === 'lem') {
+    const pl = plasser(ny, k).moduler.get(id)!;
+    // the module's own front (+x) against the parent's front
+    const fram = pl.M[0] * f.M[0] + pl.M[1] * f.M[1];
+    if (fram < 0) ny = lag(true);
+  }
+  const hvem = kollisjoner(ny, k).find((x) => x.a === id || x.b === id);
+  if (hvem) {
+    const annen = ny.moduler.find((m) => m.id === (hvem.a === id ? hvem.b : hvem.a));
+    const navn = annen && finnModul(k, annen.type)?.navn;
+    return {
+      ok: false,
+      grunn: `Ikke plass der: ${info.navn.toLowerCase()} ville kommet borti ${navn?.toLowerCase() ?? 'en annen modul'}.`,
+    };
+  }
+  return { ok: true, id, p: ny };
+}
+
+export function slett(p: CfProsjekt, id: string): CfProsjekt {
+  const borte = etterkommere(p, id);
+  return { ...p, moduler: p.moduler.filter((m) => !borte.has(m.id)) };
+}
+
+export function endreModul(p: CfProsjekt, id: string, endring: Partial<Modul>): CfProsjekt {
+  return { ...p, moduler: p.moduler.map((m) => (m.id === id ? { ...m, ...endring } : m)) };
+}
+
+/** Pairs of modules that are not joined to each other but come closer than the clearance. */
+export function kollisjoner(
+  p: CfProsjekt,
+  k: Katalog,
+  vinkler?: Vinkler,
+): { a: string; b: string; avstand: number }[] {
+  const oppsett = plasser(p, k, vinkler);
+  const naboer = new Set<string>();
+  for (const m of p.moduler)
+    if (m.feste) {
+      naboer.add(`${m.id}|${m.feste.forelder}`);
+      naboer.add(`${m.feste.forelder}|${m.id}`);
+    }
+  const omriss = [...oppsett.moduler.values()].map((pl) => ({
+    id: pl.modul.id,
+    ...verdensomriss(pl.info.fotavtrykk, pl.M),
+  }));
+  const ut: { a: string; b: string; avstand: number }[] = [];
+  for (let i = 0; i < omriss.length; i++)
+    for (let j = i + 1; j < omriss.length; j++) {
+      const a = omriss[i]!,
+        b = omriss[j]!;
+      if (naboer.has(`${a.id}|${b.id}`)) continue;
+      const d = kolliderer(a, b, k.ledd.klaring);
+      if (d !== null) ut.push({ a: a.id, b: b.id, avstand: d });
+    }
+  return ut;
 }

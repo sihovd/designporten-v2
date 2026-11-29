@@ -363,7 +363,7 @@ A shared build engine where **the user forms the expression and the engine prote
 
 ## Creature Forge
 
-Articulated, 3D-printable figures built from base shapes joined by loose dangling joints, with a parametric Boolean dome per joint (Sivert, 2026-10-23). A separate generator with its own model, joints and UI; Dragon Forge and BuildForge are not changed. Specified in [creature-forge.md](creature-forge.md).
+A building game for articulated, print-in-place figures: ready-made modules made in Blender, one shared joint standard, snapped together on glowing joints (Sivert, 2026-11-29; replaces the first prototype of 2026-10-23). A separate generator with its own model, joints and UI; Dragon Forge and BuildForge are not changed. Specified in [creature-forge.md](creature-forge.md).
 
 ## Ecosystem
 

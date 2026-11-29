@@ -1,160 +1,100 @@
 /**
- * The 3D overlay: the figure pose and the print view, selection by click,
- * joint markers, the snap points while a part is dragged in, the manipulator
- * for the active object and the preview of the selected joint's dome.
- *
- * The built meshes are in the print pose. In the figure view the model group
- * is turned back into figure coordinates; the overlay's own group holds
- * figure coordinates and is turned into the print pose in the print view.
+ * The building game over the 3D view: the module tray at the bottom, the glowing free joints a chosen
+ * module fits, selection and the selected module's quick tools, the wiggle, and the check chip.
  */
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type * as THREE_T from 'three';
-import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import type * as THREE from 'three';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Arbeidsbenk } from '../../core/arbeidsbenk';
 import type { Scene3d } from '../../core/generator';
 import { brukUtdrag } from '../../shell/bruk-benk';
-import { cssFarge } from '../../shell/tema';
+import { brukKatalog } from './brukKatalog';
 import type { CfResultat } from './bygg';
-import { grunnformer } from './grunnformer';
-import { les, settDel, settLedd } from './handlinger';
+import { Byggebrett } from './Byggebrett';
+import { les, plasserModul, settModul, slettModul } from './handlinger';
 import { CfIkon } from './ikoner';
-import { Kroppsmeny } from './Kroppsmeny';
-import { kuppelBoks, kuppelFelt } from './kuppel';
-import { lagRutenett, marsjer } from './marsj';
-import { GRENSER, valider, type Kuppel } from './parametre';
+import { finnModul, KOBLINGSNAVN, type Katalog } from './katalog';
 import {
-  etterkommere,
-  finnDel,
-  finnPunkt,
-  grunnramme,
-  leddTil,
-  ledigeFor,
+  gang,
+  invers,
+  koblingIVerden,
+  leddgrense,
+  ledige,
+  navngi,
   plasser,
-  punktIVerden,
+  valgtKobling,
+  type Affin,
   type Oppsett,
 } from './plassering';
+import type { CfProsjekt } from './prosjekt';
 import { tilstand } from './tilstand';
-import { anvend, gange, minus, pluss, tilEuler, transponer, type M3, type V3 } from './vektor';
 
-/** How close (px) the pointer must come to a snap point to attach there. */
-const SNAP_RADIUS = 72;
+/** How close (px) a dragged module must come to a joint to snap onto it. */
+const SNAPP_PX = 56;
+/** Arrow keys and buttons turn a joint this much (degrees). */
+export const VRISTEG = 5;
 
-const klem = (v: number, g: { min: number; maks: number }) => Math.min(g.maks, Math.max(g.min, v));
-const rund = (v: number) => Math.round(v * 10) / 10;
-
-function matrise4(T: typeof THREE_T, R: M3, t: V3): THREE_T.Matrix4 {
-  return new T.Matrix4().set(
-    R[0]!,
-    R[1]!,
-    R[2]!,
-    t[0],
-    R[3]!,
-    R[4]!,
-    R[5]!,
-    t[1],
-    R[6]!,
-    R[7]!,
-    R[8]!,
-    t[2],
-    0,
-    0,
-    0,
-    1,
-  );
+export interface Mal {
+  modulId: string;
+  kobling: string;
+  navn: string;
+  x: number;
+  y: number;
+  z: number;
 }
 
-const fraMatrise4 = (m: THREE_T.Matrix4): { R: M3; t: V3 } => {
-  const e = m.elements; // column major
-  return { R: [e[0]!, e[4]!, e[8]!, e[1]!, e[5]!, e[9]!, e[2]!, e[6]!, e[10]!], t: [e[12]!, e[13]!, e[14]!] };
-};
+/** The free joints a module of type `type` can hang on. */
+export function malFor(k: Katalog, p: CfProsjekt, oppsett: Oppsett, type: string): Mal[] {
+  const info = finnModul(k, type);
+  if (!info) return [];
+  const navn = navngi(p, k);
+  const ut: Mal[] = [];
+  for (const l of ledige(p, oppsett)) {
+    if (!valgtKobling(info, l.kobling)) continue;
+    const pl = oppsett.moduler.get(l.modulId)!;
+    const s = koblingIVerden(pl, l.kobling);
+    ut.push({
+      modulId: l.modulId,
+      kobling: l.kobling.id,
+      navn: `${KOBLINGSNAVN[l.kobling.id] ?? l.kobling.id} på ${(navn.get(l.modulId) ?? pl.info.navn).toLowerCase()}`,
+      x: s.x,
+      y: s.y,
+      z: k.ledd.midtHoyde,
+    });
+  }
+  return ut;
+}
+
+/** Sets a module mesh's extra placement (the wiggle) as a 4×4 from a 2D affine map. */
+function settMatrise(m: THREE.Object3D, A: Affin | null): void {
+  if (!A) {
+    m.matrixAutoUpdate = true;
+    m.matrix.identity();
+    m.position.set(0, 0, 0);
+    m.rotation.set(0, 0, 0);
+    m.scale.set(1, 1, 1);
+    m.updateMatrix();
+    return;
+  }
+  m.matrixAutoUpdate = false;
+  m.matrix.set(A[0], A[2], 0, A[4], A[1], A[3], 0, A[5], 0, 0, 1, 0, 0, 0, 0, 1);
+  m.matrixWorldNeedsUpdate = true;
+}
 
 export function CfOverlegg({ benk, scene }: { benk: Arbeidsbenk; scene: Scene3d }) {
-  const T = scene.three;
-  const t = tilstand(benk);
+  const { katalog: k, feil: katalogfeil } = brukKatalog();
   const p = brukUtdrag(benk, (s) => les(s.dok));
   const modell = brukUtdrag(benk, (s) => s.modell) as CfResultat | null;
   const foreldet = brukUtdrag(benk, (s) => s.modellForeldet || s.bygger);
-  const gyldig = useMemo(() => valider(p).ok, [p]);
-  const oppsett = useMemo<Oppsett | null>(() => (gyldig ? plasser(p) : null), [p, gyldig]);
+  const t = tilstand(benk);
   const valgt = t.valgt.value;
-  const printvisning = t.printvisning.value;
-  const dra = t.dra.value;
+  const plassering = t.plasser.value;
   const [, settTikk] = useState(0);
+  const oppsett = useMemo(() => (k ? plasser(p, k) : null), [p, k]);
 
-  // three.js objects that live as long as the scene
-  const objekter = useMemo(() => {
-    const gruppe = new T.Group();
-    gruppe.name = 'cf-overlegg';
-    gruppe.matrixAutoUpdate = false;
-    const proxy = new T.Object3D();
-    gruppe.add(proxy);
-    const handtak = new TransformControls(scene.camera, scene.lerret);
-    handtak.setSize(0.8);
-    const hjelper = handtak.getHelper();
-    return { gruppe, proxy, handtak, hjelper, kuppel: null as THREE_T.Mesh | null };
-  }, [scene, T]);
-
-  const utskrift = useMemo(
-    () => (modell?.utskrift ? matrise4(T, modell.utskrift.R, modell.utskrift.t) : new T.Matrix4()),
-    [modell, T],
-  );
-
-  // mount and unmount
+  // markers follow the camera
   useEffect(() => {
-    const { gruppe, handtak, hjelper } = objekter;
-    scene.scene.add(gruppe);
-    scene.scene.add(hjelper);
-    handtak.addEventListener('change', scene.tegn);
-    const draEndret = (e: { value: unknown }) => scene.settKameraStyring(!e.value);
-    handtak.addEventListener('dragging-changed', draEndret);
-    return () => {
-      handtak.removeEventListener('change', scene.tegn);
-      handtak.removeEventListener('dragging-changed', draEndret);
-      handtak.detach();
-      handtak.dispose();
-      scene.scene.remove(hjelper);
-      scene.scene.remove(gruppe);
-      if (objekter.kuppel) {
-        objekter.kuppel.geometry.dispose();
-        (objekter.kuppel.material as THREE_T.Material).dispose();
-      }
-      scene.modell.matrixAutoUpdate = true;
-      scene.modell.matrix.identity();
-      scene.tegn();
-    };
-  }, [objekter, scene]);
-
-  // figure pose or print pose
-  useEffect(() => {
-    scene.modell.matrixAutoUpdate = false;
-    scene.modell.matrix.copy(printvisning ? new T.Matrix4() : utskrift.clone().invert());
-    scene.modell.matrixWorldNeedsUpdate = true;
-    objekter.gruppe.matrix.copy(printvisning ? utskrift : new T.Matrix4());
-    objekter.gruppe.matrixWorldNeedsUpdate = true;
-    scene.tegn();
-  }, [scene, objekter, utskrift, printvisning, modell, T]);
-
-  // highlight the selected part (after the shared view has reset its own highlight)
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const el = scene.lerret.parentElement ?? scene.lerret;
-      const lilla = new T.Color(cssFarge(el, '--dp-lilla', '#883dff'));
-      for (const c of scene.modell.children) {
-        const m = (c as THREE_T.Mesh).material as THREE_T.MeshStandardMaterial;
-        if (!('emissive' in m)) continue;
-        const pa = valgt?.type === 'del' && c.userData.delId === valgt.id;
-        m.emissive = pa ? lilla : new T.Color(0, 0, 0);
-        m.emissiveIntensity = pa ? 0.22 : 0;
-      }
-      scene.tegn();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [scene, modell, valgt, T]);
-
-  // the camera moved or the view resized: place the HTML markers again
-  useEffect(() => {
-    let id = 0,
-      forrige = '';
+    let id = 0;
+    let forrige = '';
     const loop = () => {
       const e = scene.camera.matrixWorld.elements;
       const nokkel = `${e.map((v) => v.toFixed(3)).join(',')}|${scene.lerret.clientWidth}x${scene.lerret.clientHeight}`;
@@ -168,30 +108,29 @@ export function CfOverlegg({ benk, scene }: { benk: Arbeidsbenk; scene: Scene3d 
     return () => cancelAnimationFrame(id);
   }, [scene]);
 
-  /** A figure point → CSS px in the view. */
-  const prosjiser = (q: V3) => {
-    const v = new T.Vector3(...q);
-    if (printvisning) v.applyMatrix4(utskrift);
-    return scene.prosjiser(v.x, v.y, v.z);
-  };
+  // a selected module that no longer exists is no longer selected
+  useEffect(() => {
+    if (valgt && !p.moduler.some((m) => m.id === valgt)) t.valgt.value = null;
+  }, [p, valgt, t]);
 
-  // click to select (not after orbiting or using the handles)
+  // click to select (not after orbiting)
   useEffect(() => {
     let ned: { x: number; y: number } | null = null;
     const pd = (e: PointerEvent) => {
       ned = { x: e.clientX, y: e.clientY };
     };
     const pu = (e: PointerEvent) => {
-      if (!ned || objekter.handtak.dragging) return;
+      if (!ned) return;
       const flyttet = Math.hypot(e.clientX - ned.x, e.clientY - ned.y);
       ned = null;
-      if (flyttet > 5 || e.button !== 0) return;
+      if (flyttet > 5 || e.button !== 0 || t.plasser.value?.dra) return;
       const r = scene.lerret.getBoundingClientRect();
       const treff = scene
         .straale(e.clientX - r.left, e.clientY - r.top)
         .intersectObjects(scene.modell.children, false);
       const id = treff[0]?.object.userData.delId as string | undefined;
-      t.valgt.value = id ? { type: 'del', id } : null;
+      t.valgt.value = id ?? null;
+      if (id) t.plasser.value = null;
     };
     scene.lerret.addEventListener('pointerdown', pd);
     scene.lerret.addEventListener('pointerup', pu);
@@ -199,318 +138,302 @@ export function CfOverlegg({ benk, scene }: { benk: Arbeidsbenk; scene: Scene3d 
       scene.lerret.removeEventListener('pointerdown', pd);
       scene.lerret.removeEventListener('pointerup', pu);
     };
-  }, [scene, objekter, t]);
+  }, [scene, t]);
 
-  // the manipulator follows the active object
-  const rot = oppsett && p.deler.find((d) => !leddTil(p, d.id));
-  const valgtLedd = valgt?.type === 'ledd' ? p.ledd.find((l) => l.id === valgt.id) : undefined;
-  const valgtRot = valgt?.type === 'del' && rot?.id === valgt.id ? rot : undefined;
-  const modus = t.modus.value;
+  // the view keeps the whole figure in frame as it grows (not when modules are turned or removed)
+  const antallFor = useRef(-1);
   useEffect(() => {
-    const { proxy, handtak } = objekter;
-    handtak.detach();
-    if (!oppsett) return;
-    let start: { R: M3; t: V3 } | null = null;
-    if (valgtLedd) {
-      const r = oppsett.ledd.get(valgtLedd.id);
-      if (r) start = { R: r.R, t: r.punkt };
-    } else if (valgtRot) {
-      const pl = oppsett.deler.get(valgtRot.id);
-      if (pl) start = { R: pl.R, t: pl.t };
+    const n = modell?.deler.length ?? 0;
+    if (antallFor.current >= 0 && n > antallFor.current && modell) {
+      const min: [number, number, number] = [Infinity, Infinity, 0];
+      const maks: [number, number, number] = [-Infinity, -Infinity, 0];
+      for (const d of modell.deler)
+        for (let i = 0; i < d.mesh.posisjoner.length; i += 3)
+          for (let a = 0; a < 3; a++) {
+            min[a] = Math.min(min[a]!, d.mesh.posisjoner[i + a]!);
+            maks[a] = Math.max(maks[a]!, d.mesh.posisjoner[i + a]!);
+          }
+      // room for the tray below the figure
+      const marg = Math.max(maks[0] - min[0], maks[1] - min[1]) * 0.15;
+      scene.fokuser([min[0] - marg, min[1] - marg * 2, 0], [maks[0] + marg, maks[1] + marg, maks[2]]);
     }
-    if (!start) return;
-    proxy.matrixAutoUpdate = true;
-    matrise4(T, start.R, start.t).decompose(proxy.position, proxy.quaternion, proxy.scale);
-    proxy.updateMatrixWorld(true);
-    scene.tegn();
-    if (printvisning) return;
-    handtak.setMode(modus === 'roter' ? 'rotate' : 'translate');
-    handtak.setSpace(modus === 'roter' ? 'local' : 'world');
-    handtak.attach(proxy);
+    antallFor.current = n;
+  }, [modell, scene]);
 
-    // which meshes move with the object while it is dragged
-    const flyttes = new Set(
-      valgtLedd ? [valgtLedd.barn.del, ...etterkommere(p, valgtLedd.barn.del)] : p.deler.map((d) => d.id),
-    );
-    const utskriftInv = utskrift.clone().invert();
-    const startM = matrise4(T, start.R, start.t);
-    const startInv = startM.clone().invert();
-    const forhand = () => {
-      proxy.updateMatrix();
-      const D = proxy.matrix.clone().multiply(startInv); // figure coordinates
-      // the meshes are in print coordinates under a group that turns them into figure coordinates
-      const iUtskrift = utskrift.clone().multiply(D).multiply(utskriftInv);
-      for (const c of scene.modell.children) {
-        if (!flyttes.has(c.userData.delId)) continue;
-        c.matrixAutoUpdate = false;
-        c.matrix.copy(iUtskrift);
-        c.matrixWorldNeedsUpdate = true;
-      }
-      scene.tegn();
-    };
-    const slipp = (e: { value: unknown }) => {
-      if (e.value) return;
-      proxy.updateMatrix();
-      const ny = fraMatrise4(proxy.matrix);
-      if (valgtRot) {
-        settDel(
-          benk,
-          valgtRot.id,
-          modus === 'roter'
-            ? `Roterte ${valgtRot.navn.toLowerCase()}`
-            : `Flyttet ${valgtRot.navn.toLowerCase()}`,
-          {
-            posisjon: ny.t.map((v) => rund(klem(v, GRENSER.posisjon))) as V3,
-            rotasjon: tilEuler(ny.R).map((v) => rund(v)) as V3,
-          },
-        );
-      } else if (valgtLedd) {
-        const f = finnDel(p, valgtLedd.forelder.del)!;
-        const pl = oppsett.deler.get(f.id)!;
-        if (modus === 'roter') {
-          const grunn = grunnramme(p, oppsett, valgtLedd);
-          if (grunn)
-            settLedd(benk, valgtLedd.id, 'Roterte leddet', {
-              rotasjon: tilEuler(gange(transponer(grunn), ny.R)).map((v) => rund(v)) as V3,
-            });
-        } else {
-          const delta = anvend(transponer(pl.R), minus(ny.t, start!.t));
-          settLedd(benk, valgtLedd.id, 'Flyttet leddet', {
-            forskyvning: pluss(valgtLedd.forskyvning, delta).map((v) =>
-              rund(klem(v, GRENSER.forskyvning)),
-            ) as V3,
-          });
+  // the selected module glows a little
+  useEffect(() => {
+    for (const c of scene.modell.children) {
+      const mat = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      if (!mat?.emissive) continue;
+      const pa = c.userData.delId === valgt;
+      mat.emissive.setHex(pa ? 0x5b24c9 : 0x000000);
+      mat.emissiveIntensity = pa ? 0.35 : 0;
+    }
+    scene.tegn();
+  }, [scene, valgt, modell]);
+
+  // the wiggle: every joint swings within its measured limit (in steps with reduced motion)
+  const vrikk = t.vrikk.value;
+  useEffect(() => {
+    if (!vrikk || !k || !modell) return;
+    const bygget = modell.plassering;
+    const ledd = p.moduler.filter((m) => m.feste);
+    const grenser = new Map(ledd.map((m) => [m.id, oppsett ? (leddgrense(k, oppsett, m.id) ?? 0) : 0]));
+    const rolig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let id = 0;
+    let siste = -1;
+    const start = performance.now();
+    const ramme = (na: number) => {
+      const tid = (na - start) / 1000;
+      const steg = rolig ? Math.floor(tid / 1.2) : tid;
+      if (!rolig || steg !== siste) {
+        siste = steg;
+        const vinkler = new Map<string, number>();
+        ledd.forEach((m, i) => {
+          const g = (grenser.get(m.id) ?? 0) * 0.8;
+          vinkler.set(m.id, rolig ? [0, g, 0, -g][steg % 4]! : g * Math.sin(tid * 2.2 - i * 0.75));
+        });
+        const ny = plasser(p, k, vinkler);
+        for (const c of scene.modell.children) {
+          const id_ = c.userData.delId as string;
+          const M = ny.moduler.get(id_)?.M;
+          const B = bygget[id_];
+          if (M && B) settMatrise(c, gang(M, invers(B)));
         }
+        scene.tegn();
       }
+      id = requestAnimationFrame(ramme);
     };
-    handtak.addEventListener('objectChange', forhand);
-    handtak.addEventListener('dragging-changed', slipp);
+    id = requestAnimationFrame(ramme);
     return () => {
-      handtak.removeEventListener('objectChange', forhand);
-      handtak.removeEventListener('dragging-changed', slipp);
-      handtak.detach();
-    };
-  }, [objekter, oppsett, valgtLedd, valgtRot, modus, printvisning, utskrift, benk, p, scene, T]);
-
-  // the dome of the selected joint, as a translucent preview of the cut
-  const kuppel: Kuppel | undefined = valgtLedd?.kuppel;
-  const visKuppel = t.visKuppel.value && !!kuppel;
-  const kuppelNokkel = kuppel ? JSON.stringify(kuppel) : '';
-  useEffect(() => {
-    const { proxy } = objekter;
-    if (objekter.kuppel) {
-      proxy.remove(objekter.kuppel);
-      objekter.kuppel.geometry.dispose();
-      (objekter.kuppel.material as THREE_T.Material).dispose();
-      objekter.kuppel = null;
-    }
-    if (!visKuppel || !kuppel) {
-      scene.tegn();
-      return;
-    }
-    const mesh = marsjer(lagRutenett(kuppelBoks(kuppel), 0.6, 600_000), kuppelFelt(kuppel));
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.BufferAttribute(mesh.posisjoner, 3));
-    geo.setIndex(new T.BufferAttribute(mesh.indekser, 1));
-    geo.computeVertexNormals();
-    const el = scene.lerret.parentElement ?? scene.lerret;
-    const mat = new T.MeshStandardMaterial({
-      color: new T.Color(cssFarge(el, '--dp-cyan', '#00c4d6')),
-      transparent: true,
-      opacity: 0.38,
-      depthWrite: false,
-      side: T.DoubleSide,
-      roughness: 0.5,
-    });
-    const m = new T.Mesh(geo, mat);
-    m.renderOrder = 10;
-    m.name = 'Kuppel';
-    proxy.add(m);
-    objekter.kuppel = m;
-    scene.tegn();
-    // the dome is rebuilt only when its own values change (kuppelNokkel), not on every new object
-  }, [objekter, visKuppel, kuppelNokkel, scene, T]);
-
-  // the selected joint's pivot, where the mechanism turns
-  const dreiepunkt = valgtLedd ? modell?.ledd.find((l) => l.id === valgtLedd.id)?.svingakse.punkt : undefined;
-  const dreieNokkel = dreiepunkt?.join(',') ?? '';
-  useEffect(() => {
-    if (!dreiepunkt) return;
-    const el = scene.lerret.parentElement ?? scene.lerret;
-    const geo = new T.SphereGeometry(1.4, 16, 12);
-    const mat = new T.MeshBasicMaterial({
-      color: new T.Color(cssFarge(el, '--dp-lilla', '#883dff')),
-      depthTest: false,
-    });
-    const kule = new T.Mesh(geo, mat);
-    kule.position.set(...dreiepunkt);
-    kule.renderOrder = 20;
-    kule.name = 'Dreiepunkt';
-    objekter.gruppe.add(kule);
-    scene.tegn();
-    return () => {
-      objekter.gruppe.remove(kule);
-      geo.dispose();
-      mat.dispose();
+      cancelAnimationFrame(id);
+      for (const c of scene.modell.children) settMatrise(c, null);
       scene.tegn();
     };
-    // the point is rebuilt only when it moves (dreieNokkel)
-  }, [dreieNokkel, objekter, scene, T]);
+  }, [vrikk, k, modell, p, oppsett, scene]);
 
-  // snap points while a part is dragged in from the menu
-  const r = scene.lerret.getBoundingClientRect();
-  const kandidater = useMemo(() => {
-    if (!dra || !oppsett) return [];
-    return ledigeFor(p, dra.type).map((k) => {
-      const f = finnDel(p, k.forelder.del)!;
-      const s = finnPunkt(f, k.forelder.punkt)!;
-      return { ...k, punkt: punktIVerden(oppsett.deler.get(f.id)!, s).punkt };
-    });
-  }, [dra?.type, oppsett, p]);
-  const plassert = kandidater.map((k) => ({ ...k, skjerm: prosjiser(k.punkt) }));
-  let naermest: (typeof plassert)[number] | null = null;
+  // the joints the module being placed fits
+  const mal = useMemo(
+    () => (k && oppsett && plassering && p.moduler.length ? malFor(k, p, oppsett, plassering.type) : []),
+    [k, oppsett, plassering?.type, p],
+  );
+  const pa = (m: Mal) => scene.prosjiser(m.x, m.y, m.z);
+  const dra = plassering?.dra;
+  let naermest: Mal | null = null;
   if (dra) {
-    let best = SNAP_RADIUS;
-    for (const k of plassert) {
-      if (!k.skjerm.synlig) continue;
-      const d = Math.hypot(dra.x - r.left - k.skjerm.x, dra.y - r.top - k.skjerm.y);
-      if (d < best) {
+    const r = scene.lerret.getBoundingClientRect();
+    let best = SNAPP_PX;
+    for (const m of mal) {
+      const s = pa(m);
+      const d = Math.hypot(s.x + r.left - dra.x, s.y + r.top - dra.y);
+      if (s.synlig && d < best) {
         best = d;
-        naermest = k;
+        naermest = m;
       }
     }
   }
-  useEffect(() => {
-    if (!dra) return;
-    const mal = naermest?.forelder ?? null;
-    if (JSON.stringify(mal) !== JSON.stringify(dra.mal)) t.dra.value = { ...dra, mal };
-  });
 
-  const status = modell?.status;
-  const antall = modell ? modell.funn.filter((f) => f.niva !== 'info').length : 0;
-  const statusTekst = foreldet
-    ? 'Kontrollerer …'
-    : status === 'rod'
-      ? `● Kan ikke eksporteres (${antall})`
-      : status === 'gul'
-        ? `⚠ ${antall} ${antall === 1 ? 'merknad' : 'merknader'}`
-        : status === 'gronn'
-          ? '✓ Modell OK'
-          : null;
+  // dragging a card: follow the pointer, drop on the nearest joint (or on an empty plate)
+  const naermestRef = useRef<Mal | null>(null);
+  naermestRef.current = naermest;
+  useEffect(() => {
+    if (!dra || !k) return;
+    const flytt = (e: PointerEvent) => {
+      const v = t.plasser.value;
+      if (v) t.plasser.value = { ...v, dra: { x: e.clientX, y: e.clientY } };
+    };
+    const slipp = (e: PointerEvent) => {
+      const v = t.plasser.value;
+      if (!v) return;
+      const m = naermestRef.current;
+      const r = scene.lerret.getBoundingClientRect();
+      const overLerret =
+        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (m) plasserModul(benk, k, v.type, { modulId: m.modulId, kobling: m.kobling });
+      else if (!les(benk.dok).moduler.length && overLerret) plasserModul(benk, k, v.type);
+      else t.plasser.value = { type: v.type };
+    };
+    window.addEventListener('pointermove', flytt);
+    window.addEventListener('pointerup', slipp, { once: true });
+    return () => {
+      window.removeEventListener('pointermove', flytt);
+      window.removeEventListener('pointerup', slipp);
+    };
+  }, [!!dra, k, benk, scene, t]);
+
+  // the selected module's quick tools sit above it
+  const valgtDel = valgt ? modell?.deler.find((d) => d.id === valgt) : undefined;
+  const valgtModul = valgt ? p.moduler.find((m) => m.id === valgt) : undefined;
+  let verktoyPos: { x: number; y: number } | null = null;
+  if (valgtDel && !vrikk) {
+    const q = valgtDel.mesh.posisjoner;
+    let x = 0,
+      y = 0,
+      z = 0;
+    const n = q.length / 3;
+    for (let i = 0; i < q.length; i += 3) {
+      x += q[i]!;
+      y += q[i + 1]!;
+      z = Math.max(z, q[i + 2]!);
+    }
+    const s = scene.prosjiser(x / n, y / n, z + 4);
+    if (s.synlig) verktoyPos = { x: s.x, y: s.y };
+  }
+  const grense = k && oppsett && valgtModul ? leddgrense(k, oppsett, valgtModul.id) : null;
+  const vri = (retning: 1 | -1) => {
+    if (!k || !valgtModul) return;
+    const steg = valgtModul.feste ? VRISTEG : 15;
+    let v = valgtModul.vinkel + retning * steg;
+    if (grense !== null) v = Math.max(-grense, Math.min(grense, v));
+    else v = ((v + 540) % 360) - 180;
+    if (v !== valgtModul.vinkel) settModul(benk, k, valgtModul.id, 'Vridde', { vinkel: v }, 'vri');
+    else benk.melde(`Leddet er ved grensen (±${grense}°).`);
+  };
+
+  const funn = modell?.funn ?? [];
+  const rode = funn.filter((f) => f.niva === 'feil').length;
+  const gule = funn.filter((f) => f.niva === 'advarsel').length;
+  const plassNavn = plassering && k ? finnModul(k, plassering.type)?.navn.toLowerCase() : null;
 
   return (
     <div class="cf-overlegg">
-      {!p.deler?.length && (
-        <div class="cf-tom">
-          <h2>Start med et hode</h2>
-          <p>Velg «Hode» i menyen nederst. Så drar du en overkropp opp til halsen.</p>
-        </div>
-      )}
-      <div class="cf-verktoy" role="toolbar" aria-label="Visning og håndtak">
-        <button
-          type="button"
-          aria-pressed={printvisning}
-          onClick={() => {
-            t.printvisning.value = !printvisning;
-            requestAnimationFrame(() => benk.kommando('tilpass'));
-          }}
-          title="Vis figuren slik den printes: liggende på ryggen, alle ledd i null"
-        >
-          Printvisning
-        </button>
-        {(valgtLedd || valgtRot) && !printvisning && (
-          <div class="cf-segment" role="radiogroup" aria-label="Håndtak">
-            {(['flytt', 'roter'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={modus === m}
-                title={m === 'flytt' ? 'Flytt' : 'Roter'}
-                onClick={() => (t.modus.value = m)}
-              >
-                <CfIkon id={m === 'flytt' ? 'move' : 'rotate'} />
-                <span class="visuelt-skjult">{m === 'flytt' ? 'Flytt' : 'Roter'}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {valgtLedd && (
+      <div class="cf-topp">
+        {p.moduler.some((m) => m.feste) && (
           <button
             type="button"
-            aria-pressed={t.visKuppel.value}
-            onClick={() => (t.visKuppel.value = !t.visKuppel.value)}
-            title="Vis kuppelen som skjæres ut"
+            class="cf-knapp"
+            aria-pressed={vrikk}
+            onClick={() => (t.vrikk.value = !vrikk)}
+            title="Vis hvordan leddene beveger seg, innenfor det som er målt"
           >
-            <CfIkon id="eye" />
-            Kuppel
+            <CfIkon id="rotate" />
+            {vrikk ? 'Stopp vrikkingen' : 'Vrikk'}
           </button>
         )}
       </div>
-      {statusTekst && (
+      {p.moduler.length > 0 && modell && (
         <button
           type="button"
-          class={`cf-status ${foreldet ? 'gra' : (status ?? '')}`}
+          class={`cf-status ${foreldet ? 'gra' : modell.status}`}
           onClick={() => {
             t.valgt.value = null;
             benk.settInnstillinger({ ark: 'egenskaper' });
           }}
           title="Vis kontrollen"
         >
-          {statusTekst}
+          {foreldet
+            ? 'Kontrollerer …'
+            : rode
+              ? `${rode} feil å rette`
+              : gule
+                ? `${gule} ${gule === 1 ? 'merknad' : 'merknader'}`
+                : 'Klar til print'}
           <span class="cf-status-merk">Ikke fysisk testet</span>
         </button>
       )}
-      {oppsett &&
-        p.ledd.map((l) => {
-          const r = oppsett.ledd.get(l.id);
-          if (!r) return null;
-          const s = prosjiser(r.punkt);
-          if (!s.synlig) return null;
-          const f = finnDel(p, l.forelder.del),
-            b = finnDel(p, l.barn.del);
-          const pa = valgt?.type === 'ledd' && valgt.id === l.id;
-          return (
+
+      {mal.map((m) => {
+        const s = pa(m);
+        if (!s.synlig) return null;
+        return (
+          <button
+            key={`${m.modulId}/${m.kobling}`}
+            type="button"
+            class={`cf-mal${naermest === m ? ' aktiv' : ''}`}
+            style={{ left: `${s.x}px`, top: `${s.y}px` }}
+            aria-label={`Fest ${plassNavn ?? 'modulen'} på ${m.navn}`}
+            title={`Fest her: ${m.navn}`}
+            onClick={() =>
+              k &&
+              plassering &&
+              plasserModul(benk, k, plassering.type, { modulId: m.modulId, kobling: m.kobling })
+            }
+          />
+        );
+      })}
+
+      {verktoyPos && valgtModul && k && (
+        <div
+          class="cf-hurtig"
+          style={{ left: `${verktoyPos.x}px`, top: `${verktoyPos.y}px` }}
+          role="toolbar"
+          aria-label="Valgt modul"
+        >
+          <button
+            type="button"
+            class="cf-ikonknapp"
+            onClick={() => vri(1)}
+            aria-label="Vri mot klokka"
+            title="Vri mot klokka (pil venstre)"
+          >
+            <span aria-hidden="true">⟲</span>
+          </button>
+          <button
+            type="button"
+            class="cf-ikonknapp"
+            onClick={() => vri(-1)}
+            aria-label="Vri med klokka"
+            title="Vri med klokka (pil høyre)"
+          >
+            <span aria-hidden="true">⟳</span>
+          </button>
+          {valgtModul.feste && (
             <button
-              key={l.id}
               type="button"
-              class={`cf-leddmerke${pa ? ' valgt' : ''}`}
-              style={{ left: `${s.x}px`, top: `${s.y}px` }}
-              aria-pressed={pa}
-              aria-label={`Ledd mellom ${f?.navn ?? ''} og ${b?.navn ?? ''}`}
-              title={`Ledd: ${f?.navn ?? ''} – ${b?.navn ?? ''}`}
-              onClick={() => (t.valgt.value = { type: 'ledd', id: l.id })}
-            />
-          );
-        })}
-      <section class="cf-bunn" aria-label="Kroppsdeler og meny">
-        <Kroppsmeny benk={benk} />
-      </section>
-      {dra && (
-        <>
-          {plassert.map((k) =>
-            k.skjerm.synlig ? (
-              <div
-                key={`${k.forelder.del}/${k.forelder.punkt}`}
-                class={`cf-snap${naermest === k ? ' aktiv' : ''}`}
-                style={{ left: `${k.skjerm.x}px`, top: `${k.skjerm.y}px` }}
-                aria-hidden="true"
-              >
-                <span>{k.navn}</span>
-              </div>
-            ) : null,
+              class="cf-ikonknapp"
+              aria-pressed={valgtModul.speilet}
+              onClick={() => settModul(benk, k, valgtModul.id, 'Speilet', { speilet: !valgtModul.speilet })}
+              aria-label="Speil"
+              title="Speil om leddet (M)"
+            >
+              <CfIkon id="symmetry" />
+            </button>
           )}
-          <p class="cf-drahjelp" role="status">
-            {plassert.length
-              ? naermest
-                ? `Slipp for å feste ${grunnformer[dra.type].navn.toLowerCase()} på ${naermest.navn.toLowerCase()}.`
-                : `Dra ${grunnformer[dra.type].navn.toLowerCase()} til et markert punkt.`
-              : !p.deler.length && dra.type === 'hode'
-                ? 'Slipp hodet i visningen.'
-                : 'Ingen ledige punkter passer.'}
-          </p>
-        </>
+          <button
+            type="button"
+            class="cf-ikonknapp fare"
+            onClick={() => slettModul(benk, k, valgtModul.id)}
+            aria-label="Slett"
+            title="Slett modulen og det som henger på den (Delete)"
+          >
+            <CfIkon id="delete" />
+          </button>
+        </div>
       )}
+
+      {dra && (
+        <div
+          class="cf-spokelse"
+          style={{ left: `${dra.x}px`, top: `${dra.y}px`, position: 'fixed' }}
+          aria-hidden="true"
+        >
+          {plassNavn}
+        </div>
+      )}
+
+      <section class="cf-bunn" aria-label="Byggeklosser">
+        {katalogfeil && (
+          <p class="cf-hjelpelinje" role="alert">
+            {katalogfeil}
+          </p>
+        )}
+        {k && <Byggebrett benk={benk} katalog={k} mal={mal} />}
+        <p class="cf-hjelpelinje" role="status">
+          {plassering
+            ? !p.moduler.length
+              ? dra
+                ? `Slipp ${plassNavn} i visningen.`
+                : ''
+              : mal.length
+                ? naermest
+                  ? `Slipp for å feste ${plassNavn} på ${naermest.navn}.`
+                  : `Klikk et lysende ledd for å feste ${plassNavn}.`
+                : `Ingen ledige ledd passer ${plassNavn}.`
+            : !p.moduler.length
+              ? 'Start med et hode: velg et i brettet.'
+              : ''}
+        </p>
+      </section>
     </div>
   );
 }
