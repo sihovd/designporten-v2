@@ -21,7 +21,12 @@ Part of the [master specification](../../DESIGNPORTEN_MASTER.md). Covers site st
 /kontakt/                 Kontakt
 /handlekurv/, /kasse/     Cart and checkout (commerce platform)
 /personvern/, /vilkar/, /frakt-og-levering/
+/studio/                  Designporten Studio (2026-12-03, see docs/design/studio.md)
+  /studio/prosjekter/       Showcase gallery; /studio/prosjekter/<slug>/ per project
+  /studio/tjenester/, /studio/om/, /studio/lab/, /studio/kontakt/
 ```
+
+The pages above are **Designporten Print**; their addresses do not change. **Designporten Studio** lives under `/studio/` with its own menu; see [studio.md](../design/studio.md).
 
 URL slugs are Norwegian, lowercase, without æøå (`vilkar`, not `vilkår`). Final slugs are confirmed in Phase 0.
 
@@ -30,6 +35,7 @@ URL slugs are Norwegian, lowercase, without æøå (`vilkar`, not `vilkår`). Fi
 - **Main:** Produkter · Skaperverksted · Spesialdesign · For bedrifter · Inspirasjon · Om · Kontakt.
 - **Logo = home.** No «Hjem» item (Sivert, 2026-09-03).
 - **Utilities:** search, cart; account when accounts exist.
+- **Print | Studio switch** (2026-12-03): two links in the header that move between the areas without a new sign-in. In the Studio area the main menu is Prosjekter · Tjenester · Studio · Lab · Kontakt.
 - **Priority on narrower desktop widths:** if seven items do not fit, «Om» and «Kontakt» move to the utility area first; the three paths (Produkter, Skaperverksted, Spesialdesign) always stay visible.
 - **Mobile:** menu button + cart only. The sheet lists the paths first (Produkter, Skaperverksted, Spesialdesign), then the rest, then search and contact details.
 - **Footer:** the paths, categories, For bedrifter, Inspirasjon, Om, Kontakt, legal pages, contact details, social links. Dark `--verksted` surface. Newsletter only if Sivert actually runs one.

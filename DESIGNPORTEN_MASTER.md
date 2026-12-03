@@ -38,6 +38,8 @@ This file is the **single entry point**. It holds the decisions every contributo
 | Technical architecture, domain model, responsive, accessibility, performance | [docs/architecture/technical-architecture.md](docs/architecture/technical-architecture.md) |
 | Decisions, preserved work, conflicts resolved, open decisions | [docs/decisions/decision-log.md](docs/decisions/decision-log.md) |
 | Reference material and what to take from it | [reference/README.md](reference/README.md) |
+| Designporten Studio (web, software, interactive 3D, games beside Print), the site-wide scene | [docs/design/studio.md](docs/design/studio.md) |
+| CRM inside the CMS: customers, enquiries, statuses | [docs/crm.md](docs/crm.md) |
 | Rules for people and agents working in the repo | [CLAUDE.md](CLAUDE.md) |
 
 ---
@@ -86,7 +88,7 @@ Creativity must never make these harder to answer.
 7. **Human, concrete Norwegian copy.** Short, direct, specific. See the voice rules in [brand-and-identity.md](docs/design/brand-and-identity.md#copy-and-voice).
 8. **Low threshold for ideas.** *DU TRENGER IKKE HA EN FERDIG MODELL. START MED IDEEN.*
 
-**Avoid** (from the brief, binding): standard SaaS heroes, headline-left/3D-blob-right, excessive rounded cards, glassmorphism, purple gradients everywhere, arbitrary neon, decorative gradient spheres, dashboards on content pages, excessive pills, endless identical sections, stock-photo aesthetics, purposeless icons, excessive centring, meaningless badges.
+**Avoid** (from the brief, binding): standard SaaS heroes, headline-left/3D-blob-right, excessive rounded cards, glassmorphism, purple gradients on buttons, cards or headings (the one site-wide scene is the exception, 2026-12-03), arbitrary neon, decorative gradient spheres, dashboards on content pages, excessive pills, endless identical sections, stock-photo aesthetics, purposeless icons, excessive centring, meaningless badges.
 
 **Priority order when goals conflict:**
 1. Functionality and understandable UX
@@ -102,10 +104,11 @@ Creativity must never make these harder to answer.
 Full rationale is in the detail documents and the decision log.
 
 ### Brand and visual identity
-- **Identity colours:** Designporten Lilla `#883DFF` and Designporten Cyan `#00C4D6`. They are accents with meaning, never full-page gradients.
+- **Identity colours (revised 2026-12-03):** Designporten Lilla `#8438ED` and Designporten Blå `#249BC8` (token still `--dp-cyan`). Print uses lilla, **Studio uses orange** `#E66B19` (graphics) and `#B84B0D` (buttons with white text).
 - **Surfaces:** warm off-white *papir* `#F6F3EE` for the showroom, graphite *verksted* `#141317` / `#1C1B1F` for Skaperverksted and episodic dark sections.
-- **Action colour:** Lilla `#883DFF` with white text (5.0:1). Text links use `#6E24E6`. Cyan is never text on light surfaces; it is used on graphite, as a technical/measurement accent, and in the logo.
-- **The violet→cyan gradient** is reserved for the logo and the thin brand line. It is not used on buttons, backgrounds or headlines.
+- **Action colour:** Lilla `#8438ED` with white text (5.6:1); on Studio pages `#B84B0D` (5.2:1). Text links use `#6E24E6`. Blue `#249BC8` is never text on light surfaces (blue text uses `#176F8F`); it is used on graphite, as a technical/measurement accent, and in the logo.
+- **The violet→cyan gradient** is reserved for the logo and the thin brand line. It is not used on buttons or headlines.
+- **One site-wide scene (2026-12-03):** organic vector ribbons, gradients, depth and light in one layer behind all content, on Print and Studio. Sections have no boxes or dividers; functional surfaces (product cards, cart, editor panels) stay. The scene is the one dominant motion per viewport, is calmed behind text and forms, and is a still image with reduced motion. Graphics come as files from a separate thread (D-3 exception). See [studio.md](docs/design/studio.md#the-scene).
 - **Typography (revised 2026-10-02):** Sora (light, geometric) for headings and Manrope for body and UI, IBM Plex Mono for measurements and editor values. Calm scale, no gigantic headings. See [brand and identity](docs/design/brand-and-identity.md#typography).
 - **Logo:** the existing "dp" two-loop mark. It is not redrawn.
 - **Mascot:** the cute, slightly spiky dragon in purple, dark blue and beige/cream seen in the concepts. It is used sparingly, never as decoration on every page.
@@ -157,6 +160,7 @@ Each phase ends with its own definition of done (section 5). Phases 1 and 2 may 
 | **7 — Articulated dragon generator** | Removed 2026-11-02 at Sivert's request, to be rebuilt from scratch; the direction is decided with Sivert first (see [dragon-forge.md](docs/design/dragon-forge.md)). | After 2 |
 | **8 — BuildForge** | Build engine from Sivert's handoff (2026-10-03): clicker MVP as a digital prototype with a trial switch profile, SDF shapes, attachment points, Enkel/Avansert, collision through the travel, checks and export with a report. 2026-10-04: figure family, handles, colour per body, cone, horns and spikes; then the newer handoff: a modular build engine (body graph with a Main Body, connectors, magnetic drag-to-connect with connector cycling, Replace, loose parts, inside a part, start picker). 2026-10-05: ball joints (trial profile, bend per connection), radial right-click menu, canvas-first editor with properties on demand, compact status, multi-select, start carousel with previews, touch drag and a connector editor. Body Chains, print orientation, accounts and physical profile tests follow the handoff's later phases. | After 2 |
 | **9 — Creature Forge** | Sivert's handoff (2026-10-23), built in its own phases (see [creature-forge.md](docs/design/creature-forge.md#phases)): 0 spec, 1 vertical prototype (head and upper body, predefined snap points, automatic joint, dome cut, two candidate joint mechanisms under test, clearance checks), then joint editing, body library and bottom menu, Features, print checks, physical test. Each phase waits for Sivert's approval. Dragon Forge and BuildForge are not changed. | After 2 |
+| **10 — Designporten Studio** | Plan approved 2026-12-03 (project files `studio/plan.md`): 0 spec, 1 Print regression baseline, 2 design system, site-wide scene and Studio pages, 3 CRM in the CMS, 4 showcase projects with private media, 5 quality. Each phase is its own PR. See [studio.md](docs/design/studio.md) and [crm.md](docs/crm.md). | After 0 |
 
 ## 5. Definition of done
 

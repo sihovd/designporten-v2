@@ -151,6 +151,12 @@ test.describe('Creature Forge', () => {
     await hodeOgKropp(page);
     await page.getByRole('button', { name: 'Ledd mellom Hode og Overkropp' }).click();
     await apneEgenskaper(page);
+    // the sheet slides and fades in; measure contrast once it has settled, not halfway
+    if (isMobile) {
+      await page
+        .locator('.ark')
+        .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+    }
     const r = await new AxeBuilder({ page })
       .include('.cf-overlegg')
       .include(isMobile ? '.ark' : '.inspektor')

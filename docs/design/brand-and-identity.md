@@ -19,8 +19,13 @@ Colour communicates hierarchy and identity. It does not decorate.
 
 | Token | Hex | Role |
 |---|---|---|
-| `--dp-lilla` | `#883DFF` | Identity, primary action fill, active state, selection |
-| `--dp-cyan` | `#00C4D6` | Identity, technical/measurement accent, focus on dark, active tool on dark |
+| `--dp-lilla` | `#8438ED` | Identity, primary action fill, active state, selection (Print) |
+| `--dp-cyan` | `#249BC8` | «Designporten Blå»: identity, technical/measurement accent, focus on dark, active tool on dark |
+| `--studio-oransje` | `#E66B19` | Studio identity: graphics and large areas, never text on light |
+| `--studio-knapp` | `#B84B0D` | Studio action fill with white text (5.2:1) |
+| `--studio-teal` | `#178D91` | Studio secondary graphic accent |
+
+Revised 2026-12-03 to the palette in Sivert's Studio package (decision log). The earlier values were `#883DFF` and `#00C4D6`.
 
 These values come from the brief and match the «Designporten Lilla / Designporten Cyan» swatches in the concept editor. They replace the earlier approximations (`#9B4DE0`, `#29ABE2`, `#7B3FF2`, `#00D4FF`) and the test bench's action colour `#5433EB`.
 
@@ -36,7 +41,7 @@ These values come from the brief and match the «Designporten Lilla / Designport
 | `--blekk` | `#18171C` | Text (16:1 on papir) |
 | `--dempet` | `#5E5A57` | Secondary text (6.2:1 on papir) |
 | `--lenke` | `#6E24E6` | Text links and violet text on light (6.2:1) |
-| `--cyan-tekst` | `#00717C` | Cyan text on light, only when needed (5.2:1) |
+| `--cyan-tekst` | `#176F8F` | Blue text on light, only when needed (5.1:1) |
 
 ### Workshop palette (dark, graphite)
 
@@ -56,10 +61,10 @@ Filament and material colours are **product data**, not UI tokens. They live wit
 
 ### Rules
 
-- White text on `--dp-lilla` is 5.0:1 and is the primary button. Violet text on light uses `--lenke`.
-- Cyan is never body text on light surfaces (1.9:1). On graphite it is 8:1 and may be used for text and focus.
-- The **violet→cyan gradient** is used only in the logo and as the thin brand line. Not on buttons, headings, backgrounds, cards or icons.
-- No purple/cyan full-page gradients, no neon glow, no gradient spheres.
+- White text on `--dp-lilla` is 5.6:1 and is the primary button. Violet text on light uses `--lenke`.
+- Blue (`--dp-cyan`) is never body text on light surfaces (2.9:1). On graphite it is 5.8:1 and may be used for text and focus.
+- The **violet→cyan gradient** is used only in the logo and as the thin brand line. Not on buttons, headings, cards or icons.
+- Gradients and light belong to the **one site-wide scene** (2026-12-03, [studio.md](studio.md#the-scene)), not to individual components. No neon glow, no gradient spheres.
 - Dark surfaces are the workshop's material: Skaperverksted, the footer, and at most one or two deliberate dark bands on a showroom page (Sivert, 2026-08-28: «episodisk i verkstedprosess, konfigurator eller footer»).
 - Status colours (success, warning, error) are defined in Phase 0 tokens with AA contrast on both palettes, and are always paired with text or an icon.
 
