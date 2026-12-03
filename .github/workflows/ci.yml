@@ -23,3 +23,33 @@ jobs:
         run: |
           npm run lint:php
           npm run build:onecom
+
+  # Browser tests (Playwright + axe) for both build targets. Long runs go to
+  # GitHub (Sivert, 2026-12-03), so every PR is checked before merge.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, gd
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Node build
+        run: npm run test:e2e -- --trace off
+      - name: one.com build (PHP)
+        run: |
+          npm run build:onecom:test
+          npm run test:e2e:onecom -- --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-resultater
+          path: test-results/
+          retention-days: 7
