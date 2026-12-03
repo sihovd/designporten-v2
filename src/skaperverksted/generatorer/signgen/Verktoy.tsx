@@ -4,7 +4,7 @@
  * is always on the button. Icons come from the swappable registry
  * (shell/ikoner.tsx). Small screens show a label under each icon.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Arbeidsbenk } from '../../core/arbeidsbenk';
 import { brukBenk } from '../../shell/bruk-benk';
 import { Ikon, type IkonId } from '../../shell/ikoner';
@@ -228,7 +228,9 @@ function brukVerktoymeny() {
   const knapp = useRef<HTMLButtonElement>(null);
   const holdt = useRef<number>(0);
   const langt = useRef(false);
-  useEffect(() => {
+  // Layout effect: the listeners must be in place before the menu is painted,
+  // or an Esc pressed right after it appears reaches the editor and clears the selection.
+  useLayoutEffect(() => {
     if (!meny) return;
     const utenfor = (e: PointerEvent) => {
       if (!(e.target as HTMLElement).closest('.verktoymeny')) settMeny(null);

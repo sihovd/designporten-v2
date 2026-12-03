@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -60,7 +61,14 @@ test('the hero says Vi gir ideer form with both actions', async ({ page }) => {
 test('the homepage shows popular products right after the hero', async ({ page }) => {
   await page.goto('/');
   const rad = page.getByRole('list', { name: 'Populære produkter' });
-  expect(await rad.getByRole('listitem').filter({ visible: true }).count()).toBeGreaterThanOrEqual(4);
+  // Confirmed products first; until any are confirmed, the catalogue's first five (Populaere.astro)
+  const data = readdirSync('src/content/produkter/data').filter((f) => f.endsWith('.json'));
+  const bekreftede = data.filter(
+    (f) => JSON.parse(readFileSync(`src/content/produkter/data/${f}`, 'utf8')).status === 'bekreftet',
+  ).length;
+  await expect(rad.getByRole('listitem').filter({ visible: true })).toHaveCount(
+    Math.min(5, bekreftede || data.length),
+  );
   await expect(page.getByRole('link', { name: 'Se utvalget' })).toHaveAttribute('href', '/produkter/');
 });
 

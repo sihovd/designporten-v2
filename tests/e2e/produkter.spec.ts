@@ -1,5 +1,18 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+
+/** The build's default catalogue, so the tests follow the product data instead of fixed numbers. */
+const katalog = readdirSync('src/content/produkter/data')
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => ({
+    id: f.replace(/\.json$/, ''),
+    ...(JSON.parse(readFileSync(`src/content/produkter/data/${f}`, 'utf8')) as {
+      status: string;
+      prisOre: number | null;
+    }),
+  }));
+const medPris = katalog.filter((p) => p.prisOre != null).length;
 
 const synligeKort = '[data-produktrutenett] > li[data-plass]:not([hidden])';
 
@@ -9,9 +22,12 @@ test.describe('Produkter', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Vårt utvalg' })).toBeVisible();
     await expect(page.locator(synligeKort)).toHaveCount(12);
     await expect(page.getByText('Under oppbygging.')).toBeVisible();
-    await expect(page.locator('.produktkort__status').first()).toHaveText('Plassholder');
-    // No price is shown for products without one.
-    await expect(page.locator('.produktkort__pris')).toHaveCount(0);
+    await expect(
+      page.locator('[data-produkt-id="spiralvase"] .produktkort__status').filter({ visible: true }),
+    ).toHaveText('Plassholder');
+    // A price is shown only for products that have one.
+    await expect(page.locator(`${synligeKort} .produktkort__pris`)).toHaveCount(medPris);
+    await expect(page.locator('[data-produkt-id="spiralvase"] .produktkort__pris')).toHaveCount(0);
   });
 
   test('changes category in place and updates the URL', async ({ page }) => {
@@ -136,7 +152,9 @@ test.describe('Produkter', () => {
     await expect(vindu).toBeVisible();
     await vindu.getByRole('radio', { name: 'PETG' }).check();
     await vindu.getByLabel('Egen tekst (valgfritt)').fill('Kari');
-    await expect(vindu.getByText('4 / 14 tegn')).toBeVisible();
+    const maks = (katalog.find((p) => p.id === 'nokkelring') as { egenTekst?: { maksTegn: number } })
+      .egenTekst!.maksTegn;
+    await expect(vindu.getByText(`4 / ${maks} tegn`)).toBeVisible();
     await vindu.getByRole('button', { name: 'Legg i handlekurven' }).click();
     await expect(vindu.getByRole('status')).toContainText('Lagt i handlekurven');
     await page.keyboard.press('Escape');
@@ -148,9 +166,14 @@ test.describe('Produkter', () => {
   test('product page shows choices and is kept out of indexes while a placeholder', async ({ page }) => {
     await page.goto('/produkter/nokkelring/');
     await expect(page.getByRole('heading', { level: 1, name: 'Nøkkelring med navn' })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await expect(page.getByRole('button', { name: 'Legg i handlekurven' })).toBeVisible();
     await expect(page.getByText('Mer fra personlige gaver')).toBeVisible();
+    // a confirmed product may be indexed; a placeholder may not
+    const nokkelring = katalog.find((p) => p.id === 'nokkelring')!;
+    if (nokkelring.status === 'bekreftet') await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    const plassholder = katalog.find((p) => p.status === 'plassholder')!;
+    await page.goto(`/produkter/${plassholder.id}/`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   });
 
   test('cart sends an order request and says no payment is taken', async ({ page }) => {
