@@ -13,10 +13,13 @@ import { nettsti } from '@/lib/nettsti';
  * the chrome.
  */
 import Ikon from './Ikon.astro';
-import { hovedmeny, erAktiv } from '@/lib/navigasjon';
+import { hovedmeny, studiomeny, omrader, omradeFor, erAktiv } from '@/lib/navigasjon';
 import { logomerke } from '@/lib/ressurser';
 
 const sti = Astro.url.pathname;
+// Print | Studio (docs/design/studio.md): one header, the area's own menu.
+const omrade = omradeFor(sti);
+const meny = omrade === 'studio' ? studiomeny : hovedmeny;
 ---
 
 <div class="framdrift" aria-hidden="true">
@@ -24,13 +27,23 @@ const sti = Astro.url.pathname;
 </div>
 <header class="hd" data-header>
   <div class="hd__rad">
-    <a class="hd__logo" href={nettsti('/')} aria-label="Designporten, til forsiden">
-      <img src={logomerke.src} alt="" width={logomerke.bredde} height={logomerke.hoyde} />
-    </a>
+    <div class="hd__start">
+      <a class="hd__logo" href={nettsti('/')} aria-label="Designporten, til forsiden">
+        <img src={logomerke.src} alt="" width={logomerke.bredde} height={logomerke.hoyde} />
+      </a>
 
-    <nav class="hd__nav" aria-label="Hovedmeny">
+      <nav class="hd__omrade" aria-label="Område">
+        {omrader.map((o) => (
+          <a href={o.href} data-omrade-lenke={o.id} aria-current={o.id === omrade ? 'true' : undefined}>
+            {o.navn}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <nav class="hd__nav" aria-label={omrade === 'studio' ? 'Studio-meny' : 'Hovedmeny'}>
       <ul data-navliste>
-        {hovedmeny.map((p) => (
+        {meny.map((p) => (
           <li class:list={[{ 'hd__nav--sti': p.sti }]}>
             <a href={p.href} aria-current={erAktiv(p.href, sti) ? 'page' : undefined}>
               {p.navn}
@@ -84,9 +97,16 @@ const sti = Astro.url.pathname;
       <Ikon navn="lukk" />
     </button>
   </div>
-  <nav aria-label="Hovedmeny, mobil">
+  <nav class="mobilmeny__omrade" aria-label="Område, mobil">
+    {omrader.map((o) => (
+      <a href={o.href} aria-current={o.id === omrade ? 'true' : undefined}>
+        {o.navn}
+      </a>
+    ))}
+  </nav>
+  <nav aria-label={omrade === 'studio' ? 'Studio-meny, mobil' : 'Hovedmeny, mobil'}>
     <ul>
-      {hovedmeny.map((p) => (
+      {meny.map((p) => (
         <li>
           <a href={p.href} aria-current={erAktiv(p.href, sti) ? 'page' : undefined}>
             {p.navn}
@@ -283,6 +303,60 @@ const sti = Astro.url.pathname;
     box-shadow: var(--skygge-meny);
   }
 
+  /* Print | Studio: two quiet links next to the logo; the current area is underlined in its colour. */
+  .hd__start {
+    display: flex;
+    align-items: center;
+    gap: var(--r-3);
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .hd__omrade,
+  .mobilmeny__omrade {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--kant);
+    border-radius: var(--radius-pille);
+  }
+
+  .hd__omrade a,
+  .mobilmeny__omrade a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--r-3);
+    border-radius: var(--radius-pille);
+    color: var(--dempet);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+
+  .hd__omrade a:hover {
+    color: var(--blekk);
+  }
+
+  .hd__omrade a[aria-current='true'],
+  .mobilmeny .mobilmeny__omrade a[aria-current='true'] {
+    background: var(--handling);
+    color: var(--pa-handling);
+  }
+
+  .mobilmeny__omrade {
+    margin-bottom: var(--r-4);
+  }
+
+  .mobilmeny .mobilmeny__omrade a {
+    width: auto;
+    min-height: var(--mal-beroring);
+    padding: 0 var(--r-4);
+    font-family: var(--font-tekst);
+    font-size: 1rem;
+  }
+
   .hd__logo {
     display: inline-flex;
     align-items: center;
@@ -459,6 +533,14 @@ const sti = Astro.url.pathname;
     background: var(--grafitt-2);
   }
 
+  .hd:global(.hd--mork) .hd__omrade {
+    border-color: var(--linje-mork);
+  }
+
+  .hd:global(.hd--mork) .hd__omrade a:not([aria-current]) {
+    color: var(--dempet-mork);
+  }
+
   .hd:global(.hd--mork) .hd__markor {
     background: var(--dp-cyan);
   }
@@ -477,7 +559,8 @@ const sti = Astro.url.pathname;
   /* Mobile: only menu and cart. */
   @media (max-width: 760px) {
     .hd__nav,
-    .hd__sok {
+    .hd__sok,
+    .hd__omrade {
       display: none;
     }
 

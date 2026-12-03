@@ -1,0 +1,63 @@
+---
+/** Studio services. Names from Sivert's Studio package; the texts are drafts until he writes them. */
+import Side from '@/layouts/Side.astro';
+import SideHode from '@/components/showroom/SideHode.astro';
+import Knapp from '@/components/Knapp.astro';
+import { sidetekst } from '@/lib/sidetekster';
+
+const t = sidetekst('studio-tjenester');
+const tjenester = Array.from({ length: t.antall('tjenester') }, (_, i) => i);
+---
+
+<Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
+  <SideHode
+    eyebrow={t('helt.etikett')}
+    tittel={t('helt.tittel')}
+    ingress={t('helt.ingress')}
+    kilde={t.kilde('helt')}
+  />
+  <ol class="ramme studio-tjenester">
+    {tjenester.map((i) => (
+      <li>
+        <h2 {...t.r(`tjenester.${i}.navn`)}>{t(`tjenester.${i}.navn`)}</h2>
+        <p {...t.r(`tjenester.${i}.tekst`, 'avsnitt')}>{t(`tjenester.${i}.tekst`)}</p>
+      </li>
+    ))}
+  </ol>
+  <section class="ramme studio-avslutning" aria-labelledby="studio-avslutning">
+    <h2 id="studio-avslutning" {...t.r('avslutning.tittel')}>
+      {t('avslutning.tittel')}
+    </h2>
+    <p {...t.r('avslutning.tekst', 'avsnitt')}>{t('avslutning.tekst')}</p>
+    <Knapp href="/studio/kontakt/">
+      <span {...t.r('avslutning.knapp')}>{t('avslutning.knapp')}</span>
+    </Knapp>
+  </section>
+</Side>
+
+<style>
+  .studio-tjenester {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--r-6) var(--r-7);
+    margin: 0 auto;
+    padding-block: var(--r-7);
+    list-style: none;
+  }
+
+  .studio-tjenester h2 {
+    margin-bottom: var(--r-2);
+    font-size: var(--fs-h3);
+  }
+
+  .studio-tjenester p {
+    color: var(--fg-dempet);
+  }
+
+  .studio-avslutning {
+    display: grid;
+    gap: var(--r-3);
+    justify-items: start;
+    padding-block: var(--r-6) var(--r-seksjon);
+  }
+</style>

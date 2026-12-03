@@ -7,25 +7,27 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import ForesporselModal from '@/components/showroom/skjema/ForesporselModal.astro';
 import { standardDelingsbilde } from '@/lib/ressurser';
+import { omradeFor } from '@/lib/navigasjon';
 
 interface Props {
   tittel: string;
   beskrivelse: string;
   /** Absolute image URL path for social previews. */
   delingsbilde?: string;
-  /** Hide from search engines (cart, receipts). */
+  /** Hide from search engines (cart, receipts, Studio pages while their texts are drafts). */
   ikkeIndekser?: boolean;
 }
 
 const { tittel, beskrivelse, delingsbilde, ikkeIndekser = false } = Astro.props;
 const fullTittel =
   tittel === 'Designporten' ? 'Designporten – Vi gir ideer form' : `${tittel} – Designporten`;
+const omrade = omradeFor(Astro.url.pathname);
 const kanonisk = new URL(Astro.url.pathname, Astro.site);
 const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="nb">
+<html lang="nb" data-omrade={omrade}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -47,7 +49,7 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
     {!testmiljo && <meta property="og:url" content={kanonisk.href} />}
     <meta property="og:image" content={bilde} />
     {!delingsbilde && <meta property="og:image:alt" content={standardDelingsbilde.alt} />}
-    <meta name="theme-color" content="#f6f3ee" />
+    <meta name="theme-color" content={omrade === 'studio' ? '#faf8f4' : '#f6f3ee'} />
     <script is:inline data-verksted={nettsti('/skaperverksted')}>
       document.documentElement.classList.add('js');
       const verkstedSti = document.currentScript.dataset.verksted;

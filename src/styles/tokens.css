@@ -158,6 +158,18 @@
   color-scheme: light;
 }
 
+/* Designporten Studio: the area's own accent and canvas (docs/design/studio.md).
+   Set on <html data-omrade="studio"> by the page layout. */
+[data-omrade='studio'] {
+  --bg: var(--studio-lerret);
+  --fg: var(--studio-blekk);
+  --fg-dempet: var(--studio-dempet);
+  --handling: var(--studio-knapp);
+  --handling-hover: var(--studio-knapp-hover);
+  --lenke: var(--studio-knapp);
+  --fokus: var(--studio-knapp);
+}
+
 /* The workshop surface: Skaperverksted and dark bands. */
 .verksted-flate {
   --bg: var(--verksted);

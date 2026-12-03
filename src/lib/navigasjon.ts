@@ -18,6 +18,29 @@ export const hovedmeny: readonly NavPunkt[] = [
   { navn: 'Kontakt', href: nettsti('/kontakt/') },
 ];
 
+/** Designporten Studio (docs/design/studio.md): its own menu under /studio/. */
+export const studiomeny: readonly NavPunkt[] = [
+  { navn: 'Prosjekter', href: nettsti('/studio/prosjekter/'), sti: true },
+  { navn: 'Tjenester', href: nettsti('/studio/tjenester/'), sti: true },
+  { navn: 'Studio', href: nettsti('/studio/om/') },
+  { navn: 'Lab', href: nettsti('/studio/lab/') },
+  { navn: 'Kontakt', href: nettsti('/studio/kontakt/') },
+];
+
+export type Omrade = 'print' | 'studio';
+
+/** The two areas, for the Print | Studio switch. Print keeps its root addresses. */
+export const omrader: readonly { id: Omrade; navn: string; href: string }[] = [
+  { id: 'print', navn: 'Print', href: nettsti('/') },
+  { id: 'studio', navn: 'Studio', href: nettsti('/studio/') },
+];
+
+/** Which area a path belongs to. */
+export function omradeFor(sti: string): Omrade {
+  const studio = nettsti('/studio/');
+  return sti === studio.slice(0, -1) || sti.startsWith(studio) ? 'studio' : 'print';
+}
+
 export const juridisk: readonly NavPunkt[] = [
   { navn: 'Personvern', href: nettsti('/personvern/') },
   { navn: 'Vilkår', href: nettsti('/vilkar/') },
