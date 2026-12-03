@@ -3,9 +3,9 @@
  * (canvas, WebGL, workers). Keep in sync with src/styles/tokens.css.
  */
 export const farger = {
-  lilla: '#883dff',
+  lilla: '#8438ed',
   lillaLys: '#b797ff',
-  cyan: '#00c4d6',
+  cyan: '#249bc8',
   papir: '#f6f3ee',
   flate: '#fffdf9',
   kalk: '#ece7df',

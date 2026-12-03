@@ -6,12 +6,23 @@
  */
 
 :root {
-  /* Identity */
-  --dp-lilla: #883dff;
+  /* Identity (palette revised 2026-12-03, decision log) */
+  --dp-lilla: #8438ed;
   --dp-lilla-mork: #6e24e6;
   --dp-lilla-lys: #b797ff;
-  --dp-cyan: #00c4d6;
-  --dp-cyan-tekst: #00717c;
+  --dp-cyan: #249bc8;
+  --dp-cyan-tekst: #176f8f;
+
+  /* Designporten Studio (docs/design/studio.md). Orange is graphics only;
+     buttons and orange text on light use --studio-knapp. */
+  --studio-oransje: #e66b19;
+  --studio-knapp: #b84b0d;
+  --studio-knapp-hover: #9a3d08;
+  --studio-teal: #178d91;
+  --studio-lerret: #faf8f4;
+  --studio-blekk: #151820;
+  --studio-stein: #e8e3dc;
+  --studio-dempet: #62666d;
   --dp-merkelinje: linear-gradient(90deg, var(--dp-lilla) 0%, var(--dp-cyan) 100%);
 
   /* Showroom (light, warm) */

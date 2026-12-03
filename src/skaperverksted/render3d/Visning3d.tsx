@@ -360,7 +360,7 @@ export function Visning3d({ benk, kompakt = false, etikett }: Visning3dProps) {
   // highlight the selected layer's part
   useEffect(() => {
     if (!scene || !vert.current) return;
-    const lilla = new THREE.Color(cssFarge(vert.current, '--dp-lilla', '#883dff'));
+    const lilla = new THREE.Color(cssFarge(vert.current, '--dp-lilla', '#8438ed'));
     for (const c of scene.modell.children) {
       const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
       if (!('emissive' in m)) continue;

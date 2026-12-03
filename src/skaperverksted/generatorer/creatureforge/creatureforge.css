@@ -108,8 +108,8 @@
 
 .cf-verktoy > button[aria-pressed='true'],
 .cf-segment button[aria-checked='true'] {
-  border-color: var(--dp-lilla, #883dff);
-  background: var(--dp-lilla, #883dff);
+  border-color: var(--dp-lilla, #8438ed);
+  background: var(--dp-lilla, #8438ed);
   color: #fff;
 }
 
@@ -159,14 +159,14 @@
   height: 22px;
   margin: -11px 0 0 -11px;
   padding: 0;
-  border: 2px solid var(--dp-lilla, #883dff);
+  border: 2px solid var(--dp-lilla, #8438ed);
   border-radius: 50%;
   background: color-mix(in srgb, #fff 70%, transparent);
 }
 
 .cf-leddmerke.valgt {
-  background: var(--dp-lilla, #883dff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #883dff) 30%, transparent);
+  background: var(--dp-lilla, #8438ed);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #8438ed) 30%, transparent);
 }
 
 .cf-snap {
@@ -174,7 +174,7 @@
   width: 18px;
   height: 18px;
   margin: -9px 0 0 -9px;
-  border: 2px dashed var(--dp-lilla, #883dff);
+  border: 2px dashed var(--dp-lilla, #8438ed);
   border-radius: 50%;
   background: color-mix(in srgb, #fff 55%, transparent);
 }
@@ -268,8 +268,8 @@
 .cf-runde:hover:not([aria-disabled='true']) .cf-runde-sirkel,
 .cf-runde[aria-expanded='true'] .cf-runde-sirkel,
 .cf-runde.drar .cf-runde-sirkel {
-  border-color: var(--dp-lilla, #883dff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #883dff) 22%, transparent);
+  border-color: var(--dp-lilla, #8438ed);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-lilla, #8438ed) 22%, transparent);
 }
 
 .cf-runde[aria-disabled='true'] {
@@ -308,7 +308,7 @@
 }
 
 .cf-faner [role='tab'][aria-selected='true'] {
-  border-bottom-color: var(--dp-lilla, #883dff);
+  border-bottom-color: var(--dp-lilla, #8438ed);
   font-weight: 600;
 }
 
@@ -341,7 +341,7 @@
 .cf-feste button {
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--dp-lilla, #883dff);
+  border: 1px solid var(--dp-lilla, #8438ed);
   border-radius: 8px;
   background: none;
   color: var(--fg);
@@ -357,7 +357,7 @@
   transform: translate(12px, 12px);
   padding: 4px 10px;
   border-radius: 8px;
-  background: var(--dp-lilla, #883dff);
+  background: var(--dp-lilla, #8438ed);
   color: #fff;
   pointer-events: none;
   white-space: nowrap;
@@ -405,7 +405,7 @@
   width: 12px;
   height: 12px;
   margin: 0 1px;
-  border: 2px solid var(--dp-lilla, #883dff);
+  border: 2px solid var(--dp-lilla, #8438ed);
   border-radius: 50%;
 }
 

@@ -280,7 +280,7 @@ export function StudioOversiktSide({ bruker, bytt }: { bruker: Bruker; bytt: (f:
             <polyline
               points={linje}
               fill="none"
-              stroke="#883dff"
+              stroke="#8438ed"
               stroke-width="3"
               vector-effect="non-scaling-stroke"
             />

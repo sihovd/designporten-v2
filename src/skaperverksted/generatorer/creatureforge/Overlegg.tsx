@@ -138,7 +138,7 @@ export function CfOverlegg({ benk, scene }: { benk: Arbeidsbenk; scene: Scene3d 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       const el = scene.lerret.parentElement ?? scene.lerret;
-      const lilla = new T.Color(cssFarge(el, '--dp-lilla', '#883dff'));
+      const lilla = new T.Color(cssFarge(el, '--dp-lilla', '#8438ed'));
       for (const c of scene.modell.children) {
         const m = (c as THREE_T.Mesh).material as THREE_T.MeshStandardMaterial;
         if (!('emissive' in m)) continue;
@@ -315,7 +315,7 @@ export function CfOverlegg({ benk, scene }: { benk: Arbeidsbenk; scene: Scene3d 
     geo.computeVertexNormals();
     const el = scene.lerret.parentElement ?? scene.lerret;
     const mat = new T.MeshStandardMaterial({
-      color: new T.Color(cssFarge(el, '--dp-cyan', '#00c4d6')),
+      color: new T.Color(cssFarge(el, '--dp-cyan', '#249bc8')),
       transparent: true,
       opacity: 0.38,
       depthWrite: false,
