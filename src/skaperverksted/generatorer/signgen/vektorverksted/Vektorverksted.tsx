@@ -381,12 +381,13 @@ const rgbaTekst = (f: Rgba) =>
  * A plain controlled input would be reset to the old value by any unrelated render in between,
  * such as the autosave status appearing, and the typed number would be lost.
  */
-function Tallfelt(
-  props: Omit<JSX.HTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'onInput' | 'onBlur'> & {
-    verdi: string | number;
-    sett: (tekst: string) => void;
-  },
-) {
+function Tallfelt(props: {
+  verdi: string | number;
+  sett: (tekst: string) => void;
+  min?: number;
+  step?: number;
+  inputMode?: 'decimal' | 'numeric';
+}) {
   const { verdi, sett, ...rest } = props;
   const [utkast, settUtkast] = useState<string | null>(null);
   return (
