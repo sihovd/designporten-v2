@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "tittel": "Kontakt Studio",
+    "beskrivelse": "Fortell Designporten Studio om prosjektet ditt."
+  },
+  "helt": {
+    "etikett": "Studio",
+    "tittel": "Fortell oss om prosjektet",
+    "ingress": "Skriv kort hva du ser for deg. Vi svarer på e-post."
+  }
+}

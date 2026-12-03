@@ -106,8 +106,8 @@ function lesFarger(el: Element): Farger {
     linjeSterk: cssFarge(el, '--linje-sterk', '#6b6671'),
     tekst: cssFarge(el, '--fg', '#f1eee8'),
     dempet: cssFarge(el, '--fg-dempet', '#a7a3a0'),
-    lilla: cssFarge(el, '--dp-lilla', '#883dff'),
-    cyan: cssFarge(el, '--dp-cyan', '#00c4d6'),
+    lilla: cssFarge(el, '--dp-lilla', '#8438ed'),
+    cyan: cssFarge(el, '--dp-cyan', '#249bc8'),
     bord: cssFarge(el, '--bord', cssFarge(el, '--grafitt', '#1c1b1f')),
     horisont: lesHorisont(el),
   };

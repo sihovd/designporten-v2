@@ -17,7 +17,7 @@
  * Everything runs in the browser; the image is not uploaded.
  */
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Ikon, type IkonId } from '../../../shell/ikoner';
 import {
   beskjaerBilde,
@@ -375,6 +375,35 @@ function spekterstopp(farger: ({ r: number; g: number; b: number } | null)[]): s
 
 const rgbaTekst = (f: Rgba) =>
   `rgb(${Math.round(f.r)} ${Math.round(f.g)} ${Math.round(f.b)} / ${(f.a / 255).toFixed(2)})`;
+
+/**
+ * A number field that keeps what the user is typing until it is committed (Enter or leaving the field).
+ * A plain controlled input would be reset to the old value by any unrelated render in between,
+ * such as the autosave status appearing, and the typed number would be lost.
+ */
+function Tallfelt(props: {
+  verdi: string | number;
+  sett: (tekst: string) => void;
+  min?: number;
+  step?: number;
+  inputMode?: 'decimal' | 'numeric';
+}) {
+  const { verdi, sett, ...rest } = props;
+  const [utkast, settUtkast] = useState<string | null>(null);
+  return (
+    <input
+      {...rest}
+      type="number"
+      value={utkast ?? verdi}
+      onInput={(e) => settUtkast(e.currentTarget.value)}
+      onChange={(e) => {
+        sett(e.currentTarget.value);
+        settUtkast(null);
+      }}
+      onBlur={() => settUtkast(null)}
+    />
+  );
+}
 
 function Knapp(props: {
   ikon: IkonId;
@@ -1967,7 +1996,10 @@ export function Vektorverksted(props: { ferdig?: (svg: string, navn: string) => 
 
   // ------------------------------------------------------------ keys
 
-  useEffect(() => {
+  // Layout effect, not effect: the listener must hold this render's state before the next key press.
+  // With useEffect it was swapped in after paint, so a quick Backspace after a lasso click used the
+  // lasso from the render before and removed two points instead of one.
+  useLayoutEffect(() => {
     const ned = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
@@ -3510,12 +3542,7 @@ export function Vektorverksted(props: { ferdig?: (svg: string, navn: string) => 
           <div class="vv-storrelse">
             <label>
               <span>Grader</span>
-              <input
-                type="number"
-                step={1}
-                value={roterGrader}
-                onChange={(e) => settRoterGrader(Number(e.currentTarget.value) || 0)}
-              />
+              <Tallfelt step={1} verdi={roterGrader} sett={(v) => settRoterGrader(Number(v) || 0)} />
             </label>
             <button
               type="button"
@@ -3541,12 +3568,11 @@ export function Vektorverksted(props: { ferdig?: (svg: string, navn: string) => 
           <div class="vv-storrelse">
             <label>
               <span>Prosent</span>
-              <input
-                type="number"
+              <Tallfelt
                 min={1}
                 step={1}
-                value={skalerProsent}
-                onChange={(e) => settSkalerProsent(Math.max(1, Number(e.currentTarget.value) || 100))}
+                verdi={skalerProsent}
+                sett={(v) => settSkalerProsent(Math.max(1, Number(v) || 100))}
               />
             </label>
             <button
@@ -4151,25 +4177,23 @@ export function Vektorverksted(props: { ferdig?: (svg: string, navn: string) => 
       <div class="vv-storrelse">
         <label>
           <span>Bredde</span>
-          <input
-            type="number"
+          <Tallfelt
             inputMode="decimal"
             min={0.1}
             step={enhet === 'cm' ? 0.1 : 1}
-            value={iEnhet(bMm)}
-            onChange={(e) => settStorrelse(e.currentTarget.value, 'b')}
+            verdi={iEnhet(bMm)}
+            sett={(v) => settStorrelse(v, 'b')}
           />
           <span>{enhet}</span>
         </label>
         <label>
           <span>Høyde</span>
-          <input
-            type="number"
+          <Tallfelt
             inputMode="decimal"
             min={0.1}
             step={enhet === 'cm' ? 0.1 : 1}
-            value={iEnhet(hMm)}
-            onChange={(e) => settStorrelse(e.currentTarget.value, 'h')}
+            verdi={iEnhet(hMm)}
+            sett={(v) => settStorrelse(v, 'h')}
           />
           <span>{enhet}</span>
         </label>

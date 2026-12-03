@@ -194,6 +194,68 @@ export const sider = {
       }),
     },
   },
+  // Designporten Studio (docs/design/studio.md). Texts marked as drafts until Sivert writes them.
+  'studio-forside': {
+    etikett: 'Studio: forsiden',
+    sti: nettsti('/studio/'),
+    felt: {
+      meta,
+      helt: helt(2),
+      prosjekter: gruppe('Utvalgte prosjekter', {
+        etikett: linje('Liten etikett'),
+        tittel: linje('Tittel'),
+        tom: avsnitt('Tekst før noen prosjekter er publisert'),
+        lenke: linje('Lenke til alle prosjekter'),
+      }),
+      tjenester: gruppe('Tjenester', {
+        etikett: linje('Liten etikett'),
+        tittel: linje('Tittel'),
+        lenke: linje('Lenke til tjenestesiden'),
+      }),
+    },
+  },
+  'studio-prosjekter': {
+    etikett: 'Studio: prosjekter',
+    sti: nettsti('/studio/prosjekter/'),
+    felt: { meta, helt: helt(), tom: avsnitt('Tekst før noen prosjekter er publisert') },
+  },
+  'studio-tjenester': {
+    etikett: 'Studio: tjenester',
+    sti: nettsti('/studio/tjenester/'),
+    felt: {
+      meta,
+      helt: helt(),
+      tjenester: {
+        type: 'liste',
+        etikett: 'Tjenester',
+        entall: 'Tjeneste',
+        min: 1,
+        max: 12,
+        sammendrag: 'navn',
+        felt: { navn: linje('Navn'), tekst: avsnitt('Tekst') },
+      },
+      avslutning: gruppe('Avslutning', {
+        tittel: linje('Tittel'),
+        tekst: avsnitt('Tekst'),
+        knapp: linje('Knapp'),
+      }),
+    },
+  },
+  'studio-om': {
+    etikett: 'Studio: om Studio',
+    sti: nettsti('/studio/om/'),
+    felt: { meta, helt: helt(), tekst: avsnitt('Tekst') },
+  },
+  'studio-lab': {
+    etikett: 'Studio: Lab',
+    sti: nettsti('/studio/lab/'),
+    felt: { meta, helt: helt(), tom: avsnitt('Tekst før noe er publisert') },
+  },
+  'studio-kontakt': {
+    etikett: 'Studio: kontakt',
+    sti: nettsti('/studio/kontakt/'),
+    felt: { meta, helt: helt() },
+  },
 } satisfies Record<string, Side>;
 
 export type SideId = keyof typeof sider;

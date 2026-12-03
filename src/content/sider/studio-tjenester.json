@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "tittel": "Tjenester",
+    "beskrivelse": "Programvare, web, interaktiv 3D, spill og læring, AI-integrasjon og produktutvikling fra Designporten Studio."
+  },
+  "helt": {
+    "etikett": "Studio",
+    "tittel": "Tjenester",
+    "ingress": "Utkast: teksten er ikke skrevet ennå."
+  },
+  "tjenester": [
+    {
+      "navn": "Programvare",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    },
+    {
+      "navn": "Web",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    },
+    {
+      "navn": "Interaktiv 3D",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    },
+    {
+      "navn": "Spill og læring",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    },
+    {
+      "navn": "AI-integrasjon",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    },
+    {
+      "navn": "Produktutvikling",
+      "tekst": "Utkast: teksten er ikke skrevet ennå."
+    }
+  ],
+  "avslutning": {
+    "tittel": "Har du et prosjekt?",
+    "tekst": "Fortell kort hva du ser for deg, så tar vi det derfra.",
+    "knapp": "Ta kontakt"
+  }
+}

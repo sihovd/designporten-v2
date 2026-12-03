@@ -1,0 +1,27 @@
+---
+/** Studio projects. Filled from the showcase in the CMS in phase 4; until then an honest empty state. */
+import Side from '@/layouts/Side.astro';
+import SideHode from '@/components/showroom/SideHode.astro';
+import { sidetekst } from '@/lib/sidetekster';
+
+const t = sidetekst('studio-prosjekter');
+---
+
+<Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
+  <SideHode
+    eyebrow={t('helt.etikett')}
+    tittel={t('helt.tittel')}
+    ingress={t('helt.ingress')}
+    kilde={t.kilde('helt')}
+  />
+  <section class="ramme studio-tomside" aria-label="Prosjekter">
+    <p {...t.r('tom')}>{t('tom')}</p>
+  </section>
+</Side>
+
+<style>
+  .studio-tomside {
+    padding-block: var(--r-7) var(--r-seksjon);
+    color: var(--fg-dempet);
+  }
+</style>

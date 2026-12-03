@@ -1,0 +1,31 @@
+---
+/**
+ * Contact Studio. Uses the site's contact form; from phase 3 it goes into the
+ * CRM marked as Studio (docs/crm.md). Until then it is sent by e-mail as today.
+ */
+import Side from '@/layouts/Side.astro';
+import SideHode from '@/components/showroom/SideHode.astro';
+import Foresporsel from '@/components/showroom/skjema/Foresporsel.astro';
+import { sidetekst } from '@/lib/sidetekster';
+
+const t = sidetekst('studio-kontakt');
+---
+
+<Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
+  <SideHode
+    eyebrow={t('helt.etikett')}
+    tittel={t('helt.tittel')}
+    ingress={t('helt.ingress')}
+    kilde={t.kilde('helt')}
+  />
+  <section class="ramme studio-kontakt" aria-label="Kontaktskjema">
+    <Foresporsel id="skjema" variant="kort" />
+  </section>
+</Side>
+
+<style>
+  .studio-kontakt {
+    max-width: 48rem;
+    padding-bottom: var(--r-seksjon);
+  }
+</style>

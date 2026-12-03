@@ -1,0 +1,102 @@
+---
+/**
+ * Designporten Studio, the front page (docs/design/studio.md). Selected projects
+ * come from the showcase in the CMS (phase 4); until then the section says so.
+ */
+import Side from '@/layouts/Side.astro';
+import SideHode from '@/components/showroom/SideHode.astro';
+import Knapp from '@/components/Knapp.astro';
+import { nettsti } from '@/lib/nettsti';
+import { sidetekst } from '@/lib/sidetekster';
+
+const t = sidetekst('studio-forside');
+const tj = sidetekst('studio-tjenester');
+const tjenester = Array.from({ length: tj.antall('tjenester') }, (_, i) => i);
+---
+
+<Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
+  <SideHode
+    eyebrow={t('helt.etikett')}
+    tittel={t('helt.tittel')}
+    ingress={t('helt.ingress')}
+    kilde={t.kilde('helt')}
+  >
+    <div class="studio-knapper">
+      <Knapp href="/studio/prosjekter/">
+        <span {...t.r('helt.knapp1')}>{t('helt.knapp1')}</span>
+      </Knapp>
+      <Knapp href="/studio/kontakt/" variant="sekundar">
+        <span {...t.r('helt.knapp2')}>{t('helt.knapp2')}</span>
+      </Knapp>
+    </div>
+  </SideHode>
+
+  <section class="ramme studio-del" aria-labelledby="studio-prosjekter">
+    <p class="etikett" {...t.r('prosjekter.etikett')}>
+      {t('prosjekter.etikett')}
+    </p>
+    <h2 id="studio-prosjekter" {...t.r('prosjekter.tittel')}>
+      {t('prosjekter.tittel')}
+    </h2>
+    <p class="studio-tom" {...t.r('prosjekter.tom')}>
+      {t('prosjekter.tom')}
+    </p>
+    <a href={nettsti('/studio/prosjekter/')}>
+      <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
+    </a>
+  </section>
+
+  <section class="ramme studio-del" aria-labelledby="studio-tjenester">
+    <p class="etikett" {...t.r('tjenester.etikett')}>
+      {t('tjenester.etikett')}
+    </p>
+    <h2 id="studio-tjenester" {...t.r('tjenester.tittel')}>
+      {t('tjenester.tittel')}
+    </h2>
+    <ul class="studio-tjenestenavn">
+      {tjenester.map((i) => (
+        <li {...tj.r(`tjenester.${i}.navn`)}>{tj(`tjenester.${i}.navn`)}</li>
+      ))}
+    </ul>
+    <a href={nettsti('/studio/tjenester/')}>
+      <span {...t.r('tjenester.lenke')}>{t('tjenester.lenke')}</span>
+    </a>
+  </section>
+</Side>
+
+<style>
+  .studio-knapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    margin-top: var(--r-3);
+  }
+
+  .studio-del {
+    display: grid;
+    gap: var(--r-3);
+    justify-items: start;
+    padding-block: var(--r-7);
+  }
+
+  .studio-del h2 {
+    font-size: var(--fs-h2);
+  }
+
+  .studio-tom {
+    max-width: 52ch;
+    color: var(--fg-dempet);
+  }
+
+  .studio-tjenestenavn {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2) var(--r-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    font-weight: 300;
+  }
+</style>
