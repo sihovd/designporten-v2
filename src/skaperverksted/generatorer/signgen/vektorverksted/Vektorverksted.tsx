@@ -17,7 +17,7 @@
  * Everything runs in the browser; the image is not uploaded.
  */
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Ikon, type IkonId } from '../../../shell/ikoner';
 import {
   beskjaerBilde,
@@ -1996,7 +1996,10 @@ export function Vektorverksted(props: { ferdig?: (svg: string, navn: string) => 
 
   // ------------------------------------------------------------ keys
 
-  useEffect(() => {
+  // Layout effect, not effect: the listener must hold this render's state before the next key press.
+  // With useEffect it was swapped in after paint, so a quick Backspace after a lasso click used the
+  // lasso from the render before and removed two points instead of one.
+  useLayoutEffect(() => {
     const ned = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
