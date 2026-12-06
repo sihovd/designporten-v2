@@ -90,7 +90,13 @@ function oppdaterNav(): void {
     // Adressen følger kapittelet, men bare etter at brukeren selv har scrollet, og uten ny historikk.
     if (harScrollet) {
       const id = m.kapitler[k]?.id;
-      if (id && location.hash !== `#${id}`) history.replaceState(history.state, '', k === 0 && sy < 4 ? location.pathname + location.search : `#${id}`);
+      if (id && location.hash !== `#${id}`) {
+        try {
+          history.replaceState(history.state, '', k === 0 && sy < 4 ? location.pathname + location.search : `#${id}`);
+        } catch {
+          /* innebygd i en ramme som ikke tillater det: adressen står urørt */
+        }
+      }
     }
   }
 }

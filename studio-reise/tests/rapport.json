@@ -1,15 +1,15 @@
 {
-  "kjort": "2026-12-06T22:59:08.689Z",
+  "kjort": "2026-12-06T23:04:04.154Z",
   "miljo": "Hodeløs Chromium (Playwright), programvaregrafikk (SwiftShader), Linux-container uten GPU",
   "bestatt": 85,
   "totalt": 85,
   "ytelse": {
     "1440x900": {
-      "bilder": 587,
+      "bilder": 595,
       "p50": 16.7,
       "p95": 33.4,
       "maks": 50.1,
-      "renderMs": 1.4,
+      "renderMs": 1.32,
       "kvalitetstrinn": 1,
       "langeOppgaver": 0
     },
@@ -17,19 +17,19 @@
       "bilder": 674,
       "p50": 16.7,
       "p95": 33.3,
-      "maks": 50.1,
-      "renderMs": 1.57,
+      "maks": 50,
+      "renderMs": 1.19,
       "kvalitetstrinn": 1,
       "langeOppgaver": 0
     },
     "390x844 4x tregere CPU": {
-      "bilder": 464,
+      "bilder": 488,
       "p50": 16.7,
       "p95": 50,
-      "maks": 83.3,
-      "renderMs": 7.43,
+      "maks": 66.7,
+      "renderMs": 7.39,
       "kvalitetstrinn": 2,
-      "langeOppgaver": 22
+      "langeOppgaver": 17
     }
   },
   "resultater": [
@@ -451,7 +451,7 @@
     {
       "navn": "?debug=1 viser kapittel, global og lokal framdrift og renderkostnad",
       "ok": true,
-      "detalj": "kapittelstudioglobal0.0000lokal0.000segmentportal-start → blomstt0.000bilde p5016.8 msbilde p9566.7 msrender1.00 mslange oppgaver3kvalitet0 (auto) · dpr 1.00hash255e81a3\n    Posisjon \n     Pause tomgang (ren hovedgeometri)"
+      "detalj": "kapittelstudioglobal0.0000lokal0.000segmentportal-start → blomstt0.000bilde p5033.3 msbilde p9566.7 msrender1.33 mslange oppgaver3kvalitet0 (auto) · dpr 1.00hash255e81a3\n    Posisjon \n     Pause tomgang (ren hovedgeometri)"
     },
     {
       "navn": "ingen konsollfeil",
