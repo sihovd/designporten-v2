@@ -49,10 +49,59 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
     {!testmiljo && <meta property="og:url" content={kanonisk.href} />}
     <meta property="og:image" content={bilde} />
     {!delingsbilde && <meta property="og:image:alt" content={standardDelingsbilde.alt} />}
-    <meta name="theme-color" content={omrade === 'studio' ? '#faf8f4' : '#f6f3ee'} />
-    <script is:inline data-verksted={nettsti('/skaperverksted')}>
+    <meta name="theme-color" content="#f6f3ee" />
+    <script is:inline data-verksted={nettsti('/skaperverksted')} data-studiosti={nettsti('/studio/')}>
       document.documentElement.classList.add('js');
       const verkstedSti = document.currentScript.dataset.verksted;
+      const studioSti = document.currentScript.dataset.studiosti;
+      // Print ⇄ Studio (docs/design/studio.md, «Overgangen»): the browser's own page
+      // transition carries one shape between the two pages. It starts and ends in the
+      // portal motif when that is in view, otherwise in the switch by the logo. The
+      // navigation itself is never held back; without support the page just changes.
+      const omradeAv = function (sti) {
+        return sti === studioSti.slice(0, -1) || sti.indexOf(studioSti) === 0 ? 'studio' : 'print';
+      };
+      const portalfeste = function () {
+        const motiver = document.querySelectorAll('[data-portal]');
+        for (let i = 0; i < motiver.length; i++) {
+          const r = motiver[i].getBoundingClientRect();
+          const synlig = r.width > 0 && r.bottom > 120 && r.top < innerHeight - 120;
+          if (synlig && getComputedStyle(motiver[i]).visibility !== 'hidden') return motiver[i];
+        }
+        const ringer = document.querySelectorAll('[data-portalring]');
+        for (let i = 0; i < ringer.length; i++) if (ringer[i].getClientRects().length) return ringer[i];
+        return null;
+      };
+      let merket = null;
+      const rydd = function () {
+        if (!merket) return;
+        merket.style.viewTransitionName = '';
+        merket.classList.remove('i-overgang');
+        merket = null;
+      };
+      const merk = function (vt, inn) {
+        rydd();
+        if (!vt.types) return;
+        const feste = portalfeste();
+        if (!feste) return;
+        vt.types.add('omrade');
+        if (inn) vt.types.add(feste.hasAttribute('data-portalring') ? 'til-bryter' : 'til-motiv');
+        feste.classList.add('i-overgang');
+        feste.style.viewTransitionName = 'dp-portal';
+        merket = feste;
+        vt.finished.then(rydd, rydd);
+      };
+      window.addEventListener('pageswap', function (e) {
+        if (!e.viewTransition || !e.activation || !e.activation.entry) return;
+        const til = new URL(e.activation.entry.url).pathname;
+        if (omradeAv(til) !== omradeAv(location.pathname)) merk(e.viewTransition, false);
+      });
+      window.addEventListener('pageshow', rydd);
+      window.addEventListener('pagereveal', function (e) {
+        const fra = window.navigation && navigation.activation && navigation.activation.from;
+        if (!e.viewTransition || !fra) return;
+        if (omradeAv(new URL(fra.url).pathname) !== omradeAv(location.pathname)) merk(e.viewTransition, true);
+      });
       // The portal: showroom → Skaperverksted gets its own page transition.
       window.addEventListener('pagereveal', function (e) {
         const vt = e.viewTransition;

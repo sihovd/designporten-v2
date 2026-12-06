@@ -200,17 +200,56 @@ export const sider = {
     sti: nettsti('/studio/'),
     felt: {
       meta,
-      helt: helt(2),
-      prosjekter: gruppe('Utvalgte prosjekter', {
+      helt: gruppe('Toppen av siden', {
+        etikett: linje('Liten etikett over tittelen'),
+        tittel: linje('Tittel'),
+        aksent: linje('Siste del av tittelen', 'Står i farge på egen linje.'),
+        ingress: avsnitt('Ingress'),
+        knapp1: linje('Knapp 1'),
+        knapp2: linje('Knapp 2'),
+      }),
+      scener: {
+        type: 'liste',
+        etikett: 'Tjenestene (én per scene i motivet)',
+        entall: 'Tjeneste',
+        min: 5,
+        max: 5,
+        sammendrag: 'navn',
+        felt: {
+          navn: linje('Navn'),
+          tittel: linje('Tittel'),
+          tekst: avsnitt('Tekst'),
+          bilde: linje('Beskrivelse av bildet', 'Leses opp av skjermlesere.'),
+        },
+      },
+      kontroll: gruppe('Glideren under «Programvare»', {
+        etikett: linje('Tekst over glideren'),
+        navn: linje('Navn på glideren'),
+      }),
+      motiv: gruppe('Motivet', {
+        portal: linje('Beskrivelse av portalen', 'Leses opp av skjermlesere.'),
+        samtale: linje('Beskrivelse av bildet ved kontakt', 'Leses opp av skjermlesere.'),
+        indeks: linje('Navn på hurtiglenkene ved motivet'),
+      }),
+      prosjekter: gruppe('Prosjekter', {
         etikett: linje('Liten etikett'),
         tittel: linje('Tittel'),
-        tom: avsnitt('Tekst før noen prosjekter er publisert'),
+        merknad: avsnitt('Tekst under listen'),
         lenke: linje('Lenke til alle prosjekter'),
       }),
-      tjenester: gruppe('Tjenester', {
+      prosjektliste: {
+        type: 'liste',
+        etikett: 'Prosjektnavn',
+        entall: 'Prosjekt',
+        min: 1,
+        max: 12,
+        sammendrag: 'navn',
+        felt: { navn: linje('Navn') },
+      },
+      kontakt: gruppe('Kontakt', {
         etikett: linje('Liten etikett'),
         tittel: linje('Tittel'),
-        lenke: linje('Lenke til tjenestesiden'),
+        tekst: avsnitt('Tekst'),
       }),
     },
   },

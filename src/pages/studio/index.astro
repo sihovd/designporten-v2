@@ -1,102 +1,451 @@
 ---
 /**
- * Designporten Studio, the front page (docs/design/studio.md). Selected projects
- * come from the showcase in the CMS (phase 4); until then the section says so.
+ * Designporten Studio, the front page (docs/design/studio.md, «Motivet»).
+ *
+ * One motif runs through the page: a portal that becomes a web page, a tool,
+ * a city with a map, a network, an identity and at last a conversation by the
+ * contact form. Every section has its own finished picture in the HTML, so the
+ * page reads the same without JavaScript and with reduced motion. With motion
+ * on, src/scripts/studio-motor.ts moves the same elements from scene to scene.
  */
 import Side from '@/layouts/Side.astro';
-import SideHode from '@/components/showroom/SideHode.astro';
 import Knapp from '@/components/Knapp.astro';
+import Motiv from '@/components/studio/Motiv.astro';
+import Foresporsel from '@/components/showroom/skjema/Foresporsel.astro';
 import { nettsti } from '@/lib/nettsti';
 import { sidetekst } from '@/lib/sidetekster';
 
 const t = sidetekst('studio-forside');
-const tj = sidetekst('studio-tjenester');
-const tjenester = Array.from({ length: tj.antall('tjenester') }, (_, i) => i);
+const ankre = ['webdesign', 'programvare', 'interaktiv-3d', 'automatisering', 'identitet'];
+const scener = ankre.map((anker, i) => ({ anker, nr: i + 1, sti: `scener.${i}` }));
+const prosjekter = Array.from({ length: t.antall('prosjektliste') }, (_, i) => i);
+const to = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
-  <SideHode
-    eyebrow={t('helt.etikett')}
-    tittel={t('helt.tittel')}
-    ingress={t('helt.ingress')}
-    kilde={t.kilde('helt')}
-  >
-    <div class="studio-knapper">
-      <Knapp href="/studio/prosjekter/">
-        <span {...t.r('helt.knapp1')}>{t('helt.knapp1')}</span>
-      </Knapp>
-      <Knapp href="/studio/kontakt/" variant="sekundar">
-        <span {...t.r('helt.knapp2')}>{t('helt.knapp2')}</span>
-      </Knapp>
-    </div>
-  </SideHode>
+  <div class="st" data-studio>
+    <div class="st__spor" data-studio-spor>
+      <section class="st__del st__del--helt" data-scene="0" aria-labelledby="st-tittel">
+        <div class="st__tekst">
+          <p class="etikett" {...t.r('helt.etikett')}>
+            {t('helt.etikett')}
+          </p>
+          <h1 id="st-tittel" class="st__h1">
+            <span {...t.r('helt.tittel')}>{t('helt.tittel')}</span>
+            <span class="st__aksent" {...t.r('helt.aksent')}>
+              {t('helt.aksent')}
+            </span>
+          </h1>
+          <p class="st__ingress" {...t.r('helt.ingress', 'avsnitt')}>
+            {t('helt.ingress')}
+          </p>
+          <div class="st__knapper">
+            <Knapp href="/studio/#kontakt">
+              <span {...t.r('helt.knapp1')}>{t('helt.knapp1')}</span>
+            </Knapp>
+            <Knapp href={`/studio/#${ankre[0]}`} variant="sekundar">
+              <span {...t.r('helt.knapp2')}>{t('helt.knapp2')}</span>
+            </Knapp>
+          </div>
+        </div>
+        <div class="st__motiv">
+          <Motiv scene={0} beskrivelse={t('motiv.portal')} />
+        </div>
+      </section>
 
-  <section class="ramme studio-del" aria-labelledby="studio-prosjekter">
-    <p class="etikett" {...t.r('prosjekter.etikett')}>
-      {t('prosjekter.etikett')}
-    </p>
-    <h2 id="studio-prosjekter" {...t.r('prosjekter.tittel')}>
-      {t('prosjekter.tittel')}
-    </h2>
-    <p class="studio-tom" {...t.r('prosjekter.tom')}>
-      {t('prosjekter.tom')}
-    </p>
-    <a href={nettsti('/studio/prosjekter/')}>
-      <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
-    </a>
-  </section>
-
-  <section class="ramme studio-del" aria-labelledby="studio-tjenester">
-    <p class="etikett" {...t.r('tjenester.etikett')}>
-      {t('tjenester.etikett')}
-    </p>
-    <h2 id="studio-tjenester" {...t.r('tjenester.tittel')}>
-      {t('tjenester.tittel')}
-    </h2>
-    <ul class="studio-tjenestenavn">
-      {tjenester.map((i) => (
-        <li {...tj.r(`tjenester.${i}.navn`)}>{tj(`tjenester.${i}.navn`)}</li>
+      {scener.map((s) => (
+        <section class="st__del" id={s.anker} data-scene={s.nr} aria-labelledby={`st-${s.anker}`}>
+          <div class="st__motiv">
+            <Motiv scene={s.nr} beskrivelse={t(`${s.sti}.bilde`)} />
+          </div>
+          <div class="st__tekst">
+            <p class="etikett st__nr">
+              <span class="tall" aria-hidden="true">
+                {to(s.nr)}
+              </span>
+              <span {...t.r(`${s.sti}.navn`)}>{t(`${s.sti}.navn`)}</span>
+            </p>
+            <h2 id={`st-${s.anker}`} class="st__h2" {...t.r(`${s.sti}.tittel`)}>
+              {t(`${s.sti}.tittel`)}
+            </h2>
+            <p class="st__brod" {...t.r(`${s.sti}.tekst`, 'avsnitt')}>
+              {t(`${s.sti}.tekst`)}
+            </p>
+            {s.nr === 2 && (
+              <div class="st__kontroll">
+                <label for="st-runding" {...t.r('kontroll.etikett')}>
+                  {t('kontroll.etikett')}
+                </label>
+                <input
+                  id="st-runding"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                  aria-label={t('kontroll.navn')}
+                  data-studio-runding
+                />
+              </div>
+            )}
+          </div>
+        </section>
       ))}
-    </ul>
-    <a href={nettsti('/studio/tjenester/')}>
-      <span {...t.r('tjenester.lenke')}>{t('tjenester.lenke')}</span>
-    </a>
-  </section>
+
+      <div class="st__scene">
+        <div class="st__feste">
+          <Motiv scene={0} beskrivelse={t('motiv.portal')} levende />
+          <nav class="st__indeks" aria-label={t('motiv.indeks')}>
+            <ol>
+              {scener.map((s) => (
+                <li>
+                  <a href={`#${s.anker}`} data-scene-lenke={s.nr}>
+                    <span class="tall" aria-hidden="true">
+                      {to(s.nr)}
+                    </span>
+                    <span class="st__indeksnavn">{t(`${s.sti}.navn`)}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <section class="st__prosjekter" aria-labelledby="st-prosjekter">
+      <p class="etikett" {...t.r('prosjekter.etikett')}>
+        {t('prosjekter.etikett')}
+      </p>
+      <h2 id="st-prosjekter" class="st__h2" {...t.r('prosjekter.tittel')}>
+        {t('prosjekter.tittel')}
+      </h2>
+      <ul class="st__navn">
+        {prosjekter.map((i) => (
+          <li {...t.r(`prosjektliste.${i}.navn`)}>{t(`prosjektliste.${i}.navn`)}</li>
+        ))}
+      </ul>
+      <p class="st__merknad" {...t.r('prosjekter.merknad', 'avsnitt')}>
+        {t('prosjekter.merknad')}
+      </p>
+      <a class="st__lenke" href={nettsti('/studio/prosjekter/')}>
+        <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
+      </a>
+    </section>
+
+    <section class="st__del st__del--kontakt" id="kontakt" data-scene="6" aria-labelledby="st-kontakt">
+      <div class="st__motiv">
+        <Motiv scene={6} beskrivelse={t('motiv.samtale')} />
+      </div>
+      <div class="st__tekst">
+        <p class="etikett" {...t.r('kontakt.etikett')}>
+          {t('kontakt.etikett')}
+        </p>
+        <h2 id="st-kontakt" class="st__h2" {...t.r('kontakt.tittel')}>
+          {t('kontakt.tittel')}
+        </h2>
+        <p class="st__brod" {...t.r('kontakt.tekst', 'avsnitt')}>
+          {t('kontakt.tekst')}
+        </p>
+        <div class="st__skjema">
+          <Foresporsel id="studio-skjema" variant="kort" />
+        </div>
+      </div>
+    </section>
+  </div>
 </Side>
 
+<script>
+  import { startStudioMotor } from '@/scripts/studio-motor';
+  startStudioMotor();
+</script>
+
 <style>
-  .studio-knapper {
+  .st {
+    --st-kol: minmax(0, 5fr) minmax(0, 6fr);
+    --st-luft: clamp(2rem, 1rem + 4vw, 5rem);
+    overflow-x: clip;
+  }
+
+  .st__spor {
+    position: relative;
+  }
+
+  /* Narrow screens: picture and text follow each other down the page. */
+  .st__del,
+  .st__prosjekter {
+    width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+
+  .st__del {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--r-5);
+    padding-block: var(--r-7);
+    scroll-margin-top: var(--header-h);
+  }
+
+  .st__del--helt {
+    padding-top: var(--r-6);
+  }
+
+  .st__tekst {
+    display: grid;
+    gap: var(--r-4);
+    justify-items: start;
+    align-content: center;
+    min-width: 0;
+  }
+
+  .st__motiv {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+  }
+
+  .st__h1 {
+    display: grid;
+    font-size: clamp(2.75rem, 1.1rem + 7.4vw, 6.5rem);
+    font-weight: 300;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .st__aksent {
+    color: var(--dp-lilla);
+  }
+
+  .st__h2 {
+    font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+    font-weight: 300;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .st__ingress,
+  .st__brod {
+    max-width: 34rem;
+    color: var(--fg-dempet);
+    font-size: var(--fs-ingress);
+    line-height: 1.6;
+  }
+
+  .st__knapper {
     display: flex;
     flex-wrap: wrap;
     gap: var(--r-3);
-    margin-top: var(--r-3);
+    margin-top: var(--r-2);
   }
 
-  .studio-del {
-    display: grid;
+  /* Narrow phones: the two actions stack, so a late font never changes how many rows they take. */
+  @media (max-width: 440px) {
+    .st__knapper {
+      display: grid;
+      width: 100%;
+    }
+  }
+
+  .st__nr {
+    display: inline-flex;
     gap: var(--r-3);
-    justify-items: start;
-    padding-block: var(--r-7);
+    align-items: baseline;
   }
 
-  .studio-del h2 {
-    font-size: var(--fs-h2);
+  .st__nr .tall {
+    color: var(--dp-lilla-mork);
   }
 
-  .studio-tom {
-    max-width: 52ch;
+  /* The slider is a real control: it changes the drawn object. It needs the script. */
+  .st__kontroll {
+    display: none;
+    gap: var(--r-2);
+    width: min(100%, 22rem);
+    margin-top: var(--r-2);
+    font-size: var(--fs-liten);
     color: var(--fg-dempet);
   }
 
-  .studio-tjenestenavn {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--r-2) var(--r-5);
+  :global(.js) .st__kontroll {
+    display: grid;
+  }
+
+  .st__kontroll input {
+    width: 100%;
+    min-height: var(--mal-beroring);
     margin: 0;
+    accent-color: var(--dp-lilla);
+  }
+
+  /* The moving picture exists only on wide screens with motion on. */
+  .st__scene {
+    display: none;
+  }
+
+  .st__prosjekter {
+    display: grid;
+    gap: var(--r-4);
+    justify-items: start;
+    padding-block: var(--st-luft);
+    border-top: 1px solid var(--linje);
+  }
+
+  .st__navn {
+    display: grid;
+    width: 100%;
+    margin: var(--r-3) 0 0;
     padding: 0;
     list-style: none;
+  }
+
+  .st__navn li {
+    padding-block: var(--r-4);
+    border-bottom: 1px solid var(--linje);
     font-family: var(--font-display);
-    font-size: var(--fs-h3);
+    font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3.25rem);
     font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .st__merknad {
+    max-width: 34rem;
+    color: var(--fg-dempet);
+  }
+
+  .st__lenke {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mal-beroring);
+    font-weight: 600;
+  }
+
+  .st__del--kontakt {
+    padding-bottom: var(--r-seksjon);
+    border-top: 1px solid var(--linje);
+  }
+
+  .st__skjema {
+    width: 100%;
+    max-width: 40rem;
+    margin-top: var(--r-3);
+  }
+
+  @media (min-width: 960px) {
+    .st__del {
+      grid-template-columns: var(--st-kol);
+      column-gap: var(--st-luft);
+      align-items: center;
+      min-height: calc(100svh - var(--header-h));
+      padding-block: var(--r-8);
+    }
+
+    /* Text on the left, picture on the right, in every section. */
+    .st__del > .st__tekst {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .st__del > .st__motiv {
+      grid-column: 2;
+      grid-row: 1;
+      width: min(100%, 40rem, 76svh);
+    }
+
+    .st__del--kontakt {
+      align-items: start;
+      padding-block: var(--st-luft) var(--r-seksjon);
+    }
+
+    .st__del--kontakt > .st__motiv {
+      position: sticky;
+      top: calc(var(--header-h) + var(--r-6));
+    }
+
+    .st__navn {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--st-luft);
+    }
+
+    /* With the engine on, one picture stays in place and the sections' own pictures step aside. */
+    .st--motor .st__spor .st__del > .st__motiv {
+      visibility: hidden;
+    }
+
+    .st--motor .st__scene {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: var(--st-kol);
+      column-gap: var(--st-luft);
+      width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
+      margin-inline: auto;
+      pointer-events: none;
+    }
+
+    .st__feste {
+      position: sticky;
+      top: var(--header-h);
+      grid-column: 2;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      height: calc(100svh - var(--header-h));
+    }
+
+    .st__feste :global(.motiv) {
+      width: min(100%, 40rem, 76svh);
+    }
+
+    .st__indeks {
+      position: absolute;
+      bottom: var(--r-5);
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .st__indeks ol {
+      display: flex;
+      gap: var(--r-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .st__indeks a {
+      position: relative;
+      display: inline-flex;
+      gap: var(--r-2);
+      align-items: center;
+      min-height: 32px;
+      padding: 0 var(--r-3);
+      border-radius: var(--radius-pille);
+      color: var(--fg-dempet);
+      font-size: var(--fs-etikett);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .st__indeks a:hover {
+      color: var(--fg);
+    }
+
+    /* Only the current scene shows its name; the others keep it for screen readers. */
+    .st__indeks a:not([aria-current]) .st__indeksnavn {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .st__indeks a[aria-current='true'] {
+      background: var(--fg);
+      color: var(--bg);
+    }
   }
 </style>

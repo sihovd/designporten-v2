@@ -370,3 +370,18 @@ Kilde: Siverts pakke «Designporten_Studio_Claude.zip» (START_HER.md, OPPDRAG.m
 - **D-3-unntak for denne appen:** geometrien genereres av kode, slik oppdraget ber om, og følger retningen Sivert ga 3.12 (flytende bånd med gradienter, rom og lys). Prosjektillustrasjonene merkes som illustrasjon av prinsippet, aldri som skjermbilder. Unntaket gjelder appen, ikke resten av nettstedet.
 - **Ytelsesregelen fra 3.12 er fulgt:** ingen CSS-filtre, ingen `mix-blend-mode`, ingen `backdrop-filter`. Bakgrunnslyset er et stillestående lag.
 - **Ikke avgjort:** endelige tekster, kontaktopplysninger, prosjektstatus og -lenker (alt merket som utkast eller plassholder); om reisen skal inn i `/studio/` på nettstedet; skjemaet er ikke koblet til CRM-et; om Fraunces + Schibsted Grotesk skal brukes utenfor denne testen.
+
+## 2026-12-06 — Studio-forsiden bygges rundt ett lett motiv; scrollreisen og den gjennomgående scenen legges bort
+
+Kilde: Siverts pakke «Designporten_Studio_Fable.zip» (CLAUDE.md, DESIGN.md, ENGINE.md, ACCEPTANCE.md, prototype.html, print-reference.jpeg) og meldingene hans i Claude-prosjektet 6.–7.12: scrollreisen var «tungt og forvirrende», fargene «forferdelige», og han vil bygge Designporten «slik den skal være». Tråden «Bygg Designporten Studio fra Fable-pakken».
+
+- **Ett motiv, sju scener.** `/studio/` bæres av 22 SVG-former som blir til portal, nettside, verktøy, by og kart, nettverk, identitet og samtale mens siden rulles. Hver form har en rolle. Bare HTML, CSS, SVG og en liten modul; ingen WebGL, Three.js, filtre eller animasjonsbibliotek. Se [docs/design/studio.md](../design/studio.md#the-motif).
+- **Erstatter «én gjennomgående scene»** (bånd, gradienter og lys bak hele nettstedet, 2026-12-03). Print får ingen scene. `studio-reise/` blir liggende som ubrukt testapp.
+- **Farger (Claudes lesning av pakken, venter på Siverts svar på beslutningskortet):** Studio bruker samme lilla `#8438ED` og blå `#249BC8` som Print på samme varmhvite papir. Oransje `#E66B19`/`#B84B0D` og teal tas ut av Studio. Korall `#ED927C` er en liten markør i grafikken, aldri tekst eller knapp. Pakken oppgir `#8738F5`, `#18A6D1` og `#F5F3EE`; nettstedets egne verdier fra 2026-12-03 er beholdt fordi de er så godt som like og allerede kontrasttestet.
+- **Skrift:** Sora og Manrope som ellers. Fraunces er ikke lenger aktuelt (pakken: bruk eksisterende typografi, ingen eksterne fonter).
+- **Byttet Print | Studio** står ved logoen også på mobil. Mellom 761 og 940 px flyttes de tre veiene inn i menyen (de overlappet «Min konto» etter at byttet kom inn i PR #83). På de smaleste telefonene ligger «Min konto» i menyen.
+- **Overgangen** bruker nettleserens egen sideovergang (View Transition mellom dokumenter). Én form går mellom byttet og portalmotivet, begge veier og ved tilbake/fram. Uten støtte byttes siden som vanlig.
+- **Avvik fra pakken:** overgangen starter i byttet, ikke i portalen i Prints toppbilde. Bildet byttes i CMS-et, så koden vet ikke hvor portalen er i bildet. Mekanismen er klar (`data-portal`); den slås på når Sivert har bekreftet bildet.
+- **Valg tatt av Claude:** tekstene er pakkens forslag, lagt inn som redigerbare sidetekster. Prosjektene vises bare med navn (CityForge, PolyForge, PatternForge, Kartmotoren), uten beskrivelse, status eller bilder, til Sivert har bekreftet dem. Kontakt bruker det vanlige kontaktskjemaet (e-post; CRM-et er ikke bygget). Glideren under «Programvare» er en ekte kontroll som endrer figuren. D-3: motivet er funksjonell, programmatisk geometri som forklarer tjenestene.
+- **Ikke gjort:** måling på ekte telefon, Safari/iOS; Studio-sidene er fortsatt `noindex`; ingenting er publisert.
+

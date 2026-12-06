@@ -1,0 +1,65 @@
+---
+/**
+ * The Studio motif drawn in one scene (src/lib/studio/scener.ts). This is the
+ * picture a visitor gets without JavaScript or with reduced motion; with
+ * motion on, src/scripts/studio-motor.ts moves the same paths between scenes.
+ */
+import { attributter } from '@/lib/studio/geometri';
+import { BOKS, ELEMENTER, TEKST, scene as lagScene } from '@/lib/studio/scener';
+
+interface Props {
+  /** Scene number, 0–6. */
+  scene: number;
+  /** What the picture shows, for screen readers. */
+  beskrivelse: string;
+  /** The one moving picture on wide screens. */
+  levende?: boolean;
+  class?: string;
+}
+
+const { scene, beskrivelse, levende = false, class: klasse } = Astro.props;
+const deler = lagScene(scene);
+---
+
+<svg
+  class:list={['motiv', klasse]}
+  viewBox={`0 0 ${BOKS} ${BOKS}`}
+  width={BOKS}
+  height={BOKS}
+  role="img"
+  aria-label={beskrivelse}
+  data-motiv={levende ? 'scene' : 'figur'}
+  data-motiv-scene={scene}
+  data-portal
+>
+  {deler.map((d, i) => (
+    <path data-el={ELEMENTER[i]} {...attributter(d)} />
+  ))}
+  <text
+    data-el="tekst"
+    x={TEKST.x}
+    y={TEKST.y}
+    font-size={TEKST.storrelse}
+    opacity={scene === TEKST.scene ? 1 : 0}
+    aria-hidden="true"
+  >
+    {TEKST.innhold}
+  </text>
+</svg>
+
+<style>
+  .motiv {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linejoin: round;
+  }
+
+  .motiv text {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.04em;
+    fill: #17171c;
+  }
+</style>

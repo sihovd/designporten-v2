@@ -1,24 +1,72 @@
 {
   "meta": {
     "tittel": "Designporten Studio",
-    "beskrivelse": "Designporten Studio lager web, programvare, interaktiv 3D, spill og kreativ teknologi."
+    "beskrivelse": "Designporten Studio lager nettsider, programvare, interaktiv 3D, automatisering og visuell identitet."
   },
   "helt": {
     "etikett": "Designporten Studio",
-    "tittel": "Digitale opplevelser med sjel",
-    "ingress": "Web, programvare, interaktiv 3D, spill og kreativ teknologi, fra samme verksted som Designporten Print.",
-    "knapp1": "Se prosjektene",
-    "knapp2": "Fortell oss om prosjektet"
+    "tittel": "Det som ikke finnes.",
+    "aksent": "Ennå.",
+    "ingress": "Vi tegner og bygger nettsider, verktøy, 3D og visuell identitet. Rull nedover og følg formene: de samme bitene blir til alt vi lager.",
+    "knapp1": "Fortell oss ideen din",
+    "knapp2": "Se hva vi lager"
+  },
+  "scener": [
+    {
+      "navn": "Webdesign",
+      "tittel": "Digitale opplevelser",
+      "tekst": "Portalen åpner seg og blir et vindu med bilde, tekst og en knapp. Vi lager nettsider som er raske, tydelige og enkle å bruke.",
+      "bilde": "Et nettleservindu med bilde, overskrift, tekstlinjer og en knapp."
+    },
+    {
+      "navn": "Programvare",
+      "tittel": "Verktøy som løser problemer",
+      "tekst": "Nettsidens flater blir arbeidsflate, verktøy og kontroller. Vi bygger verktøy rundt oppgaven som skal gjøres.",
+      "bilde": "Et verktøy med arbeidsflate, verktøyknapper, glidere og lagliste."
+    },
+    {
+      "navn": "3D og interaktivitet",
+      "tittel": "Verdener du kan utforske",
+      "tekst": "Panelene får dybde og blir bygninger, veier og kart. Vi lager 3D og kart som kjører rett i nettleseren.",
+      "bilde": "En liten by sett på skrå, med tre bygninger, veier, vann og en kartnål."
+    },
+    {
+      "navn": "AI og automatisering",
+      "tittel": "Systemer som samarbeider",
+      "tekst": "Veiene blir forbindelser, og bygningene blir noder. Vi kobler systemer sammen, så rutinearbeidet går av seg selv.",
+      "bilde": "Et nettverk der tre noder er koblet til et felles midtpunkt."
+    },
+    {
+      "navn": "Visuell identitet",
+      "tittel": "Ideer får et uttrykk",
+      "tekst": "Nodene samler seg til symbol, typografi og farger. Vi gir prosjektet et uttrykk som henger sammen.",
+      "bilde": "Et ark med symbol, bokstavene Aa og en fargepalett."
+    }
+  ],
+  "kontroll": {
+    "etikett": "Prøv selv: dra i glideren, så endrer figuren form",
+    "navn": "Runding"
+  },
+  "motiv": {
+    "portal": "En portal av ringer på en sokkel.",
+    "samtale": "En melding, et svar på vei og et skrivefelt.",
+    "indeks": "Hopp til del"
   },
   "prosjekter": {
     "etikett": "Prosjekter",
-    "tittel": "Utvalgte prosjekter",
-    "tom": "Prosjektene legges inn her etter hvert som de er klare til å vises.",
+    "tittel": "Noe av det vi bygger",
+    "merknad": "Beskrivelser og bilder legges inn når de er klare til å vises.",
     "lenke": "Alle prosjekter"
   },
-  "tjenester": {
-    "etikett": "Tjenester",
-    "tittel": "Dette lager vi",
-    "lenke": "Les om tjenestene"
+  "prosjektliste": [
+    { "navn": "CityForge" },
+    { "navn": "PolyForge" },
+    { "navn": "PatternForge" },
+    { "navn": "Kartmotoren" }
+  ],
+  "kontakt": {
+    "etikett": "Kontakt",
+    "tittel": "Fortell oss ideen din",
+    "tekst": "Skriv kort hva du ser for deg. Vi svarer på e-post."
   }
 }

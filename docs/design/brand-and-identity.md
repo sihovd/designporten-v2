@@ -21,9 +21,9 @@ Colour communicates hierarchy and identity. It does not decorate.
 |---|---|---|
 | `--dp-lilla` | `#8438ED` | Identity, primary action fill, active state, selection (Print) |
 | `--dp-cyan` | `#249BC8` | «Designporten Blå»: identity, technical/measurement accent, focus on dark, active tool on dark |
-| `--studio-oransje` | `#E66B19` | Studio identity: graphics and large areas, never text on light |
-| `--studio-knapp` | `#B84B0D` | Studio action fill with white text (5.2:1) |
-| `--studio-teal` | `#178D91` | Studio secondary graphic accent |
+| `--studio-korall` | `#ED927C` | Studio graphics only: a small marker that tells things apart. Never text, never an action |
+
+Studio uses the same lilla and blue as Print (2026-12-06; the orange and teal from 2026-12-03 are dropped).
 
 Revised 2026-12-03 to the palette in Sivert's Studio package (decision log). The earlier values were `#883DFF` and `#00C4D6`.
 
@@ -64,7 +64,7 @@ Filament and material colours are **product data**, not UI tokens. They live wit
 - White text on `--dp-lilla` is 5.6:1 and is the primary button. Violet text on light uses `--lenke`.
 - Blue (`--dp-cyan`) is never body text on light surfaces (2.9:1). On graphite it is 5.8:1 and may be used for text and focus.
 - The **violet→cyan gradient** is used only in the logo and as the thin brand line. Not on buttons, headings, cards or icons.
-- Gradients and light belong to the **one site-wide scene** (2026-12-03, [studio.md](studio.md#the-scene)), not to individual components. No neon glow, no gradient spheres.
+- Gradients and light were to belong to one site-wide scene (2026-12-03); that scene was put aside 2026-12-06 ([studio.md](studio.md#the-motif)), not to individual components. No neon glow, no gradient spheres.
 - Dark surfaces are the workshop's material: Skaperverksted, the footer, and at most one or two deliberate dark bands on a showroom page (Sivert, 2026-08-28: «episodisk i verkstedprosess, konfigurator eller footer»).
 - Status colours (success, warning, error) are defined in Phase 0 tokens with AA contrast on both palettes, and are always paired with text or an icon.
 
