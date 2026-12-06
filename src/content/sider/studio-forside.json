@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "tittel": "Designporten Studio",
+    "beskrivelse": "Designporten Studio lager web, programvare, interaktiv 3D, spill og kreativ teknologi."
+  },
+  "helt": {
+    "etikett": "Designporten Studio",
+    "tittel": "Digitale opplevelser med sjel",
+    "ingress": "Web, programvare, interaktiv 3D, spill og kreativ teknologi, fra samme verksted som Designporten Print.",
+    "knapp1": "Se prosjektene",
+    "knapp2": "Fortell oss om prosjektet"
+  },
+  "prosjekter": {
+    "etikett": "Prosjekter",
+    "tittel": "Utvalgte prosjekter",
+    "tom": "Prosjektene legges inn her etter hvert som de er klare til å vises.",
+    "lenke": "Alle prosjekter"
+  },
+  "tjenester": {
+    "etikett": "Tjenester",
+    "tittel": "Dette lager vi",
+    "lenke": "Les om tjenestene"
+  }
+}

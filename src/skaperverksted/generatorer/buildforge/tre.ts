@@ -144,8 +144,8 @@ export function tilpassBuildforge3d(s: Scene3d, benk: Arbeidsbenk): () => void {
   const T = s.three;
   const el = s.lerret.parentElement ?? s.lerret;
   const farge = (navn: string, reserve: string) => new T.Color(cssFarge(el, navn, reserve));
-  const lilla = farge('--dp-lilla', '#883dff');
-  const cyan = farge('--dp-cyan', '#00c4d6');
+  const lilla = farge('--dp-lilla', '#8438ed');
+  const cyan = farge('--dp-cyan', '#249bc8');
   const feil = farge('--feil-mork', '#ff8a80');
   const graa = farge('--fg-dempet', '#a19fa6');
   const gronn = farge('--ok-mork', '#5fd18f');
