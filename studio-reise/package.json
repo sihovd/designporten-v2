@@ -1,0 +1,24 @@
+{
+  "name": "studio-reise",
+  "version": "0.2.0",
+  "description": "Designporten Studio: scrollreisen. Separat Vite/TypeScript-app bygget videre fra MorphForge runde 3.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host --port 4173",
+    "stillbilder": "node skript/stillbilder.mjs",
+    "test": "node tests/kjor.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@types/node": "^26.6.11",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

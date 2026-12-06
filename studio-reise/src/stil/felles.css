@@ -1,0 +1,101 @@
+/* Felles for forsiden og prosjektsidene: farger, skrift, knapper, topp og bunn. */
+:root {
+  --bg: #f9f5ef;
+  --bg-lys: #fffdf8;
+  --blekk: #1b1612;
+  --blekk-2: #4a4038;
+  --blekk-3: #6a5d52;
+  --oransje: #e2611a;
+  --oransje-tekst: #b3460c; /* 5,2:1 mot --bg */
+  --oransje-knapp: #c04a0b;
+  --linje: #cdbfae;
+  --display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --tekst: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --kant: clamp(1.25rem, 5vw, 5rem);
+  --topp-h: 4rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--blekk); -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topp-h) + 0.5rem); }
+html.bevegelse { scroll-behavior: smooth; }
+body { margin: 0; font: 400 1.0625rem/1.6 var(--tekst); overflow-x: clip; min-height: 100vh; }
+img { max-width: 100%; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; }
+[hidden] { display: none !important; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hopp { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--blekk); color: #fff; padding: 0.7rem 1rem; border-radius: 0.6rem; }
+.hopp:focus { top: 0.75rem; }
+
+:focus-visible { outline: 3px solid var(--blekk); outline-offset: 3px; border-radius: 0.35rem; }
+main:focus { outline: none; }
+
+/* Lyset: hele siden er lyssatt fra oppe til høyre. Et stillestående lag, aldri animert. */
+.lys {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(90% 70% at 92% -8%, #fffefb 0%, rgba(255, 253, 248, 0.75) 32%, rgba(249, 245, 239, 0) 70%),
+    linear-gradient(200deg, rgba(249, 245, 239, 0) 40%, #f1e8dc 100%);
+}
+
+h1, h2, .display { font-family: var(--display); font-weight: 420; font-variation-settings: 'opsz' 144, 'SOFT' 50; letter-spacing: -0.025em; line-height: 0.98; text-wrap: balance; }
+h1 em, h2 em { font-style: italic; font-weight: 380; color: var(--oransje-tekst); }
+h3 { font-family: var(--display); font-weight: 480; font-variation-settings: 'opsz' 48; letter-spacing: -0.012em; line-height: 1.1; }
+
+.kicker { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blekk-2); }
+.kicker span { color: var(--oransje-tekst); margin-right: 0.6em; font-variant-numeric: tabular-nums; }
+.ingress { font-size: clamp(1.125rem, 0.6vw + 1rem, 1.375rem); line-height: 1.5; color: var(--blekk-2); max-width: 34em; text-wrap: pretty; }
+
+.knapp {
+  display: inline-flex; align-items: center; gap: 0.6em; min-height: 3rem; padding: 0.7rem 1.4rem;
+  border-radius: 999px; border: 1.5px solid var(--oransje-knapp); background: var(--oransje-knapp); color: #fff;
+  font: 600 1rem/1.2 var(--tekst); text-decoration: none; cursor: pointer;
+  box-shadow: 0 0.5rem 1.2rem -0.5rem rgba(160, 60, 5, 0.55); transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+.knapp i { font-style: normal; transition: transform 0.2s; }
+.knapp:hover { background: #a63e07; border-color: #a63e07; transform: translateY(-1px); }
+.knapp:hover i { transform: translateX(3px); }
+.knapp--strek { background: rgba(255, 253, 248, 0.82); color: var(--blekk); border-color: var(--blekk); box-shadow: none; }
+.knapp--strek:hover { background: var(--blekk); border-color: var(--blekk); color: #fff; }
+.knapp--liten { min-height: 2.5rem; padding: 0.45rem 1.05rem; font-size: 0.9375rem; }
+.handlinger { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.merke { font: 600 1.0625rem/1 var(--tekst); letter-spacing: -0.01em; color: var(--blekk); text-decoration: none; white-space: nowrap; padding: 0.5rem 0; }
+.merke b { color: var(--oransje-tekst); font-weight: 600; }
+
+.topp {
+  position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--topp-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 var(--kant);
+  background: linear-gradient(to bottom, rgba(249, 245, 239, 0.96) 0%, rgba(249, 245, 239, 0.9) 62%, rgba(249, 245, 239, 0) 100%);
+}
+.topp-hoyre { display: flex; align-items: center; gap: 0.6rem; }
+.no-js .topp, .topp--detalj { position: static; background: none; }
+
+.bunn { position: relative; z-index: 1; padding: 2.5rem var(--kant) 3rem; color: var(--blekk-3); font-size: 0.9375rem; }
+.bunn b { color: var(--blekk); }
+
+.prinsipp { font: italic 400 1.25rem/1.35 var(--display); color: var(--oransje-tekst); }
+.merkelapp { font-size: 0.875rem; color: var(--blekk-3); }
+.plassholder { color: var(--blekk-3); font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Prosjektsidene ---------- */
+.detalj-innhold { position: relative; z-index: 1; max-width: 68rem; margin: 0 auto; padding: 2rem var(--kant) 3rem; display: grid; gap: 2.5rem; }
+.detalj-nav { display: flex; align-items: center; gap: 1.25rem; }
+.detalj-nav a:not(.knapp) { color: var(--blekk); font-weight: 600; text-underline-offset: 0.25em; }
+.detalj-hode { display: grid; gap: 1.1rem; }
+.detalj-hode h1 { font-size: clamp(3rem, 9vw, 6.5rem); }
+.detalj-fig { display: grid; gap: 0.75rem; }
+.detalj-fig img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+.detalj-fig figcaption { font-size: 0.9375rem; color: var(--blekk-3); max-width: 44em; }
+.detalj-del { display: grid; gap: 0.9rem; max-width: 44em; }
+.detalj-del h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+.bla { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.bla a { color: var(--blekk); font: 480 1.5rem/1.2 var(--display); text-decoration: none; padding: 0.5rem 0; }
+.bla a span { display: block; font: 600 0.8125rem/1.4 var(--tekst); letter-spacing: 0.14em; text-transform: uppercase; color: var(--blekk-3); }
+.bla a:hover { color: var(--oransje-tekst); }
+.bla a:last-child { text-align: right; }

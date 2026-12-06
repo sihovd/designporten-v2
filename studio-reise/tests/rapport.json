@@ -1,0 +1,462 @@
+{
+  "kjort": "2026-12-06T23:04:04.154Z",
+  "miljo": "Hodeløs Chromium (Playwright), programvaregrafikk (SwiftShader), Linux-container uten GPU",
+  "bestatt": 85,
+  "totalt": 85,
+  "ytelse": {
+    "1440x900": {
+      "bilder": 595,
+      "p50": 16.7,
+      "p95": 33.4,
+      "maks": 50.1,
+      "renderMs": 1.32,
+      "kvalitetstrinn": 1,
+      "langeOppgaver": 0
+    },
+    "390x844": {
+      "bilder": 674,
+      "p50": 16.7,
+      "p95": 33.3,
+      "maks": 50,
+      "renderMs": 1.19,
+      "kvalitetstrinn": 1,
+      "langeOppgaver": 0
+    },
+    "390x844 4x tregere CPU": {
+      "bilder": 488,
+      "p50": 16.7,
+      "p95": 50,
+      "maks": 66.7,
+      "renderMs": 7.39,
+      "kvalitetstrinn": 2,
+      "langeOppgaver": 17
+    }
+  },
+  "resultater": [
+    {
+      "navn": "390: bevegelse er på og WebGL tegner",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "390: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "390: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12"
+    },
+    {
+      "navn": "390: all tekst og alle kontroller innenfor bredden",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "390: ingen overflow etter hele reisen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "768: bevegelse er på og WebGL tegner",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "768: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "768: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12"
+    },
+    {
+      "navn": "768: all tekst og alle kontroller innenfor bredden",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "768: ingen overflow etter hele reisen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "1440: bevegelse er på og WebGL tegner",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "1440: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "1440: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12"
+    },
+    {
+      "navn": "1440: all tekst og alle kontroller innenfor bredden",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "1440: ingen overflow etter hele reisen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "lav: bevegelse er på og WebGL tegner",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "lav: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "lav: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12"
+    },
+    {
+      "navn": "lav: all tekst og alle kontroller innenfor bredden",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "samme posisjon gir samme hovedgeometri (frem, tilbake og hopp)",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "geometrien endrer seg langs reisen",
+      "ok": true,
+      "detalj": "9"
+    },
+    {
+      "navn": "rask scroll med hjulet når bunn og topp uten fastlåsing",
+      "ok": true,
+      "detalj": "8806/8806, 0"
+    },
+    {
+      "navn": "samme hash etter rask scroll frem og tilbake",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "pikselidentisk bilde ved retur til samme posisjon (tomgang av)",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "resize midt i forvandling gir samme geometri som fersk last",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "ingen overflow etter resize",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "én h1 og seks kapitler med overskrift",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "kapittellenkene flytter til riktig kapittel, setter adresse og markerer aktivt kapittel",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "tilbake-knappen går til forrige kapittel",
+      "ok": true,
+      "detalj": "{\"url\":\"#samarbeid\",\"topp\":72.109375}"
+    },
+    {
+      "navn": "frem-knappen går til kontakt igjen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "scrolling fyller ikke historikken",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "adressen følger kapittelet under scrolling",
+      "ok": true,
+      "detalj": "#muligheter"
+    },
+    {
+      "navn": "posisjonen gjenopprettes ved oppfrisking",
+      "ok": true,
+      "detalj": "1761"
+    },
+    {
+      "navn": "merket fører tilbake til toppen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "kontakt kan nås direkte fra toppen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "direkte adresse #kompetanse åpner på kapittelet",
+      "ok": true,
+      "detalj": "71.53125"
+    },
+    {
+      "navn": "#kompetanse fungerer også ved oppfrisking",
+      "ok": true,
+      "detalj": "71.53125"
+    },
+    {
+      "navn": "direkte adresse #kontakt åpner på kapittelet",
+      "ok": true,
+      "detalj": "71.609375"
+    },
+    {
+      "navn": "#kontakt fungerer også ved oppfrisking",
+      "ok": true,
+      "detalj": "71.609375"
+    },
+    {
+      "navn": "mobil: menyknappen viser kapittelnavn",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: lukket meny kan ikke få fokus",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: menyen åpner med seks kapitler",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: Esc lukker menyen og gir fokus tilbake",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: menylenke flytter til kapittelet og lukker menyen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: menyknappen følger kapittelet",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobil: berøringsscroll virker i begge retninger",
+      "ok": true,
+      "detalj": "4073 → 6221 → 4081"
+    },
+    {
+      "navn": "mobil: ingen horisontal scroll etter berøring",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "første Tab går til «Hopp til innholdet»",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "synlig fokusmarkering på alle kontroller",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "fokus havner aldri i skjult innhold",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "tastaturet når kapittellenker, prosjektlenker, skjema og til toppen",
+      "ok": true,
+      "detalj": "Designporten Studio | 01 Studio | 02 Muligheter | 03 Kompetanse | 04 Prosjekter | 05 Samarbeid | 06 Kontakt | Bevegelse på | Kontakt | Se prosjekter → | Start en samtale | Les om CityForge → | Les om PolyForge → | Les om Mapster → | Les om PatternForge → | navn | epost | ide | Forhåndsvis meldingen | Tilbake til toppen ↑"
+    },
+    {
+      "navn": "fokusert lenke skjules ikke bak toppen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prefers-reduced-motion gir stille, komplett side",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "stille modus: alle illustrasjoner lastes",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "stille modus: ingen overflow",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "stille modus: navigasjonen virker og markerer kapittelet",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "stille modus: ingen alvorlige axe-funn",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "bryteren slår bevegelse av",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "valget huskes ved oppfrisking",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "bryteren slår bevegelse på igjen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "bevegelse: ingen alvorlige axe-funn",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 1440: alt innhold kan leses",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 1440: kapittellenkene er synlige",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 1440: ingen overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "uten JavaScript: prosjektlenke åpner prosjektsiden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 390: alt innhold kan leses",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 390: kapittellenkene er synlige",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript 390: ingen overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "200 % zoom (720×450 ved 2x): ingen overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "200 % zoom: navigasjonen er tilgjengelig",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "tomt skjema: feil vises og fokus går til første felt",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "ugyldig e-post avvises",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "utfylt skjema: sier tydelig «Ikke sendt» og viser forhåndsvisning",
+      "ok": true,
+      "detalj": "Ikke sendt. Skjemaet er ikke koblet til ennå. Slik ville meldingen sett ut:NavnTest TestesenE-posttest@eksempel.noHva vil du lage?En idé"
+    },
+    {
+      "navn": "skjemaet sender ingenting over nettet",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektsiden cityforge: egen adresse, overskrift, illustrasjon og ærlig status",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektsiden polyforge: egen adresse, overskrift, illustrasjon og ærlig status",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektsiden mapster: egen adresse, overskrift, illustrasjon og ærlig status",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektside: ingen alvorlige axe-funn",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektside: tilbake til prosjektene lander på kapittelet",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektsiden patternforge: egen adresse, overskrift, illustrasjon og ærlig status",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "prosjektlenke fra forsiden åpner prosjektsiden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "tilbake fra prosjektsiden gjenoppretter posisjonen på reisen",
+      "ok": true,
+      "detalj": "4053"
+    },
+    {
+      "navn": "feilsøkingspanelet er skjult som standard",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "?debug=1 viser kapittel, global og lokal framdrift og renderkostnad",
+      "ok": true,
+      "detalj": "kapittelstudioglobal0.0000lokal0.000segmentportal-start → blomstt0.000bilde p5033.3 msbilde p9566.7 msrender1.33 mslange oppgaver3kvalitet0 (auto) · dpr 1.00hash255e81a3\n    Posisjon \n     Pause tomgang (ren hovedgeometri)"
+    },
+    {
+      "navn": "ingen konsollfeil",
+      "ok": true,
+      "detalj": ""
+    }
+  ]
+}

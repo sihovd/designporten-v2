@@ -360,3 +360,13 @@ Kilde: Siverts pakke «Designporten_Studio_Claude_kompakt.zip» (README, CLAUDE.
 - **SVG Converter = Vectorium** (`/skaperverksted/vectorium/`).
 - **Ikke avgjort (Claudes forslag brukes til Sivert sier noe annet):** Fraunces på Studio-overskrifter (Sora beholdes ellers); administrasjonen i `/cms/` får et annet navn enn «Studio» (forslag «Kontrollrom», adressen beholdes); hvilke prosjekter som vises og med hvilken status; tekster til Studio-sidene (plassholdere merkes); lagringstid for henvendelser (forslag 3 år, så anonymisering); vedlegg fortsatt bare på e-post; kundeportal og intern prosjektadministrasjon er en senere fase; video som YouTube/Vimeo-lenke.
 - **Produksjon 3.12:** designporten.no kjører `f260839`; PR #80 og #81 i `main` (`07f08be`) er ikke lastet opp. Kontoene er på.
+
+## 2026-12-06 — Scrollreisen for Designporten Studio (MorphForge videreutviklet), som egen testapp
+
+Kilde: Siverts pakke «Designporten_Studio_Claude.zip» (START_HER.md, OPPDRAG.md «The Scroll Journey», MorphForge runde 3 med kildekode og rapport) og meldingene hans i Claude-prosjektet 6.12. Første forsøk (PR #84) ble avvist av Sivert («triste saker»); dette er andre forsøk, bygget på nytt i tråden «Bygg MorphForge-scroll på nytt».
+
+- **Egen app i `studio-reise/`** (Vite + TypeScript, egen `package.json`, lockfil, tsconfig og test). Den deler ingen kode med Astro-nettstedet og er holdt utenfor rotens lint, format og typesjekk. Den endrer ingen eksisterende side, og ingenting er publisert. Se [studio-reise/README.md](../../studio-reise/README.md).
+- **WebGL i stedet for SVG som tegner.** Oppdraget åpner for WebGL når behovet er vist, med reserve. Behovet: MorphForge runde 2 målte at SVG-filtrene (skygge, uskarphet) og blandingsmodusene var kostnaden, og Sivert opplevde hakking med samme teknikk 3.12. Lys, glans, bakside, skygge og dybdeuskarphet regnes nå per piksel i én shader. Reserve: uten WebGL, med redusert bevegelse og uten JavaScript vises ferdige stillbilder av de samme formene.
+- **D-3-unntak for denne appen:** geometrien genereres av kode, slik oppdraget ber om, og følger retningen Sivert ga 3.12 (flytende bånd med gradienter, rom og lys). Prosjektillustrasjonene merkes som illustrasjon av prinsippet, aldri som skjermbilder. Unntaket gjelder appen, ikke resten av nettstedet.
+- **Ytelsesregelen fra 3.12 er fulgt:** ingen CSS-filtre, ingen `mix-blend-mode`, ingen `backdrop-filter`. Bakgrunnslyset er et stillestående lag.
+- **Ikke avgjort:** endelige tekster, kontaktopplysninger, prosjektstatus og -lenker (alt merket som utkast eller plassholder); om reisen skal inn i `/studio/` på nettstedet; skjemaet er ikke koblet til CRM-et; om Fraunces + Schibsted Grotesk skal brukes utenfor denne testen.

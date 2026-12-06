@@ -10,3 +10,5 @@ playwright-report/
 *.md
 # Written by the content editor (/admin and inline editing on the pages), in its own JSON style.
 src/content/**/*.json
+# Egen, frittstående app (studio-reise/README.md)
+studio-reise/

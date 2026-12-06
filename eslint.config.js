@@ -13,6 +13,8 @@ export default tseslint.config(
       'var/',
       'test-results/',
       'playwright-report/',
+      // Egen, frittstående app med egen tsconfig og egne kontroller (studio-reise/README.md).
+      'studio-reise/',
     ],
   },
   js.configs.recommended,

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="nb" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designporten Studio · Vi gir ideer form</title>
+<meta name="description" content="Designporten Studio lager nettsider, digitale verktøy, 3D og grafisk design. Testside for scrollreisen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f9f5ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23f9f5ef%27/%3E%3Cpath d=%27M8 27V15a8 8 0 0 1 16 0v12%27 fill=%27none%27 stroke=%27%23e2611a%27 stroke-width=%274%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<script>
+  // Før første tegning: velg bevegelse eller stille, så siden ikke hopper.
+  (function () {
+    var d = document.documentElement, q = new URLSearchParams(location.search), lagret = null;
+    try { lagret = localStorage.getItem('studio-bevegelse'); } catch (e) {}
+    var rolig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bev = q.get('static') === '1' ? false : q.get('motion') === '1' ? true : lagret ? lagret === 'paa' : !rolig;
+    d.classList.remove('no-js');
+    d.classList.add('js', bev ? 'bevegelse' : 'stille');
+  })();
+</script>
+</head>
+<body>
+<a class="hopp" href="#innhold">Hopp til innholdet</a>
+<div class="lys" aria-hidden="true"></div>
+<canvas id="scene" class="scene" aria-hidden="true"></canvas>
+
+<header class="topp">
+  <a class="merke" href="#studio" aria-label="Designporten Studio, til toppen"><span>Designporten</span> <b>Studio</b></a>
+  <nav id="reisekart" class="reisekart" aria-label="Kapitler">
+    <ol>
+      <li><a href="#studio" data-kapittel-lenke="studio"><span class="nr">01</span> <span class="navn">Studio</span></a></li>
+      <li><a href="#muligheter" data-kapittel-lenke="muligheter"><span class="nr">02</span> <span class="navn">Muligheter</span></a></li>
+      <li><a href="#kompetanse" data-kapittel-lenke="kompetanse"><span class="nr">03</span> <span class="navn">Kompetanse</span></a></li>
+      <li><a href="#prosjekter" data-kapittel-lenke="prosjekter"><span class="nr">04</span> <span class="navn">Prosjekter</span></a></li>
+      <li><a href="#samarbeid" data-kapittel-lenke="samarbeid"><span class="nr">05</span> <span class="navn">Samarbeid</span></a></li>
+      <li><a href="#kontakt" data-kapittel-lenke="kontakt"><span class="nr">06</span> <span class="navn">Kontakt</span></a></li>
+    </ol>
+    <span class="reisekart-spor" aria-hidden="true"><i></i></span>
+    <a class="til-topp" href="#studio">Til toppen <i aria-hidden="true">↑</i></a>
+    <button id="bevegelse" class="bryter" type="button" aria-pressed="true" hidden>Bevegelse<span class="bryter-tilstand"> på</span></button>
+  </nav>
+  <div class="topp-hoyre">
+    <a class="knapp knapp--liten" href="#kontakt">Kontakt</a>
+    <button id="meny" class="meny-knapp" type="button" aria-expanded="false" aria-controls="reisekart" hidden>
+      <span class="meny-nr" aria-hidden="true">01</span><span class="meny-navn">Studio</span><span class="sr"> · vis kapitler</span><i aria-hidden="true"></i>
+    </button>
+  </div>
+  <div class="framdrift" aria-hidden="true"><i></i></div>
+</header>
+
+<main id="innhold" tabindex="-1">
+  <section class="kapittel kapittel--studio" id="studio" data-kapittel="studio" aria-labelledby="h-studio">
+    <div class="tekst">
+      <p class="kicker"><span>01</span> Designporten Studio</p>
+      <h1 id="h-studio">Vi gir ideer <em>form.</em></h1>
+      <p class="ingress">Studioet lager nettsider, digitale verktøy, 3D og grafisk design. Vi tar en idé fra første skisse til noe som virker og kan brukes.</p>
+      <p class="handlinger">
+        <a class="knapp" href="#prosjekter">Se prosjekter <i aria-hidden="true">→</i></a>
+        <a class="knapp knapp--strek" href="#kontakt">Start en samtale</a>
+      </p>
+    </div>
+    <div class="fig fig--portal" data-stasjon="portal-start" aria-hidden="true"><img class="still" src="/stillbilder/portal-slutt.webp" alt="" width="1000" height="800" decoding="async"></div>
+    <p class="hint"><span class="bare-bevegelse">Scroll for å reise gjennom studioet. </span>Alt som tegnes på siden er de samme tolv båndene.</p>
+  </section>
+
+  <section class="kapittel kapittel--muligheter" id="muligheter" data-kapittel="muligheter" aria-labelledby="h-muligheter">
+    <div class="ramme deling">
+      <div class="tekst">
+        <p class="kicker"><span>02</span> Muligheter</p>
+        <h2 id="h-muligheter">Hva en nettside <em>kan være</em></h2>
+        <p class="ingress">Mer enn sider med tekst og bilder. En nettside kan svare når du tar på den, forklare noe vanskelig og vise en idé før den finnes.</p>
+      </div>
+      <div class="fig fig--blomst" data-stasjon="blomst" aria-hidden="true"><img class="still" src="/stillbilder/blomst.webp" alt="" width="1000" height="800" loading="lazy" decoding="async"></div>
+    </div>
+    <div class="fig fig--band fig--flette" data-stasjon="flette" aria-hidden="true"><img class="still" src="/stillbilder/flette.webp" alt="" width="1600" height="560" loading="lazy" decoding="async"></div>
+    <ul class="ramme tre" role="list">
+      <li><p class="tre-nr" aria-hidden="true">a</p><h3>Interaksjon</h3><p>Sider som reagerer på det du gjør: scroll, berøring og valg. Denne siden er selv et eksempel. Dra pekeren eller fingeren over et bånd.</p></li>
+      <li><p class="tre-nr" aria-hidden="true">b</p><h3>Design</h3><p>Form, farge og typografi som henger sammen fra første til siste skjerm.</p></li>
+      <li><p class="tre-nr" aria-hidden="true">c</p><h3>Visualisering</h3><p>Kart, modeller og data gjort forståelige, i 2D og 3D.</p></li>
+    </ul>
+  </section>
+
+  <section class="kapittel kapittel--kompetanse" id="kompetanse" data-kapittel="kompetanse" aria-labelledby="h-kompetanse">
+    <div class="ramme deling">
+      <div class="tekst">
+        <p class="kicker"><span>03</span> Kompetanse</p>
+        <h2 id="h-kompetanse">Fire fag, <em>ett verksted</em></h2>
+        <p class="ingress">Studioet jobber der fire fag møtes. De fleste prosjekter trenger flere av dem samtidig.</p>
+        <ol class="fag" role="list">
+          <li data-fag="0"><h3>Design</h3><p>Visuell identitet, grensesnitt, illustrasjon og typografi.</p></li>
+          <li data-fag="1"><h3>Web</h3><p>Nettsider og nettapper som er raske, tilgjengelige og enkle å oppdatere.</p></li>
+          <li data-fag="2"><h3>3D</h3><p>Modeller for skjerm og for 3D-print, og 3D på nett.</p></li>
+          <li data-fag="3"><h3>Programvare</h3><p>Konfiguratorer, generatorer og verktøy som gjør en idé om til en fil eller en tjeneste.</p></li>
+        </ol>
+      </div>
+      <div class="fig fig--rom" data-stasjon="rom" aria-hidden="true"><img class="still" src="/stillbilder/rom.webp" alt="" width="1000" height="800" loading="lazy" decoding="async"></div>
+    </div>
+  </section>
+
+  <section class="kapittel kapittel--prosjekter" id="prosjekter" data-kapittel="prosjekter" aria-labelledby="h-prosjekter">
+    <div class="ramme">
+      <div class="tekst tekst--bred">
+        <p class="kicker"><span>04</span> Prosjekter</p>
+        <h2 id="h-prosjekter">Fire måter å <em>gi form</em></h2>
+        <p class="ingress">Fire foreløpige prosjektkategorier. Båndene viser prinsippet i hvert prosjekt. Det er illustrasjoner, ikke skjermbilder av ferdige produkter.</p>
+      </div>
+      <!--PROSJEKTER-->
+    </div>
+  </section>
+
+  <section class="kapittel kapittel--samarbeid" id="samarbeid" data-kapittel="samarbeid" aria-labelledby="h-samarbeid">
+    <div class="ramme">
+      <div class="tekst tekst--bred">
+        <p class="kicker"><span>05</span> Samarbeid</p>
+        <h2 id="h-samarbeid">Fra idé til <em>leveranse</em></h2>
+        <p class="ingress">Et samarbeid går gjennom fire faser. Trådene fra hver av dem samles til én løsning.</p>
+      </div>
+    </div>
+    <div class="fig fig--band fig--samling" data-stasjon="samling" aria-hidden="true"><img class="still" src="/stillbilder/samling.webp" alt="" width="1600" height="560" loading="lazy" decoding="async"></div>
+    <ol class="ramme faser" role="list">
+      <li><p class="fase-nr" aria-hidden="true">1</p><h3>Idé</h3><p>Vi starter med det du vil oppnå, ikke med teknologien.</p></li>
+      <li><p class="fase-nr" aria-hidden="true">2</p><h3>Utforskning</h3><p>Skisser, alternativer og raske prøver før noe låses.</p></li>
+      <li><p class="fase-nr" aria-hidden="true">3</p><h3>Prototype</h3><p>Noe du kan klikke på, holde i eller prøve med ekte brukere.</p></li>
+      <li><p class="fase-nr" aria-hidden="true">4</p><h3>Leveranse</h3><p>Ferdig løsning, dokumentert og mulig å bygge videre på.</p></li>
+    </ol>
+  </section>
+
+  <section class="kapittel kapittel--kontakt" id="kontakt" data-kapittel="kontakt" aria-labelledby="h-kontakt">
+    <div class="ramme deling">
+      <div class="tekst">
+        <p class="kicker"><span>06</span> Kontakt</p>
+        <h2 id="h-kontakt">Start en <em>samtale</em></h2>
+        <p class="ingress">Har du en idé som trenger form? Fortell kort hva du tenker på.</p>
+        <form class="skjema" id="skjema" action="#kontakt" novalidate>
+          <p class="felt"><label for="f-navn">Navn</label><input id="f-navn" name="navn" autocomplete="name" required></p>
+          <p class="felt"><label for="f-epost">E-post</label><input id="f-epost" name="epost" type="email" autocomplete="email" required></p>
+          <p class="felt"><label for="f-ide">Hva vil du lage?</label><textarea id="f-ide" name="ide" rows="4" required></textarea></p>
+          <p class="skjema-merknad" id="skjema-merknad">Skjemaet er ikke koblet til ennå. Ingenting sendes fra denne testsiden. Knappen viser bare hvordan meldingen blir.</p>
+          <p><button class="knapp" type="submit" aria-describedby="skjema-merknad">Forhåndsvis meldingen</button></p>
+          <div class="skjema-status" id="skjema-status" role="status" aria-live="polite"></div>
+        </form>
+        <dl class="kanaler">
+          <div><dt>E-post</dt><dd><span class="plassholder">Bekreftes før lansering</span></dd></div>
+          <div><dt>Telefon</dt><dd><span class="plassholder">Bekreftes før lansering</span></dd></div>
+        </dl>
+        <p class="handlinger"><a class="knapp knapp--strek" href="#studio">Tilbake til toppen <i aria-hidden="true">↑</i></a></p>
+      </div>
+      <div class="fig fig--portal-slutt" data-stasjon="portal-slutt" aria-hidden="true"><img class="still" src="/stillbilder/portal-slutt.webp" alt="" width="1000" height="800" loading="lazy" decoding="async"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="bunn">
+  <p><b>Designporten Studio</b> · testside for scrollreisen. Tekster, prosjektstatus og kontaktopplysninger er utkast og må bekreftes før lansering.</p>
+</footer>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
