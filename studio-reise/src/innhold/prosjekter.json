@@ -1,0 +1,57 @@
+{
+  "_merknad": "Foreløpige prosjektkategorier. Status, skjermbilder og lenker er ikke lagt inn fordi de ikke er bekreftet. Endre tekstene her; motoren leser bare slug og stasjon.",
+  "prosjekter": [
+    {
+      "slug": "cityforge",
+      "navn": "CityForge",
+      "kategori": "Modulær by",
+      "stasjon": "by",
+      "kort": "En by satt sammen av moduler som kan skrives ut i 3D, kvartal for kvartal.",
+      "prinsipp": "Linje blir gate. Gate blir kvartal. Kvartal blir by.",
+      "beskrivelse": [
+        "CityForge handler om byen som et fysisk objekt du kan holde i hånden. Gater, kvartaler og høyder settes sammen av moduler som passer til hverandre.",
+        "Illustrasjonen viser prinsippet: to gater deler flaten i kvartaler, og kvartalene reiser seg til bygninger. Én modul svever over plassen sin før den settes på plass."
+      ],
+      "illustrasjon": "Illustrasjonen er tegnet av samme motor som resten av siden. Den er ikke et skjermbilde av et ferdig produkt."
+    },
+    {
+      "slug": "polyforge",
+      "navn": "PolyForge",
+      "kategori": "Geometriforenkling",
+      "stasjon": "poly",
+      "kort": "Forenkler organiske former til få, presise flater.",
+      "prinsipp": "Organisk form blir fasetter.",
+      "beskrivelse": [
+        "PolyForge tar en myk, organisk form og forenkler den til et lite antall rette flater, uten å miste det som gjør formen gjenkjennelig.",
+        "Illustrasjonen viser prinsippet: en organisk kontur deles i ni sektorer, og buene rettes ut til fasetter mens du scroller."
+      ],
+      "illustrasjon": "Illustrasjonen er tegnet av samme motor som resten av siden. Den er ikke et skjermbilde av et ferdig produkt."
+    },
+    {
+      "slug": "mapster",
+      "navn": "Mapster",
+      "kategori": "Kart og plantegninger",
+      "stasjon": "kart",
+      "kort": "Interaktive kart og plantegninger som kan utforskes lag for lag.",
+      "prinsipp": "Plantegning blir etasjer.",
+      "beskrivelse": [
+        "Mapster gjør kart og plantegninger om til noe du kan utforske: rom, etasjer og steder som kan slås av og på, lag for lag.",
+        "Illustrasjonen viser prinsippet: en plantegning sett ovenfra løfter seg til tre etasjer i isometri."
+      ],
+      "illustrasjon": "Illustrasjonen er tegnet av samme motor som resten av siden. Den er ikke et skjermbilde av et ferdig produkt."
+    },
+    {
+      "slug": "patternforge",
+      "navn": "PatternForge",
+      "kategori": "Parametriske mønstre",
+      "stasjon": "monster",
+      "kort": "Mønstre som bygges av én modul og noen få regler.",
+      "prinsipp": "Modul blir mønster.",
+      "beskrivelse": [
+        "PatternForge lager mønstre av én modul og noen få regler for hvordan modulen gjentas, roteres og fargelegges.",
+        "Illustrasjonen viser prinsippet: én modul, en liten portal, legges ut i et rutenett og roteres etter posisjonen sin."
+      ],
+      "illustrasjon": "Illustrasjonen er tegnet av samme motor som resten av siden. Den er ikke et skjermbilde av et ferdig produkt."
+    }
+  ]
+}

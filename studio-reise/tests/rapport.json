@@ -1,0 +1,341 @@
+{
+  "url": "http://localhost:4173/",
+  "tid": "2026-12-06T21:54:45.857Z",
+  "sjekker": [
+    {
+      "navn": "320×640: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "320×640: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "320×640: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "390×844: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "390×844: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "390×844: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "768×1024: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "768×1024: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "768×1024: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "1024×768: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "1024×768: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "1024×768: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "1440×900: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "1440×900: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "1440×900: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "1280×600: ingen horisontal overflow",
+      "ok": true,
+      "detalj": "scrollWidth − clientWidth = 0"
+    },
+    {
+      "navn": "1280×600: minste skriftstørrelse ≥ 12 px",
+      "ok": true,
+      "detalj": "12 px"
+    },
+    {
+      "navn": "1280×600: ingen tekst utenfor siden",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "200 % zoom (720×450 CSS-px): ingen horisontal overflow",
+      "ok": true,
+      "detalj": "0"
+    },
+    {
+      "navn": "samme scrollposisjon gir samme hovedgeometri, frem og tilbake",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "rask scroll i begge retninger låser ikke siden",
+      "ok": true,
+      "detalj": "y=5420"
+    },
+    {
+      "navn": "scenen er pikselidentisk etter rundtur (idle av)",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "fersk last gir samme geometri som scrollet tilstand",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "resize midt i overgang gir samme geometri som fersk last",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "reisekartet hopper til hvert kapittel og oppdaterer adressen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "reisekartet viser aktivt kapittel (aria-current)",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "nettleserens tilbake går til forrige kapittel",
+      "ok": true,
+      "detalj": "[\"#samarbeid\",72.1875]"
+    },
+    {
+      "navn": "nettleserens frem fungerer",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "«Til toppen» går til toppen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "kontaktknappen i toppen når kontakt uten å fullføre reisen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "direkte adresse /#prosjekter lander på kapittelet, også etter refresh",
+      "ok": true,
+      "detalj": "72 / 72 prosjekter"
+    },
+    {
+      "navn": "prosjektsidene har egne adresser og tåler refresh (4)",
+      "ok": true,
+      "detalj": "prosjekter/cityforge/ prosjekter/polyforge/ prosjekter/mapster/ prosjekter/patternforge/"
+    },
+    {
+      "navn": "prosjektsiden lenker tilbake til prosjektkapittelet",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "mobilmenyen åpnes og lukkes, og lenken virker",
+      "ok": true,
+      "detalj": "[[\"true\",\"flex\"],[\"false\",\"#samarbeid\",\"Samarbeid\"]]"
+    },
+    {
+      "navn": "berøring hindrer ikke native scroll (ingen preventDefault)",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "første Tab treffer «Hopp til innholdet»",
+      "ok": true,
+      "detalj": "Hopp til innholdet"
+    },
+    {
+      "navn": "tastaturfokus havner aldri i skjult innhold",
+      "ok": true,
+      "detalj": "0 av 67"
+    },
+    {
+      "navn": "synlig fokusmarkering på alle fokuserte elementer",
+      "ok": true,
+      "detalj": "0 uten omriss"
+    },
+    {
+      "navn": "én h1, seks kapitler med h2 og navigasjon",
+      "ok": true,
+      "detalj": "{\"h1\":1,\"h2\":5,\"nav\":1}"
+    },
+    {
+      "navn": "prefers-reduced-motion gir stille, komplett side med stillbilder",
+      "ok": true,
+      "detalj": "{\"modus\":\"stille\",\"scene\":\"none\",\"still\":10,\"h\":8649,\"glatt\":\"auto\"}"
+    },
+    {
+      "navn": "bryteren slår bevegelse på og av og huskes",
+      "ok": true,
+      "detalj": "[[\"bevegelse\",\"paa\",\"true\"],\"bevegelse\",\"stille\"]"
+    },
+    {
+      "navn": "stille visning 390 px uten overflow",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "uten JavaScript (1440px): alt innhold og alle kapittellenker synlige",
+      "ok": true,
+      "detalj": "{\"overskrifter\":6,\"prosjekter\":4,\"lenker\":7,\"overflow\":0}"
+    },
+    {
+      "navn": "uten JavaScript (390px): alt innhold og alle kapittellenker synlige",
+      "ok": true,
+      "detalj": "{\"overskrifter\":6,\"prosjekter\":4,\"lenker\":6,\"overflow\":0}"
+    },
+    {
+      "navn": "tomt skjema gir feilmelding og sier at ingenting er sendt",
+      "ok": true,
+      "detalj": "Fyll ut navn, e-post, hva vil du lage?. Ingenting er sendt."
+    },
+    {
+      "navn": "utfylt skjema sier «Ikke sendt» og viser meldingen",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "skjemaet gjør ingen nettverkskall",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "axe WCAG 2.2 AA (bevegelse): ingen alvorlige brudd",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "axe WCAG 2.2 AA (stille): ingen alvorlige brudd",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "axe WCAG 2.2 AA (prosjektside): ingen alvorlige brudd",
+      "ok": true,
+      "detalj": ""
+    },
+    {
+      "navn": "ingen konsollfeil",
+      "ok": true,
+      "detalj": ""
+    }
+  ],
+  "ytelse": {
+    "1440×900, auto-kvalitet": {
+      "bilder": 657,
+      "snitt": 19.075951293759463,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "maks": 50.09999999999991,
+      "langeOppgaver": 0,
+      "lengsteOppgave": 0,
+      "motor": {
+        "snitt": 17.36000049908956,
+        "p50": 16.700000762939453,
+        "p95": 16.799999237060547,
+        "fps": 57.60368497987341,
+        "motor": 2.5108333230018616,
+        "punkter": 96,
+        "ekko": 1,
+        "auto": true
+      }
+    },
+    "1440×900, q=0 (128 pkt + ekko)": {
+      "bilder": 612,
+      "snitt": 21.431699346405175,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999864,
+      "maks": 100,
+      "langeOppgaver": 0,
+      "lengsteOppgave": 0,
+      "motor": {
+        "snitt": 20.555000432332356,
+        "p50": 16.700000762939453,
+        "p95": 33.400001525878906,
+        "fps": 48.64996248927498,
+        "motor": 3.5833333293596903,
+        "punkter": 128,
+        "ekko": 1,
+        "auto": false
+      }
+    },
+    "390×844, auto-kvalitet": {
+      "bilder": 679,
+      "snitt": 18.040500736376984,
+      "p50": 16.699999999999818,
+      "p95": 33.30000000000018,
+      "maks": 49.90000000000009,
+      "langeOppgaver": 0,
+      "lengsteOppgave": 0,
+      "motor": {
+        "snitt": 16.804167222976684,
+        "p50": 16.700000762939453,
+        "p95": 16.700000762939453,
+        "fps": 59.509048364662746,
+        "motor": 2.368333324790001,
+        "punkter": 96,
+        "ekko": 1,
+        "auto": true
+      }
+    },
+    "390×844, 4× CPU-struping": {
+      "bilder": 560,
+      "snitt": 29.522678571428568,
+      "p50": 33.29999999999927,
+      "p95": 50,
+      "maks": 100,
+      "langeOppgaver": 7,
+      "lengsteOppgave": 77,
+      "motor": {
+        "snitt": 24.165833632151287,
+        "p50": 16.700000762939453,
+        "p95": 33.400001525878906,
+        "fps": 41.38073675511678,
+        "motor": 9.665833364923795,
+        "punkter": 96,
+        "ekko": 1,
+        "auto": true
+      }
+    }
+  },
+  "feil": [],
+  "nettleser": "Chromium 158.0.8127.88 (hodeløs, programvare-rendering)"
+}

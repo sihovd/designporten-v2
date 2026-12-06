@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Skrives av vite.config.ts fra src/innhold/prosjekter.json
+/prosjekter/
+tests/skudd/

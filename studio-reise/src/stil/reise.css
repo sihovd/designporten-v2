@@ -1,0 +1,182 @@
+/* ---------- Scrollreisen ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Glatt hopp først etter oppstart, så en dypkobling lander med en gang. */
+  html.bevegelse.glatt { scroll-behavior: smooth; }
+}
+.scene { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: 0; pointer-events: none; display: block; will-change: transform; }
+.stillbilde { position: absolute; left: 0; top: 0; width: 100%; z-index: 0; pointer-events: none; display: none; }
+.stille .scene, .no-js .scene { display: none; }
+.stille .stillbilde { display: block; }
+.r-dekke { fill: var(--bg); }
+.r-skygge { fill: #2a1408; fill-opacity: 0.22; }
+.r-ekkolinje { stroke-width: 1.1; }
+.r-etikett { font-family: var(--mono); font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.forvarsel path { stroke-width: 1.2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.forvarsel { opacity: 0; }
+
+main { position: relative; z-index: 1; }
+.kapittel { position: relative; padding: calc(var(--topp) + clamp(28px, 7vh, 80px)) var(--pad) clamp(56px, 12vh, 120px); }
+/* Reiserom mellom stasjonene: bare når bevegelsen er på. Uten bevegelse er siden en vanlig side. */
+.bevegelse .kapittel { padding-bottom: clamp(140px, 34svh, 380px); }
+.tekst, .tre, .fag, .prosjekt-tekst, .faser, .hint, .kanaler { text-shadow: 0 0 1px var(--bg), 0 0 10px var(--bg), 0 0 18px var(--bg); }
+.fig { min-width: 0; }
+.no-js .fig, .no-js .prosjekt-fig { display: none; }
+
+/* Plass til reisekartet på brede skjermer */
+@media (min-width: 1100px) {
+  .kapittel, .bunn { padding-right: calc(var(--pad) + 170px); }
+}
+
+/* 01 Studio */
+.kapittel--studio { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto; column-gap: clamp(16px, 3vw, 48px); align-items: center; }
+.kapittel--studio .tekst { grid-column: 1; grid-row: 1; }
+.kapittel--studio h1 { max-width: 9ch; }
+.kapittel--studio .handlinger { margin-top: clamp(22px, 4vh, 40px); }
+.fig--portal { grid-column: 2; grid-row: 1; height: min(70svh, 640px); }
+.hint { grid-column: 1 / -1; grid-row: 2; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); padding-top: 24px; }
+.stille .bare-bevegelse, .no-js .bare-bevegelse { display: none; }
+
+/* 02 Muligheter */
+.kapittel--muligheter { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: clamp(16px, 3vw, 48px); row-gap: clamp(40px, 8vh, 90px); align-items: center; }
+.fig--blomst { height: min(76svh, 680px); }
+.tre { display: grid; gap: clamp(16px, 2.4vh, 26px); margin-top: clamp(28px, 5vh, 52px); max-width: 560px; }
+.tre h3 { font-size: clamp(1.2rem, 1.6vw, 1.5rem); }
+.tre li { border-top: 2px solid var(--ink); padding-top: 12px; }
+.faser li { border-top: 2px solid var(--ink); padding-top: 16px; }
+.tre p { margin-top: 6px; max-width: 46ch; color: #2b2620; }
+.faser p:not(.fase-nr) { margin-top: 10px; max-width: 32ch; color: #2b2620; }
+.fig--flette { grid-column: 1 / -1; height: clamp(220px, 44svh, 420px); }
+.bevegelse .fig--flette { margin-top: clamp(20px, 10svh, 120px); }
+
+/* 03 Kompetanse */
+@media (min-width: 1100px) {
+  .kapittel--kompetanse { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: clamp(24px, 3vw, 56px); align-items: center; }
+  .kapittel--kompetanse .fag { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+  .kapittel--kompetanse .fag > li { min-height: clamp(240px, 34svh, 330px); }
+}
+.fag { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.2vw, 36px); margin-top: clamp(36px, 7vh, 80px); }
+.fag > li { position: relative; padding: clamp(26px, 2.6vw, 40px) clamp(22px, 2.2vw, 34px) clamp(30px, 3vw, 44px); min-height: clamp(300px, 46svh, 440px); display: flex; flex-direction: column; gap: 10px; }
+.no-js .fag > li { border: 2px solid var(--linje); }
+.fag-nr { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--knapp); margin-bottom: auto; padding-bottom: 28px; }
+.fag ul { margin-top: 8px; font-size: 15px; color: var(--dim); display: grid; gap: 4px; }
+.fag ul li::before { content: '— '; }
+
+/* 04 Prosjekter */
+.prosjekt { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(20px, 4vw, 64px); align-items: center; margin-top: clamp(48px, 10vh, 110px); }
+.bevegelse .prosjekt + .prosjekt { margin-top: clamp(120px, 30svh, 340px); }
+.prosjekt:nth-of-type(even) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.prosjekt:nth-of-type(even) .prosjekt-fig { order: 2; }
+.prosjekt-fig { height: min(66svh, 600px); }
+.prosjekt-tekst { display: grid; gap: 12px; justify-items: start; }
+.prosjekt-tekst .kicker { margin-bottom: 0; }
+.prosjekt-tekst h3 { font-size: clamp(2rem, 3.6vw, 3.4rem); letter-spacing: -0.04em; }
+.prosjekt-tekst > p:not([class]) { max-width: 32ch; font-size: 1.1rem; }
+.merkelapp { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--linje); border-radius: 999px; padding: 4px 10px; }
+.prosjekt-tekst .knapp { margin-top: 8px; }
+
+/* 05 Samarbeid */
+.fig--samling { height: clamp(220px, 40svh, 400px); margin-top: clamp(24px, 6vh, 70px); }
+.faser { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 40px); margin-top: clamp(20px, 4vh, 40px); }
+.fase-nr { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--knapp); margin-bottom: 8px; }
+
+/* 06 Kontakt */
+.kapittel--kontakt { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: clamp(20px, 4vw, 64px); align-items: center; min-height: 100svh; }
+.bevegelse .kapittel--kontakt { padding-bottom: clamp(56px, 12vh, 120px); }
+.fig--portal-slutt { height: min(72svh, 620px); }
+.skjema { display: grid; gap: 14px; margin-top: 28px; max-width: 520px; text-shadow: none; }
+.felt { display: grid; gap: 6px; }
+.felt label { font-weight: 650; font-size: 15px; }
+.felt input, .felt textarea { width: 100%; border: 2px solid var(--ink); border-radius: 10px; background: rgba(255, 255, 255, 0.85); padding: 12px 14px; min-height: 48px; }
+.felt input[aria-invalid='true'], .felt textarea[aria-invalid='true'] { border-color: #b3261e; }
+.skjema-merknad { font-size: 14px; color: var(--dim); max-width: 46ch; }
+.no-js .skjema button { display: none; }
+.skjema-status:empty { display: none; }
+.skjema-status { display: grid; gap: 10px; justify-items: start; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 16px; }
+.skjema-status pre { white-space: pre-wrap; font-family: var(--mono); font-size: 13px; margin: 0; max-width: 100%; }
+.skjema-feil { color: #b3261e; font-weight: 600; }
+.kanaler { margin-top: 28px; display: grid; gap: 6px; font-size: 15px; }
+.kanaler div { display: grid; grid-template-columns: 9ch 1fr; gap: 12px; }
+.kanaler dt { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); padding-top: 2px; }
+.plassholder { background: repeating-linear-gradient(-45deg, rgba(230, 107, 25, 0.12) 0 6px, transparent 6px 12px); padding: 1px 6px; border-radius: 4px; }
+.kapittel--kontakt .handlinger { margin-top: 28px; }
+
+/* ---------- Reisekartet (kapittelnavigasjon og scrollindikator) ---------- */
+.bryter { font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 700; background: none; border: 2px solid var(--ink); border-radius: 999px; padding: 0 14px; min-height: 40px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.bryter::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--oransje); }
+.bryter[aria-pressed='false']::before { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+.framdrift { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--linje); }
+.framdrift i { display: block; height: 100%; background: var(--oransje); transform: scaleX(0); transform-origin: left; }
+.no-js .framdrift { display: none; }
+
+.reisekart { --framdrift: 0; position: fixed; z-index: 30; right: var(--pad); top: calc(var(--topp) + 40px); bottom: 48px; width: 150px; display: flex; flex-direction: column; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.reisekart-tittel { color: var(--dim); padding: 0 0 14px 26px; }
+.reisekart ol { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0; }
+.reisekart ol::before, .reisekart ol::after { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 2px; background: var(--linje); border-radius: 2px; }
+.reisekart ol::after { background: var(--oransje); transform-origin: top; transform: scaleY(var(--framdrift)); }
+.reisekart li { position: relative; }
+.reisekart a { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: 24px; padding: 4px 0; text-decoration: none; color: var(--dim); text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg); }
+.reisekart a::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 2px var(--dim); }
+.reisekart .er-forbi a::before { background: var(--oransje); box-shadow: inset 0 0 0 2px var(--oransje); }
+.reisekart a[aria-current] { color: var(--ink); font-weight: 800; }
+.reisekart a[aria-current]::before { background: var(--bg); box-shadow: inset 0 0 0 4px var(--oransje), 0 0 0 4px rgba(230, 107, 25, 0.2); }
+.reisekart a:hover { color: var(--ink); }
+.reisekart .nr { min-width: 2ch; }
+.til-topp { margin-top: 18px; padding: 6px 0 6px 26px; text-decoration: none; color: var(--dim); }
+.til-topp:hover { color: var(--ink); }
+.meny-knapp { display: none; }
+
+/* Under 1100 px: reisekartet blir en meny bak en knapp nederst til venstre. */
+@media (max-width: 1099px) {
+  .js .reisekart { top: auto; bottom: 76px; left: 14px; right: auto; width: min(320px, calc(100vw - 28px)); background: var(--bg); border: 2px solid var(--ink); border-radius: 18px; padding: 18px 18px 14px; box-shadow: 0 18px 40px rgba(23, 20, 15, 0.18); display: none; }
+  .js .reisekart.er-aapen { display: flex; }
+  .js .reisekart ol { gap: 4px; }
+  .js .reisekart a { min-height: 44px; font-size: 13px; }
+  .meny-knapp { position: fixed; z-index: 35; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--bg); border: 0; font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; box-shadow: 0 8px 24px rgba(23, 20, 15, 0.22); }
+  .meny-knapp .meny-nr { color: #ffb27a; font-weight: 800; }
+  .meny-knapp i { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(2px) rotate(-135deg); }
+  .meny-knapp[aria-expanded='true'] i { transform: translateY(-2px) rotate(45deg); }
+  .no-js .reisekart { position: relative; inset: auto; width: auto; margin: var(--topp) var(--pad) 0; padding-top: 16px; }
+  .no-js .reisekart ol { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
+  .no-js .reisekart ol::before, .no-js .reisekart ol::after, .no-js .reisekart a::before { display: none; }
+  .no-js .reisekart-tittel { padding-left: 0; }
+  .no-js .reisekart .til-topp { display: none; }
+}
+
+/* ---------- Mobil og nettbrett ---------- */
+@media (max-width: 1099px) {
+  .fag { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faser { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
+  .bunn { padding-bottom: 90px; }
+}
+@media (max-width: 760px) {
+  .kapittel--studio, .kapittel--muligheter, .kapittel--kontakt, .prosjekt, .prosjekt:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); }
+  .kapittel--studio { grid-template-rows: auto auto auto; align-content: start; }
+  .fig--portal { grid-column: 1; grid-row: 1; height: 34svh; margin-bottom: 18px; }
+  .kapittel--studio .tekst { grid-row: 2; }
+  .hint { grid-row: 3; }
+  .fig--blomst { height: 46svh; order: -1; }
+  .prosjekt-fig, .prosjekt:nth-of-type(even) .prosjekt-fig { order: 0; height: clamp(260px, 52svh, 480px); margin-bottom: 18px; }
+  .fig--portal-slutt { order: -1; height: 38svh; margin-bottom: 10px; }
+  .kapittel--kontakt { min-height: 0; }
+  .fig--samling { height: 46svh; }
+  .kanaler div { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 560px) {
+  .fag, .faser { grid-template-columns: minmax(0, 1fr); }
+  .fag > li { min-height: 0; padding-top: 22px; }
+  .fag-nr { padding-bottom: 14px; }
+}
+@media (max-width: 420px) {
+  .topp-hoyre .knapp--liten { display: none; }
+  .bryter { padding: 0 10px; }
+  .bryter-tilstand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .merke { font-size: 12px; }
+}
+
+/* ---------- Testpanel ---------- */
+.debug { position: fixed; z-index: 70; left: 12px; bottom: 12px; width: min(380px, calc(100vw - 24px)); background: rgba(23, 20, 15, 0.92); color: #f7f3ec; font-family: var(--mono); font-size: 12px; padding: 12px 14px; border-radius: 10px; display: grid; gap: 6px; }
+.debug h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 4px; }
+.debug label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.debug select { color: #17140f; }
+.debug pre { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.45; }
+.debug-hold div { position: absolute; left: 0; width: 6px; background: rgba(230, 107, 25, 0.5); z-index: 60; font: 10px var(--mono); writing-mode: vertical-rl; color: #000; }

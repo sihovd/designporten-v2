@@ -1,0 +1,99 @@
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  --bg: #f7f3ec;
+  --ink: #17140f;
+  --dim: #5c5548;
+  --linje: rgba(23, 20, 15, 0.18);
+  --oransje: #e66b19;
+  --knapp: #b84b0d;
+  --knapp-hover: #9a3e0a;
+  --pad: clamp(18px, 4vw, 64px);
+  --topp: 64px;
+  --sans: 'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 17px; line-height: 1.5; overflow-x: clip; -webkit-font-smoothing: antialiased; position: relative; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-underline-offset: 0.18em; }
+i { font-style: normal; }
+button, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+[id] { scroll-margin-top: calc(var(--topp) + 8px); }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+main:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.hopp { position: fixed; left: 12px; top: -80px; z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 14px; text-decoration: none; font-weight: 650; border-radius: 6px; }
+.hopp:focus { top: 12px; }
+
+/* ---------- Topp ---------- */
+.topp { position: fixed; inset: 0 0 auto 0; height: var(--topp); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); background: rgba(247, 243, 236, 0.92); }
+.merke { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; display: inline-flex; gap: 0.6em; align-items: baseline; padding: 8px 0; }
+.merke b { font-weight: 800; color: var(--knapp); }
+.topp-hoyre { display: flex; align-items: center; gap: clamp(8px, 1.4vw, 18px); }
+.utkast { font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+
+/* ---------- Knapper ---------- */
+.knapp { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; border-radius: 999px; background: var(--knapp); color: #fff; text-decoration: none; font-weight: 650; border: 2px solid var(--knapp); cursor: pointer; white-space: nowrap; transition: background-color 0.2s, color 0.2s; text-shadow: none; }
+.knapp:hover { background: var(--knapp-hover); border-color: var(--knapp-hover); }
+.knapp i { display: inline-block; transition: transform 0.25s cubic-bezier(.3, 1.6, .5, 1); }
+.knapp:hover i, .knapp:focus-visible i { transform: translateX(5px); }
+.knapp--strek { background: transparent; color: var(--ink); border-color: var(--ink); }
+.knapp--strek:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.knapp--liten { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.handlinger { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Typografi ---------- */
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--dim); display: flex; gap: 14px; margin-bottom: clamp(14px, 2.4vh, 26px); }
+.kicker span { color: var(--knapp); font-weight: 800; }
+h1 { font-weight: 660; letter-spacing: -0.05em; line-height: 0.9; font-size: clamp(2.9rem, 7.2vw, 8.2rem); margin-left: -0.04em; text-wrap: balance; }
+h2 { font-weight: 640; letter-spacing: -0.045em; line-height: 0.95; font-size: clamp(2.3rem, 5.4vw, 5.6rem); margin-left: -0.03em; text-wrap: balance; }
+h3 { font-weight: 640; letter-spacing: -0.025em; line-height: 1.05; font-size: clamp(1.4rem, 2vw, 1.9rem); }
+.ingress { font-size: clamp(1.1rem, 1.55vw, 1.45rem); line-height: 1.4; letter-spacing: -0.01em; max-width: 34ch; margin-top: clamp(16px, 2.6vh, 28px); color: #2b2620; text-wrap: pretty; }
+
+/* ---------- Prosjektside ---------- */
+.topp--detalj { position: sticky; }
+.detalj-nav { display: flex; align-items: center; gap: 18px; }
+.detalj-nav a:not(.knapp) { font-weight: 600; }
+.detalj-innhold { max-width: 860px; margin: 0 auto; padding: clamp(32px, 7vh, 80px) var(--pad) 80px; display: grid; gap: 28px; }
+.detalj-innhold h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-bottom: 12px; }
+.detalj-innhold section p + p { margin-top: 12px; }
+.detalj-innhold .kicker { margin-bottom: 0; }
+.detalj-fig { margin: 8px 0; }
+.detalj-fig svg { width: 100%; height: auto; display: block; }
+.detalj-fig figcaption { font-size: 14px; color: var(--dim); border-top: 1px solid var(--linje); padding-top: 10px; margin-top: 8px; }
+.prinsipp { font-family: var(--mono); font-size: 14px; letter-spacing: 0.02em; color: var(--knapp); font-weight: 600; }
+.bla { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--linje); padding-top: 18px; }
+.bla a { text-decoration: none; font-weight: 650; display: grid; padding: 6px 0; }
+.bla a:last-child { text-align: right; }
+.bla span { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); font-weight: 500; }
+
+.bunn { padding: 28px var(--pad) 36px; font-size: 14px; color: var(--dim); border-top: 1px solid var(--linje); position: relative; z-index: 2; background: var(--bg); }
+.bunn b { color: var(--ink); }
+
+@media (max-width: 520px) {
+  .utkast { display: none; }
+  .detalj-nav a:not(.knapp) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knapp, .knapp i { transition: none; }
+}
