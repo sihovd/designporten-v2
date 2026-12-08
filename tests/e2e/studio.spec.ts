@@ -119,10 +119,10 @@ test.describe('Studio-forsiden: motivet', () => {
       await expect(page.getByRole('heading', { level: 2, name: navn })).toBeVisible();
     }
     // seven pictures in the flow, each a scene of its own
-    const figurer = page.locator('svg[data-motiv="figur"]');
+    const figurer = page.locator('[data-motiv="figur"]');
     await expect(figurer).toHaveCount(7);
     for (let i = 0; i < 7; i++) await expect(figurer.nth(i)).toBeVisible();
-    await expect(page.locator('svg[data-motiv="scene"]')).toBeHidden();
+    await expect(page.locator('[data-motiv="scene"]')).toBeHidden();
     await expect(page.locator('#studio-skjema')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Alle prosjekter' })).toHaveAttribute(
       'href',
@@ -135,7 +135,7 @@ test.describe('Studio-forsiden: motivet', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/studio/');
     await expect(page.locator('[data-studio]')).not.toHaveClass(/st--motor/);
-    const figur = page.locator('#programvare svg[data-motiv]');
+    const figur = page.locator('#programvare [data-motiv]');
     const for_ = await figur.locator('[data-el="ramme"]').getAttribute('d');
     await figur.scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 300);
@@ -150,7 +150,7 @@ test.describe('Studio-forsiden: motivet', () => {
     test.skip(isMobile, 'bred skjerm: ett bilde som blir stående');
     await page.goto('/studio/');
     await expect(page.locator('[data-studio]')).toHaveClass(/st--motor/);
-    const ramme = page.locator('svg[data-motiv="scene"] [data-el="ramme"]');
+    const ramme = page.locator('[data-motiv="scene"] [data-el="ramme"]');
     const portal = await ramme.getAttribute('d');
     await page.locator('#webdesign h2').scrollIntoViewIfNeeded();
     await page.evaluate(() => document.querySelector('#webdesign')!.scrollIntoView({ block: 'center' }));
@@ -167,14 +167,16 @@ test.describe('Studio-forsiden: motivet', () => {
     test.skip(!isMobile, 'smal skjerm');
     await page.goto('/studio/');
     await expect(page.locator('[data-studio]')).not.toHaveClass(/st--motor/);
-    const ramme = page.locator('#webdesign svg[data-motiv] [data-el="ramme"]');
+    const ramme = page.locator('#webdesign [data-motiv] [data-el="ramme"]');
     const ferdig = await ramme.getAttribute('d');
     await page.evaluate(() => {
-      const r = document.querySelector('#webdesign svg')!.getBoundingClientRect();
+      const r = document.querySelector('#webdesign [data-motiv]')!.getBoundingClientRect();
       scrollTo(0, scrollY + r.top - innerHeight * 0.85);
     });
     await expect.poll(() => ramme.getAttribute('d')).not.toBe(ferdig);
-    await page.evaluate(() => document.querySelector('#webdesign svg')!.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() =>
+      document.querySelector('#webdesign [data-motiv]')!.scrollIntoView({ block: 'start' }),
+    );
     await expect.poll(() => ramme.getAttribute('d')).toBe(ferdig);
   });
 
@@ -183,7 +185,7 @@ test.describe('Studio-forsiden: motivet', () => {
     const glider = page.getByRole('slider', { name: 'Runding' });
     await glider.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.querySelector('#programvare')!.scrollIntoView({ block: 'center' }));
-    const bilde = isMobile ? '#programvare svg[data-motiv]' : 'svg[data-motiv="scene"]';
+    const bilde = isMobile ? '#programvare [data-motiv]' : '[data-motiv="scene"]';
     const figur = page.locator(`${bilde} [data-el="flate-a2"]`);
     await page.waitForTimeout(300);
     const rund = await figur.getAttribute('d');
@@ -383,5 +385,49 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
     expect(
       await page.locator('.linjer').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')),
     ).toBe('');
+  });
+
+  test('motivet står i dybde: fem ark i 3D som åpner seg mellom scenene, og ligger flatt med redusert bevegelse', async ({
+    page,
+    browser,
+    isMobile,
+  }) => {
+    await page.goto('/studio/');
+    const bilde = page
+      .locator(isMobile ? '.st__hero [data-motiv], [data-motiv="figur"]' : '[data-motiv="scene"]')
+      .first();
+    await expect(bilde).toHaveClass(/er-dyp/);
+    await expect(bilde.locator('svg')).toHaveCount(5);
+    await expect(bilde.locator('path[data-el]')).toHaveCount(22);
+    const z = () =>
+      bilde.evaluate((el) =>
+        [...el.querySelectorAll('svg')].map((s) => new DOMMatrix(getComputedStyle(s).transform).m43),
+      );
+    const hvile = await z();
+    expect(hvile[0]!).toBeLessThan(0);
+    expect(hvile[4]!).toBeGreaterThan(0);
+    expect([...hvile].sort((a, b) => a - b)).toEqual(hvile);
+    expect(await bilde.evaluate((el) => getComputedStyle(el).transformStyle)).toBe('preserve-3d');
+
+    if (!isMobile) {
+      // halfway between two scenes the sheets stand further apart, and gather again
+      const y = await page.evaluate(() =>
+        ['webdesign', 'programvare'].map((id) => {
+          const r = document.getElementById(id)!.getBoundingClientRect();
+          return scrollY + r.top + r.height / 2 - innerHeight * 0.52;
+        }),
+      );
+      await page.evaluate((til) => scrollTo(0, til), (y[0]! + y[1]!) / 2);
+      await expect.poll(async () => (await z())[4]!).toBeGreaterThan(hvile[4]! * 1.5);
+      await page.evaluate((til) => scrollTo(0, til), y[1]!);
+      await expect.poll(async () => Math.round((await z())[4]!)).toBe(Math.round(hvile[4]!));
+    }
+
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    await side.waitForTimeout(300);
+    await expect(side.locator('.er-dyp')).toHaveCount(0);
+    await rolig.close();
   });
 });

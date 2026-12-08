@@ -105,11 +105,20 @@ Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-k
 
 **Prices are not fixed (Sivert, 2026-12-08).** His ten price ranges live in `src/lib/studio/priser.ts`. The page shows a «fra» price only when it is at most `tilbudsgrense` (15 000 kr): today «Profesjonell bedriftsnettside» and «Profiltilpasset minispill». Every other product, and any combination whose lowest prices add up to more than the limit, shows «Uforpliktende tilbud» and no figure. The upper ends of his ranges are kept in the file for reference and never shown. The enquiry text carries product names only. `bekreftet: false` would show a draft label. The Studio pages stay `noindex` until the texts are approved.
 
+## Depth
+
+Sivert, 2026-12-08: the page should be fancy rather than light, with unusual 3D. The motif now stands in real depth, without WebGL or any library:
+
+- The 22 shapes lie on five sheets, back to front (`LAG` in `Motiv.astro`), each its own SVG stacked in the same square. Flat, the picture is exactly as before; that is what no JavaScript and reduced motion show.
+- A picture that is on screen gets the class `er-dyp` from the engine: CSS `perspective`, `preserve-3d` and `translateZ` per sheet (30 px apart). It is seen a little from the side (−20° / 10°) and turns up to 22° / 14° towards the pointer or the last touch.
+- `--sprang` (0 in a finished scene, 1 halfway between two) moves the sheets up to 80 px apart, so the picture comes apart while it changes and gathers again. It follows the scroll position, like the shapes.
+- Only pictures on screen are in depth, so a phone keeps a few layers at a time. No filters, no blend modes. Seven sheets were tried and dropped: in headless Chromium without GPU the wide-screen picture fell to p95 50 ms per frame while changing scene; with five it is 33 ms there and 17 ms on the phone profile. Not yet measured on a real machine.
+
 ## Alive
 
 The page answers the pointer and the finger (`src/scripts/studio-peker.ts`), using `transform`/`translate`/`opacity` only:
 
-- the lines and the motif lean a little towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
+- the lines lean a little, and the motif turns in depth (see «Depth»), towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
 - the two hero buttons are drawn at most 6 px towards a nearby mouse pointer (`[data-magnet]`, mouse only);
 - a click or touch leaves one ring that opens and fades (`[data-trykkring]`, `pointer-events: none`);
 - sections and rows come in with the site's existing `.avslor` reveal.

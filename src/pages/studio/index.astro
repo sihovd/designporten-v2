@@ -105,7 +105,7 @@ const to = (n: number) => String(n).padStart(2, '0');
       ))}
 
       <div class="st__scene">
-        <div class="st__feste" data-lener>
+        <div class="st__feste">
           <Motiv scene={0} beskrivelse={t('motiv.portal')} levende />
           <nav class="st__indeks" aria-label={t('motiv.indeks')}>
             <ol>
@@ -499,18 +499,6 @@ const to = (n: number) => String(n).padStart(2, '0');
       align-content: center;
       justify-items: center;
       height: calc(100svh - var(--header-h));
-    }
-
-    /* The motif leans a few degrees towards the pointer. */
-    .st__feste {
-      --mx: 0;
-      --my: 0;
-      perspective: 1100px;
-    }
-
-    .st__feste :global(.motiv) {
-      transform: rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -4deg));
-      transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .st__feste :global(.motiv) {
