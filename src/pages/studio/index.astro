@@ -14,6 +14,7 @@ import Motiv from '@/components/studio/Motiv.astro';
 import Linjer from '@/components/studio/Linjer.astro';
 import Tilbud from '@/components/studio/Tilbud.astro';
 import Kalkulator from '@/components/studio/Kalkulator.astro';
+import Kapittel from '@/components/studio/Kapittel.astro';
 import Foresporsel from '@/components/showroom/skjema/Foresporsel.astro';
 import { nettsti } from '@/lib/nettsti';
 import { sidetekst } from '@/lib/sidetekster';
@@ -31,18 +32,51 @@ const arbeidslenker = [
 ];
 const arbeider = arbeidslenker.map((sti, i) => ({ sti: `arbeider.${i}`, href: nettsti(sti) }));
 const to = (n: number) => String(n).padStart(2, '0');
+// Six chapters; the thread and the rail follow them (docs/design/studio.md, «The chapters»).
+const kapitler = [
+  { anker: 'studio', sti: 'helt.etikett' },
+  { anker: ankre[0], sti: 'kapitler.kompetanse' },
+  { anker: 'tilbud', sti: 'tilbudshode.etikett' },
+  { anker: 'arbeider', sti: 'prosjekter.etikett' },
+  // the calculator needs the script, so its chapter is left out of the rail without it
+  { anker: 'pris', sti: 'kalkulator.etikett', trengerJs: true },
+  { anker: 'kontakt', sti: 'kontakt.etikett' },
+].map((k, i) => ({ ...k, nr: i + 1 }));
 ---
 
 <Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
   <div class="st" data-studio>
     <Linjer />
     <span class="st__trykkring" aria-hidden="true" data-trykkring></span>
+    <svg class="st__trad" aria-hidden="true" focusable="false" fill="none" data-trad>
+      <path class="st__tradbane" data-tradbane></path>
+      <path class="st__tradlinje" data-tradlinje></path>
+      <g data-tradknuter></g>
+    </svg>
+    <nav class="st__skinne" aria-label={t('kapitler.navn')}>
+      <ol>
+        {kapitler.map((k) => (
+          <li data-trenger-js={'trengerJs' in k ? '' : undefined}>
+            <a href={`#${k.anker}`} data-kapittellenke={k.nr}>
+              <span class="st__skinnenavn">
+                <span class="tall" aria-hidden="true">
+                  {to(k.nr)}
+                </span>
+                {t(k.sti)}
+              </span>
+              <span class="st__skinneprikk" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+    <p class="st__teller" aria-hidden="true" data-kapittelteller hidden>
+      <span data-kapittelnr>01</span> / {to(kapitler.length)}
+    </p>
     <div class="st__spor" data-studio-spor>
-      <section class="st__del st__del--helt" data-scene="0" aria-labelledby="st-tittel">
+      <section class="st__del st__del--helt" id="studio" data-scene="0" aria-labelledby="st-tittel">
         <div class="st__tekst">
-          <p class="etikett" {...t.r('helt.etikett')}>
-            {t('helt.etikett')}
-          </p>
+          <Kapittel nr={1} sti="helt.etikett" />
           <h1 id="st-tittel" class="st__h1">
             <span {...t.r('helt.tittel')}>{t('helt.tittel')}</span>
             <span class="st__aksent" {...t.r('helt.aksent')}>
@@ -72,11 +106,9 @@ const to = (n: number) => String(n).padStart(2, '0');
             <Motiv scene={s.nr} beskrivelse={t(`${s.sti}.bilde`)} />
           </div>
           <div class="st__tekst">
-            <p class="etikett st__nr">
-              <span class="tall" aria-hidden="true">
-                {to(s.nr)}
-              </span>
-              <span {...t.r(`${s.sti}.navn`)}>{t(`${s.sti}.navn`)}</span>
+            {s.nr === 1 && <Kapittel nr={2} sti="kapitler.kompetanse" />}
+            <p class="etikett" {...t.r(`${s.sti}.navn`)}>
+              {t(`${s.sti}.navn`)}
             </p>
             <h2 id={`st-${s.anker}`} class="st__h2" {...t.r(`${s.sti}.tittel`)}>
               {t(`${s.sti}.tittel`)}
@@ -112,9 +144,7 @@ const to = (n: number) => String(n).padStart(2, '0');
               {scener.map((s) => (
                 <li>
                   <a href={`#${s.anker}`} data-scene-lenke={s.nr}>
-                    <span class="tall" aria-hidden="true">
-                      {to(s.nr)}
-                    </span>
+                    <span class="st__indeksprikk" aria-hidden="true" />
                     <span class="st__indeksnavn">{t(`${s.sti}.navn`)}</span>
                   </a>
                 </li>
@@ -128,9 +158,7 @@ const to = (n: number) => String(n).padStart(2, '0');
     <Tilbud />
 
     <section class="st__prosjekter" id="arbeider" aria-labelledby="st-prosjekter">
-      <p class="etikett" {...t.r('prosjekter.etikett')}>
-        {t('prosjekter.etikett')}
-      </p>
+      <Kapittel nr={4} sti="prosjekter.etikett" />
       <h2 id="st-prosjekter" class="st__h2" {...t.r('prosjekter.tittel')}>
         {t('prosjekter.tittel')}
       </h2>
@@ -168,9 +196,7 @@ const to = (n: number) => String(n).padStart(2, '0');
         <Motiv scene={6} beskrivelse={t('motiv.samtale')} />
       </div>
       <div class="st__tekst">
-        <p class="etikett" {...t.r('kontakt.etikett')}>
-          {t('kontakt.etikett')}
-        </p>
+        <Kapittel nr={6} sti="kontakt.etikett" />
         <h2 id="st-kontakt" class="st__h2" {...t.r('kontakt.tittel')}>
           {t('kontakt.tittel')}
         </h2>
@@ -188,7 +214,9 @@ const to = (n: number) => String(n).padStart(2, '0');
 <script>
   import { startStudioMotor } from '@/scripts/studio-motor';
   import { startStudioPeker } from '@/scripts/studio-peker';
+  import { startStudioKapitler } from '@/scripts/studio-kapitler';
   startStudioMotor();
+  startStudioKapitler();
   startStudioPeker();
 </script>
 
@@ -236,21 +264,20 @@ const to = (n: number) => String(n).padStart(2, '0');
   }
 
   .st__h1 {
-    display: grid;
     font-size: clamp(2.75rem, 1.1rem + 7.4vw, 6.5rem);
-    font-weight: 300;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
     text-wrap: balance;
   }
 
   .st__aksent {
-    color: var(--dp-lilla);
+    color: var(--studio-oransje-stor);
   }
 
   .st__h2 {
     font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
-    font-weight: 300;
+    font-weight: 700;
     line-height: 1.04;
     letter-spacing: -0.035em;
     text-wrap: balance;
@@ -279,14 +306,74 @@ const to = (n: number) => String(n).padStart(2, '0');
     }
   }
 
-  .st__nr {
-    display: inline-flex;
-    gap: var(--r-3);
-    align-items: baseline;
+  /* The thread: one thin orange line through every chapter mark (studio-kapitler.ts draws it). */
+  .st {
+    position: relative;
   }
 
-  .st__nr .tall {
-    color: var(--dp-lilla-mork);
+  .st__trad {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .st__trad:global(.er-tegnet) {
+    display: block;
+  }
+
+  .st__tradbane,
+  .st__tradlinje {
+    stroke: var(--studio-oransje);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .st__tradbane {
+    opacity: 0.2;
+  }
+
+  .st__trad :global(circle) {
+    fill: var(--papir);
+    stroke: var(--studio-oransje);
+    stroke-width: 2;
+    transition: fill 300ms ease;
+  }
+
+  .st__trad :global(circle.er-nadd) {
+    fill: var(--studio-oransje);
+  }
+
+  /* The rail: six dots on the right edge, wide screens only. */
+  .st__skinne {
+    display: none;
+  }
+
+  /* Phones and tablets: a small counter says which chapter is on screen. It needs the script. */
+  .st__teller {
+    position: fixed;
+    right: var(--r-3);
+    bottom: var(--r-3);
+    z-index: 4;
+    margin: 0;
+    padding: var(--r-1) var(--r-3);
+    border: 1px solid var(--linje);
+    border-radius: var(--radius-pille);
+    background: color-mix(in srgb, var(--papir) 92%, transparent);
+    color: var(--fg);
+    font-size: var(--fs-etikett);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+
+  .st__teller [data-kapittelnr] {
+    color: var(--studio-knapp);
   }
 
   /* The slider is a real control: it changes the drawn object. It needs the script. */
@@ -307,7 +394,7 @@ const to = (n: number) => String(n).padStart(2, '0');
     width: 100%;
     min-height: var(--mal-beroring);
     margin: 0;
-    accent-color: var(--dp-lilla);
+    accent-color: var(--studio-knapp);
   }
 
   /* One ring opens where a finger or the mouse presses (studio-peker.ts). */
@@ -317,7 +404,7 @@ const to = (n: number) => String(n).padStart(2, '0');
     width: 120px;
     height: 120px;
     margin: -60px 0 0 -60px;
-    border: 2px solid var(--dp-lilla);
+    border: 2px solid var(--studio-oransje);
     border-radius: 50%;
     opacity: 0;
     pointer-events: none;
@@ -475,6 +562,83 @@ const to = (n: number) => String(n).padStart(2, '0');
       column-gap: var(--r-5);
     }
 
+    .st__teller {
+      display: none;
+    }
+
+    .st__skinne {
+      position: fixed;
+      top: 50%;
+      right: max(var(--r-2), (100vw - var(--innhold-maks)) / 2 - 4.5rem);
+      z-index: 4;
+      display: block;
+      transform: translateY(-50%);
+    }
+
+    .st__skinne ol {
+      display: grid;
+      gap: var(--r-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    :global(html:not(.js)) .st__skinne [data-trenger-js] {
+      display: none;
+    }
+
+    .st__skinne a {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: var(--fg);
+      font-size: var(--fs-etikett);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .st__skinneprikk {
+      width: 8px;
+      height: 8px;
+      border: 2px solid var(--studio-knapp);
+      border-radius: 50%;
+      transition:
+        scale 250ms ease,
+        background-color 250ms ease;
+    }
+
+    .st__skinne a[aria-current='true'] .st__skinneprikk {
+      background: var(--studio-knapp);
+      scale: 1.5;
+    }
+
+    /* The name shows when the dot is pointed at or has keyboard focus; screen readers always get it. */
+    .st__skinnenavn {
+      position: absolute;
+      right: 100%;
+      display: inline-flex;
+      gap: var(--r-2);
+      margin-right: var(--r-1);
+      padding: var(--r-1) var(--r-3);
+      border-radius: var(--radius-pille);
+      background: var(--fg);
+      color: var(--bg);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease;
+    }
+
+    .st__skinne a:hover .st__skinnenavn,
+    .st__skinne a:focus-visible .st__skinnenavn {
+      opacity: 1;
+    }
+
     /* With the engine on, one picture stays in place and the sections' own pictures step aside. */
     .st--motor .st__spor .st__del > .st__motiv {
       visibility: hidden;
@@ -535,6 +699,17 @@ const to = (n: number) => String(n).padStart(2, '0');
       letter-spacing: 0.04em;
       text-decoration: none;
       white-space: nowrap;
+    }
+
+    .st__indeksprikk {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentcolor;
+    }
+
+    .st__indeks a[aria-current='true'] .st__indeksprikk {
+      display: none;
     }
 
     .st__indeks a:hover {

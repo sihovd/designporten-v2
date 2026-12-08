@@ -6,6 +6,7 @@
  * in src/lib/studio/priser.ts.
  */
 import { fraPris, kr, priser } from '@/lib/studio/priser';
+import Kapittel from '@/components/studio/Kapittel.astro';
 import { sidetekst } from '@/lib/sidetekster';
 
 interface Props {
@@ -19,9 +20,7 @@ const t = sidetekst('studio-forside');
 
 <section class="kalk" id="pris" aria-labelledby="kalk-tittel">
   <header class="kalk__hode">
-    <p class="etikett" {...t.r('kalkulator.etikett')}>
-      {t('kalkulator.etikett')}
-    </p>
+    <Kapittel nr={5} sti="kalkulator.etikett" />
     <h2 id="kalk-tittel" class="kalk__h2" {...t.r('kalkulator.tittel')}>
       {t('kalkulator.tittel')}
     </h2>
@@ -109,7 +108,7 @@ const t = sidetekst('studio-forside');
 
   .kalk__h2 {
     font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
-    font-weight: 300;
+    font-weight: 700;
     line-height: 1.04;
     letter-spacing: -0.035em;
   }
@@ -169,7 +168,7 @@ const t = sidetekst('studio-forside');
     width: 1.25rem;
     height: 1.25rem;
     margin: 0;
-    accent-color: var(--dp-lilla);
+    accent-color: var(--studio-knapp);
   }
 
   .kalk__navn {

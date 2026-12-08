@@ -13,9 +13,12 @@
   --dp-cyan: #249bc8;
   --dp-cyan-tekst: #176f8f;
 
-  /* Designporten Studio (docs/design/studio.md). Orange is graphics only;
-     buttons and orange text on light use --studio-knapp. */
+  /* Designporten Studio (docs/design/studio.md). On the paper (#f6f3ee):
+     --studio-oransje is graphics and button fill with dark text (5.5:1), never text (2.9:1);
+     --studio-oransje-stor is for large display text only (3.6:1);
+     --studio-knapp is small orange text, links and the focus ring (4.7:1). */
   --studio-oransje: #e66b19;
+  --studio-oransje-stor: #d95700;
   --studio-knapp: #b84b0d;
   --studio-knapp-hover: #9a3d08;
   --studio-teal: #178d91;
@@ -161,8 +164,12 @@
 /* Designporten Studio: the area's own accent and canvas (docs/design/studio.md).
    Set on <html data-omrade="studio"> by the page layout. */
 [data-omrade='studio'] {
-  /* Same lilla, blue and paper as Print (decision log 2026-12-06). Coral is a small marker, never text. */
-  --studio-korall: #ed927c;
+  /* Orange is Studio's identity colour again (decision log 2026-12-08). Violet and blue stay in the geometry. */
+  --handling: var(--studio-oransje);
+  --handling-hover: #d9620f;
+  --pa-handling: var(--studio-blekk);
+  --lenke: var(--studio-knapp);
+  --fokus: var(--studio-knapp);
 }
 
 /* The workshop surface: Skaperverksted and dark bands. */

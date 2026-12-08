@@ -37,7 +37,7 @@ test.describe('Designporten Studio', () => {
     await expect(omrade.getByRole('link', { name: 'Print' })).toHaveAttribute('aria-current', 'true');
     await omrade.getByRole('link', { name: 'Studio' }).click();
     await expect(page).toHaveURL(/\/studio\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Det som ikke finnes.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Vi gir ideer form.');
     await expect(omrade.getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'true');
     if (!isMobile) {
       await expect(
@@ -79,11 +79,22 @@ test.describe('Designporten Studio', () => {
 
   test('Studio-knappen har nok kontrast', async ({ page }) => {
     await page.goto('/studio/');
-    // lilla with white text, 5.6:1
-    await expect(page.getByRole('link', { name: 'Fortell oss ideen din' })).toHaveCSS(
-      'background-color',
-      'rgb(132, 56, 237)',
-    );
+    // Studio orange (#e66b19) with dark text: white text on it would be 3.2:1
+    const knapp = page.getByRole('link', { name: 'Fortell oss ideen din' });
+    await expect(knapp).toHaveCSS('background-color', 'rgb(230, 107, 25)');
+    const forhold = await knapp.evaluate((el) => {
+      const lys = (farge: string) => {
+        const [r, g, b] = farge.match(/[\d.]+/g)!.map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const stil = getComputedStyle(el);
+      const [lysest, morkest] = [lys(stil.backgroundColor), lys(stil.color)].sort((x, y) => y - x);
+      return (lysest! + 0.05) / (morkest! + 0.05);
+    });
+    expect(forhold).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -107,7 +118,7 @@ test.describe('Studio-forsiden: motivet', () => {
     const kontekst = await browser.newContext({ javaScriptEnabled: false });
     const page = await kontekst.newPage();
     await page.goto('/studio/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Det som ikke finnes.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Vi gir ideer form.');
     for (const navn of [
       'Digitale opplevelser',
       'Verktøy som løser problemer',
@@ -428,6 +439,148 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
     await side.goto('/studio/');
     await side.waitForTimeout(300);
     await expect(side.locator('.er-dyp')).toHaveCount(0);
+    await rolig.close();
+  });
+});
+
+test.describe('Studio-forsiden: kapitler og tråd', () => {
+  const NAVN = ['Studio', 'Kompetanse', 'Muligheter', 'Prosjekter', 'Samarbeid', 'Kontakt'];
+  const ANKRE = ['studio', 'webdesign', 'tilbud', 'arbeider', 'pris', 'kontakt'];
+
+  test('seks nummererte kapitler i rekkefølge, og skinnen lenker til dem, også uten JavaScript', async ({
+    browser,
+  }) => {
+    const kontekst = await browser.newContext({ javaScriptEnabled: false });
+    const side = await kontekst.newPage();
+    await side.goto('/studio/');
+    const merker = side.locator('[data-kapittelmerke]');
+    await expect(merker).toHaveCount(6);
+    const tekst = await merker.allTextContents();
+    tekst.forEach((t, i) => {
+      expect(t.replace(/\s+/g, '').toLowerCase()).toBe(`0${i + 1}${NAVN[i]!.toLowerCase()}`);
+    });
+    // the calculator (05) needs the script; the other five stand in order down the page
+    const topper = await merker.evaluateAll((alle) =>
+      alle.filter((m) => m.getClientRects().length > 0).map((m) => m.getBoundingClientRect().top + scrollY),
+    );
+    expect(topper).toHaveLength(5);
+    expect([...topper].sort((a, b) => a - b)).toEqual(topper);
+
+    const lenker = side.locator('[data-kapittellenke]');
+    expect(await lenker.evaluateAll((alle) => alle.map((a) => a.getAttribute('href')))).toEqual(
+      ANKRE.map((a) => `#${a}`),
+    );
+    for (const anker of ANKRE) await expect(side.locator(`#${anker}`)).toHaveCount(1);
+    // every link that shows leads to a chapter that shows
+    const dode = await lenker.evaluateAll((alle) =>
+      alle
+        .filter((a) => a.getClientRects().length > 0)
+        .filter((a) => document.querySelector(a.getAttribute('href')!)!.getClientRects().length === 0)
+        .map((a) => a.getAttribute('href')),
+    );
+    expect(dode).toEqual([]);
+    // no thread and no counter without the script
+    await expect(side.locator('[data-trad]')).toBeHidden();
+    await expect(side.locator('[data-kapittelteller]')).toBeHidden();
+    await kontekst.close();
+  });
+
+  test('skinnen og telleren følger kapittelet som står på skjermen', async ({ page, isMobile }) => {
+    await page.goto('/studio/');
+    const til = (id: string) =>
+      page.evaluate((i) => {
+        const r = document.getElementById(i)!.getBoundingClientRect();
+        scrollTo(0, scrollY + r.top - 80);
+      }, id);
+    for (const [id, nr] of [
+      ['studio', 1],
+      ['tilbud', 3],
+      ['pris', 5],
+      ['kontakt', 6],
+      ['programvare', 2],
+    ] as const) {
+      await til(id);
+      if (isMobile) {
+        await expect(page.locator('[data-kapittelteller]')).toHaveText(
+          new RegExp(`^\\s*0${nr}\\s*/\\s*06\\s*$`),
+        );
+        await expect(page.locator('.st__skinne')).toBeHidden();
+      } else {
+        await expect(page.locator('[data-kapittellenke][aria-current="true"]')).toHaveAttribute(
+          'data-kapittellenke',
+          String(nr),
+        );
+        await expect(page.locator('[data-kapittelteller]')).toBeHidden();
+      }
+    }
+    if (!isMobile) {
+      // the dots are big enough to hit (WCAG 2.2: 24 px), and the name shows on keyboard focus
+      const mal = await page
+        .locator('[data-kapittellenke]')
+        .evaluateAll((alle) =>
+          alle.map((a) => Math.min(a.getBoundingClientRect().width, a.getBoundingClientRect().height)),
+        );
+      for (const m of mal) expect(m).toBeGreaterThanOrEqual(24);
+      await page.locator('[data-kapittellenke="4"]').focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('[data-kapittellenke="4"] .st__skinnenavn')).toHaveCSS('opacity', '1');
+    }
+  });
+
+  test('tråden går gjennom alle kapittelmerkene, fylles med rullingen og står hel med redusert bevegelse', async ({
+    page,
+    browser,
+  }) => {
+    await page.goto('/studio/');
+    const trad = page.locator('[data-trad]');
+    await expect(trad).toHaveClass(/er-tegnet/);
+    await expect(trad.locator('circle')).toHaveCount(6);
+    const rest = () =>
+      page.evaluate(() => {
+        const l = document.querySelector<SVGPathElement>('[data-tradlinje]')!;
+        return parseFloat(getComputedStyle(l).strokeDashoffset) / l.getTotalLength();
+      });
+    // every dot sits beside its chapter mark, inside the page
+    const avstand = await page.evaluate(() => {
+      const rot = document.querySelector('[data-studio]')!.getBoundingClientRect();
+      const merker = [...document.querySelectorAll('[data-kapittelmerke]')].map((m) =>
+        m.getBoundingClientRect(),
+      );
+      return [...document.querySelectorAll('[data-trad] circle')].map((c, i) => {
+        const x = Number(c.getAttribute('cx'));
+        const y = Number(c.getAttribute('cy'));
+        const m = merker[i]!;
+        return { x, dx: m.left - rot.left - x, dy: Math.abs(m.top - rot.top + m.height / 2 - y) };
+      });
+    });
+    for (const a of avstand) {
+      expect(a.x).toBeGreaterThan(0);
+      expect(a.dx).toBeGreaterThan(0);
+      expect(a.dx).toBeLessThanOrEqual(22);
+      expect(a.dy).toBeLessThan(2);
+    }
+
+    const start = await rest();
+    expect(start).toBeGreaterThan(0.8);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight / 2));
+    await expect.poll(rest).toBeLessThan(start - 0.2);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(rest).toBeLessThan(0.02);
+    await expect(trad.locator('circle.er-nadd')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(
+      0,
+    );
+
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    await expect(side.locator('[data-trad]')).toHaveClass(/er-tegnet/);
+    expect(
+      await side.evaluate(() =>
+        parseFloat(getComputedStyle(document.querySelector('[data-tradlinje]')!).strokeDashoffset),
+      ),
+    ).toBe(0);
     await rolig.close();
   });
 });
