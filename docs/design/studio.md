@@ -110,11 +110,11 @@ Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-k
 The page answers the pointer and the finger (`src/scripts/studio-peker.ts`), using `transform`/`translate`/`opacity` only:
 
 - the lines and the motif lean a little towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
-- the two hero buttons are drawn a few pixels towards a nearby mouse pointer (`[data-magnet]`, mouse only);
+- the two hero buttons are drawn at most 6 px towards a nearby mouse pointer (`[data-magnet]`, mouse only);
 - a click or touch leaves one ring that opens and fades (`[data-trykkring]`, `pointer-events: none`);
 - sections and rows come in with the site's existing `.avslor` reveal.
 
-Nothing depends on hover, so touch gets the same content. There is no permanent loop: a pointer event asks for at most one frame. With `prefers-reduced-motion` none of it runs. Patterns were checked against public animation skills on GitHub (scroll-driven animations, interaction design: short durations, transform and opacity only); no library was added.
+Nothing depends on hover, so touch gets the same content. There is no permanent loop: a pointer event asks for at most one frame. With `prefers-reduced-motion` none of it runs, also when the setting is switched on during a visit. The ring is not shown for presses in form fields. Offer rows do not tilt; only the motif does (wide screens). Patterns were checked against public animation skills on GitHub (scroll-driven animations, interaction design: short durations, transform and opacity only); no library was added.
 
 ## The transition
 

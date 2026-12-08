@@ -8,14 +8,17 @@
  * - a touch or click leaves one ring that opens and fades.
  *
  * No loop: a pointer event asks for at most one frame. Nothing runs with
- * reduced motion.
+ * reduced motion, also when the setting is switched on during a visit.
  */
 const MAGNET_REKKEVIDDE = 90;
 const MAGNET_STYRKE = 0.22;
+/** Never more than this many pixels, whatever the size of the button. */
+const MAGNET_MAKS = 6;
 
 export function startStudioPeker(): void {
   const rot = document.querySelector<HTMLElement>('[data-studio]');
-  if (!rot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!rot) return;
+  const rolig = matchMedia('(prefers-reduced-motion: reduce)');
   const mus = matchMedia('(hover: hover) and (pointer: fine)');
   const lener = [...rot.querySelectorAll<HTMLElement | SVGElement>('[data-lener]')];
   const magneter = [...rot.querySelectorAll<HTMLElement>('[data-magnet]')];
@@ -35,19 +38,25 @@ export function startStudioPeker(): void {
       el.style.setProperty('--my', my.toFixed(3));
     }
     if (!mus.matches) return;
-    for (const el of magneter) {
+    // read every button first, then write, so nothing is measured twice
+    const trekk = magneter.map((el) => {
       const r = el.getBoundingClientRect();
-      const dx = x - (r.left + r.width / 2);
-      const dy = y - (r.top + r.height / 2);
-      const naer =
-        Math.abs(dx) < r.width / 2 + MAGNET_REKKEVIDDE && Math.abs(dy) < r.height / 2 + MAGNET_REKKEVIDDE;
-      el.style.translate = naer
-        ? `${(dx * MAGNET_STYRKE).toFixed(1)}px ${(dy * MAGNET_STYRKE).toFixed(1)}px`
-        : '';
-    }
+      const [fx = 0, fy = 0] = (el.style.translate || '0 0').split(' ').map(parseFloat);
+      // how far the pointer is outside the button as it stands without the pull
+      const ux = x - Math.max(r.left - fx, Math.min(x, r.right - fx));
+      const uy = y - Math.max(r.top - fy, Math.min(y, r.bottom - fy));
+      if (Math.hypot(ux, uy) > MAGNET_REKKEVIDDE) return '';
+      const dx = x - (r.left - fx + r.width / 2);
+      const dy = y - (r.top - fy + r.height / 2);
+      const lengde = Math.hypot(dx, dy) || 1;
+      const styrke = Math.min(MAGNET_MAKS, lengde * MAGNET_STYRKE) / lengde;
+      return `${(dx * styrke).toFixed(1)}px ${(dy * styrke).toFixed(1)}px`;
+    });
+    magneter.forEach((el, i) => (el.style.translate = trekk[i]!));
   }
 
   function be(e: PointerEvent): void {
+    if (rolig.matches) return;
     x = e.clientX;
     y = e.clientY;
     if (venter) return;
@@ -69,7 +78,8 @@ export function startStudioPeker(): void {
     (e) => {
       if (!rot.contains(e.target as Node)) return;
       be(e);
-      if (!ring) return;
+      // not while someone types or drags a slider
+      if (!ring || rolig.matches || (e.target as Element).closest('input, textarea, select')) return;
       ring.style.left = `${e.clientX}px`;
       ring.style.top = `${e.clientY}px`;
       ring.classList.remove('er-i-gang');
@@ -81,7 +91,18 @@ export function startStudioPeker(): void {
   );
 
   ring?.addEventListener('animationend', () => ring.classList.remove('er-i-gang'));
-  document.documentElement.addEventListener('pointerleave', () => {
+  const slipp = () => {
     for (const el of magneter) el.style.translate = '';
+  };
+  document.documentElement.addEventListener('pointerleave', slipp);
+  // The setting can change during a visit: put everything back at rest.
+  rolig.addEventListener('change', () => {
+    if (!rolig.matches) return;
+    slipp();
+    ring?.classList.remove('er-i-gang');
+    for (const el of lener) {
+      el.style.removeProperty('--mx');
+      el.style.removeProperty('--my');
+    }
   });
 }

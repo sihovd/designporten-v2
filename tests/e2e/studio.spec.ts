@@ -326,6 +326,15 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
       const b = (await knapp.boundingBox())!;
       await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2);
       await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe('');
+      // a few pixels only, and the two buttons never touch
+      const trekk = await knapp.evaluate((el) =>
+        (el as HTMLElement).style.translate.split(' ').map(parseFloat),
+      );
+      expect(Math.hypot(trekk[0]!, trekk[1] ?? 0)).toBeLessThanOrEqual(6.1);
+      const [en, to] = await page
+        .locator('[data-magnet]')
+        .evaluateAll((k) => k.map((el) => el.getBoundingClientRect().toJSON()));
+      expect(en.right <= to.left || en.bottom <= to.top || to.right <= en.left).toBe(true);
       await page.mouse.move(5, 5);
       await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
       await page.mouse.click(600, 300);
@@ -349,5 +358,22 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
     ).toBe('');
     await expect(side.locator('[data-trykkring]')).not.toHaveClass(/er-i-gang/);
     await rolig.close();
+  });
+
+  test('slås redusert bevegelse på underveis, faller alt til ro', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mus');
+    await page.goto('/studio/');
+    const knapp = page.locator('[data-magnet]').first();
+    const b = (await knapp.boundingBox())!;
+    await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2);
+    await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+    await page.mouse.move(b.x + b.width + 20, b.y + b.height / 2);
+    await page.waitForTimeout(150);
+    expect(await knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+    expect(
+      await page.locator('.linjer').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')),
+    ).toBe('');
   });
 });
