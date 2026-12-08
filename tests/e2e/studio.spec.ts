@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const sider = [
@@ -10,6 +10,8 @@ const sider = [
   '/studio/kontakt/',
 ];
 
+const utenOverflyt = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
 test.describe('Designporten Studio', () => {
   for (const sti of sider) {
     test(`${sti} har én h1, ingen tilgjengelighetsfeil og ingen horisontal rulling`, async ({ page }) => {
@@ -18,46 +20,360 @@ test.describe('Designporten Studio', () => {
       await expect(page.locator('html')).toHaveAttribute('data-omrade', 'studio');
       // drafts stay out of search engines until Sivert's texts are in
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(await utenOverflyt(page)).toBe(true);
       const r = await new AxeBuilder({ page }).analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
     });
   }
 
-  test('byttet går mellom Print og Studio, og menyen følger området', async ({ page, isMobile }) => {
+  test('byttet ved logoen går mellom Print og Studio, også med tilbake og fram', async ({
+    page,
+    isMobile,
+  }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-omrade', 'print');
-    if (isMobile) {
-      await page.getByRole('button', { name: 'Meny' }).click();
-      const omrade = page.getByRole('navigation', { name: 'Område, mobil' });
-      await expect(omrade.getByRole('link', { name: 'Print' })).toHaveAttribute('aria-current', 'true');
-      await omrade.getByRole('link', { name: 'Studio' }).click();
-    } else {
-      const omrade = page.getByRole('navigation', { name: 'Område', exact: true });
-      await expect(omrade.getByRole('link', { name: 'Print' })).toHaveAttribute('aria-current', 'true');
-      await omrade.getByRole('link', { name: 'Studio' }).click();
-    }
+    const omrade = page.getByRole('navigation', { name: 'Område', exact: true });
+    await expect(omrade).toBeVisible();
+    await expect(omrade.getByRole('link', { name: 'Print' })).toHaveAttribute('aria-current', 'true');
+    await omrade.getByRole('link', { name: 'Studio' }).click();
     await expect(page).toHaveURL(/\/studio\/$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Digitale opplevelser med sjel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Det som ikke finnes.');
+    await expect(omrade.getByRole('link', { name: 'Studio' })).toHaveAttribute('aria-current', 'true');
     if (!isMobile) {
-      const meny = page.getByRole('navigation', { name: 'Studio-meny' });
-      await expect(meny.getByRole('link', { name: 'Tjenester' })).toBeVisible();
-      await page
-        .getByRole('navigation', { name: 'Område', exact: true })
-        .getByRole('link', { name: 'Print' })
-        .click();
-      await expect(page).toHaveURL(/\/$/);
       await expect(
-        page.getByRole('navigation', { name: 'Hovedmeny' }).getByRole('link', { name: 'Vårt utvalg' }),
+        page.getByRole('navigation', { name: 'Studio-meny' }).getByRole('link', { name: 'Tjenester' }),
       ).toBeVisible();
     }
+    await omrade.getByRole('link', { name: 'Print' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('html')).toHaveAttribute('data-omrade', 'print');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/studio\/$/);
+    await expect(page.locator('html')).toHaveAttribute('data-omrade', 'studio');
+    await page.goForward();
+    await expect(page).toHaveURL(/\/$/);
+    // nothing is left behind from the transition
+    await expect(page.locator('.i-overgang')).toHaveCount(0);
+  });
+
+  test('byttet kan brukes med tastatur og tåler dobbeltklikk', async ({ page, isMobile }) => {
+    await page.goto('/studio/');
+    const studio = page.getByRole('navigation', { name: 'Område', exact: true });
+    await studio.getByRole('link', { name: 'Print' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/$/);
+    if (isMobile) return;
+    await studio.getByRole('link', { name: 'Studio' }).dblclick();
+    await expect(page).toHaveURL(/\/studio\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('menyen på mobil har fortsatt byttet', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'bare mobil');
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Meny' }).click();
+    const omrade = page.getByRole('navigation', { name: 'Område, mobil' });
+    await omrade.getByRole('link', { name: 'Studio' }).click();
+    await expect(page).toHaveURL(/\/studio\/$/);
   });
 
   test('Studio-knappen har nok kontrast', async ({ page }) => {
     await page.goto('/studio/');
-    const knapp = page.getByRole('link', { name: 'Se prosjektene' });
-    await expect(knapp).toHaveCSS('background-color', 'rgb(184, 75, 13)');
+    // lilla with white text, 5.6:1
+    await expect(page.getByRole('link', { name: 'Fortell oss ideen din' })).toHaveCSS(
+      'background-color',
+      'rgb(132, 56, 237)',
+    );
+  });
+});
+
+test.describe('Studio-forsiden: motivet', () => {
+  for (const bredde of [320, 390, 768, 1024, 1440]) {
+    test(`ingen horisontal rulling ved ${bredde} px, heller ikke med krympet header`, async ({ page }) => {
+      await page.setViewportSize({ width: bredde, height: 800 });
+      for (const sti of ['/studio/', '/']) {
+        await page.goto(sti);
+        expect(await utenOverflyt(page)).toBe(true);
+        await page.evaluate(() => scrollTo(0, 600));
+        await expect(page.locator('[data-header]')).toHaveClass(/krympet/);
+        expect(await utenOverflyt(page)).toBe(true);
+        const rad = page.locator('.hd__rad');
+        expect(await rad.evaluate((r) => r.scrollWidth <= r.clientWidth)).toBe(true);
+      }
+    });
+  }
+
+  test('hver del har sitt eget ferdige bilde, og innholdet står der uten JavaScript', async ({ browser }) => {
+    const kontekst = await browser.newContext({ javaScriptEnabled: false });
+    const page = await kontekst.newPage();
+    await page.goto('/studio/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Det som ikke finnes.');
+    for (const navn of [
+      'Digitale opplevelser',
+      'Verktøy som løser problemer',
+      'Verdener du kan utforske',
+      'Systemer som samarbeider',
+      'Ideer får et uttrykk',
+      'Fortell oss ideen din',
+    ]) {
+      await expect(page.getByRole('heading', { level: 2, name: navn })).toBeVisible();
+    }
+    // seven pictures in the flow, each a scene of its own
+    const figurer = page.locator('svg[data-motiv="figur"]');
+    await expect(figurer).toHaveCount(7);
+    for (let i = 0; i < 7; i++) await expect(figurer.nth(i)).toBeVisible();
+    await expect(page.locator('svg[data-motiv="scene"]')).toBeHidden();
+    await expect(page.locator('#studio-skjema')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Alle prosjekter' })).toHaveAttribute(
+      'href',
+      /\/studio\/prosjekter\/$/,
+    );
+    await kontekst.close();
+  });
+
+  test('redusert bevegelse gir stillestående bilder', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/studio/');
+    await expect(page.locator('[data-studio]')).not.toHaveClass(/st--motor/);
+    const figur = page.locator('#programvare svg[data-motiv]');
+    const for_ = await figur.locator('[data-el="ramme"]').getAttribute('d');
+    await figur.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(300);
+    expect(await figur.locator('[data-el="ramme"]').getAttribute('d')).toBe(for_);
+  });
+
+  test('de samme elementene flytter seg mellom scenene med rullingen, og tilbake igjen', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'bred skjerm: ett bilde som blir stående');
+    await page.goto('/studio/');
+    await expect(page.locator('[data-studio]')).toHaveClass(/st--motor/);
+    const ramme = page.locator('svg[data-motiv="scene"] [data-el="ramme"]');
+    const portal = await ramme.getAttribute('d');
+    await page.locator('#webdesign h2').scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector('#webdesign')!.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => ramme.getAttribute('d')).not.toBe(portal);
+    await expect(page.locator('[data-scene-lenke="1"]')).toHaveAttribute('aria-current', 'true');
+    const vindu = await ramme.getAttribute('d');
+    await page.evaluate(() => document.querySelector('#interaktiv-3d')!.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => ramme.getAttribute('d')).not.toBe(vindu);
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(() => ramme.getAttribute('d')).toBe(portal);
+  });
+
+  test('på mobil formes bildet når det ruller inn', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'smal skjerm');
+    await page.goto('/studio/');
+    await expect(page.locator('[data-studio]')).not.toHaveClass(/st--motor/);
+    const ramme = page.locator('#webdesign svg[data-motiv] [data-el="ramme"]');
+    const ferdig = await ramme.getAttribute('d');
+    await page.evaluate(() => {
+      const r = document.querySelector('#webdesign svg')!.getBoundingClientRect();
+      scrollTo(0, scrollY + r.top - innerHeight * 0.85);
+    });
+    await expect.poll(() => ramme.getAttribute('d')).not.toBe(ferdig);
+    await page.evaluate(() => document.querySelector('#webdesign svg')!.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => ramme.getAttribute('d')).toBe(ferdig);
+  });
+
+  test('glideren under Programvare endrer figuren', async ({ page, isMobile }) => {
+    await page.goto('/studio/');
+    const glider = page.getByRole('slider', { name: 'Runding' });
+    await glider.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector('#programvare')!.scrollIntoView({ block: 'center' }));
+    const bilde = isMobile ? '#programvare svg[data-motiv]' : 'svg[data-motiv="scene"]';
+    const figur = page.locator(`${bilde} [data-el="flate-a2"]`);
+    await page.waitForTimeout(300);
+    const rund = await figur.getAttribute('d');
+    await glider.focus();
+    await page.keyboard.press('Home');
+    await expect.poll(() => figur.getAttribute('d')).not.toBe(rund);
+  });
+
+  test('ingen tegning i hvile', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { rafTeller: number };
+      w.rafTeller = 0;
+      const ekte = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => {
+        w.rafTeller++;
+        return ekte(f);
+      };
+    });
+    await page.goto('/studio/');
+    await page.waitForTimeout(800);
+    const for_ = await page.evaluate(() => (window as unknown as { rafTeller: number }).rafTeller);
+    await page.waitForTimeout(1200);
+    const etter = await page.evaluate(() => (window as unknown as { rafTeller: number }).rafTeller);
+    expect(etter - for_).toBe(0);
+  });
+
+  test('kontaktskjemaet på forsiden kan fylles ut', async ({ page }) => {
+    await page.goto('/studio/#kontakt');
+    const skjema = page.locator('#studio-skjema');
+    await expect(skjema).toBeVisible();
+    await expect(skjema.getByRole('button', { name: 'Send meldingen' })).toBeVisible();
+  });
+});
+
+test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
+  test('viser de fire tilbudene, og eksemplene lenker til sider som finnes', async ({ page, request }) => {
+    await page.goto('/studio/');
+    const rader = page.locator('#tilbud [data-tilbud]');
+    await expect(rader).toHaveCount(4);
+    await expect(page.locator('#tilbud')).toContainText('CRM');
+    const lenker = await page
+      .locator('#tilbud a[href^="/"], #arbeider a[href^="/"]')
+      .evaluateAll((a) => a.map((el) => (el as HTMLAnchorElement).getAttribute('href')!));
+    expect(lenker.length).toBeGreaterThanOrEqual(5);
+    for (const href of new Set(lenker)) {
+      expect((await request.get(href)).status(), href).toBe(200);
+    }
+  });
+
+  test('eksempelspillet kan spilles med mus og tastatur', async ({ page }) => {
+    await page.goto('/studio/');
+    const spill = page.locator('[data-spill]');
+    const mal = spill.locator('[data-spill-mal]');
+    await expect(mal).toBeDisabled();
+    await spill.locator('[data-spill-start]').click();
+    await expect(mal).toBeEnabled();
+    await expect(mal).toBeFocused();
+    await mal.click();
+    await page.keyboard.press('Enter');
+    await expect(spill.locator('[data-spill-teller]')).toContainText('2 treff');
+    // the target stays inside the field
+    const inne = await spill.evaluate((el) => {
+      const b = el.querySelector('.spill__bane')!.getBoundingClientRect();
+      const m = el.querySelector('[data-spill-mal]')!.getBoundingClientRect();
+      return m.left >= b.left && m.right <= b.right && m.top >= b.top && m.bottom <= b.bottom;
+    });
+    expect(inne).toBe(true);
+  });
+
+  test('kalkulatoren gir et anslag og sender valgene til skjemaet uten å slette det besøkende har skrevet', async ({
+    page,
+  }) => {
+    await page.goto('/studio/');
+    const kalk = page.locator('[data-kalk]');
+    const sum = kalk.locator('[data-kalk-sum]');
+    const send = kalk.locator('[data-kalk-send]');
+    await expect(send).toBeDisabled();
+    await expect(kalk.locator('.kalk__utkast')).toBeVisible();
+    const rad = kalk.locator('[data-kalk-rad]', { hasText: 'Nettside med CMS' });
+    await expect(rad.getByRole('radio').first()).toBeHidden();
+    await rad.getByRole('checkbox').check();
+    await expect(sum).toHaveText(/30\s000 kr – 44\s000 kr/);
+    await rad.getByRole('radio', { name: /Middels/ }).check();
+    await kalk.getByRole('checkbox', { name: /CRM/ }).check();
+    await expect(sum).toHaveText(/102\s000 kr – 150\s000 kr/);
+    await expect(kalk.locator('[data-kalk-maned]')).toBeHidden();
+    await kalk.getByRole('checkbox', { name: /Drift/ }).check();
+    await expect(kalk.locator('[data-kalk-maned]')).toHaveText(/1\s500 kr i måneden/);
+
+    const felt = page.locator('#studio-skjema-beskrivelse');
+    await felt.fill('Vi er en liten kafé.');
+    await send.click();
+    await expect(felt).toBeFocused();
+    await expect(felt).toHaveValue(/Nettside med CMS: middels/);
+    await expect(felt).toHaveValue(/Tillegg: CRM i samme løsning/);
+    await expect(felt).toHaveValue(/Vi er en liten kafé\.$/);
+    // a second press does not repeat the lines
+    await send.click();
+    expect(((await felt.inputValue()).match(/priskalkulatoren/g) ?? []).length).toBe(1);
+
+    await rad.getByRole('checkbox').uncheck();
+    await expect(send).toBeDisabled();
+  });
+
+  test('linjene driver med rullingen og står stille med redusert bevegelse', async ({ page, browser }) => {
+    const driv = (p: Page) =>
+      p.evaluate(() => {
+        scrollTo(0, document.documentElement.scrollHeight);
+        return new Promise<string>((ferdig) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              ferdig(getComputedStyle(document.querySelector('.linjer__svg > g')!).transform),
+            ),
+          ),
+        );
+      });
+    await page.goto('/studio/');
+    await expect(page.locator('.linjer')).toHaveAttribute('aria-hidden', 'true');
+    expect(await driv(page)).not.toBe('none');
+
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    expect(await driv(side)).toBe('none');
+    await rolig.close();
+  });
+
+  test('siden svarer på pekeren, og på et trykk', async ({ page, isMobile }) => {
+    await page.goto('/studio/');
+    const linjer = page.locator('.linjer');
+    const ring = page.locator('[data-trykkring]');
+    if (isMobile) {
+      await page.touchscreen.tap(300, 200);
+    } else {
+      await page.mouse.move(1200, 150);
+      await expect
+        .poll(() => linjer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')))
+        .not.toBe('');
+      const knapp = page.locator('[data-magnet]').first();
+      const b = (await knapp.boundingBox())!;
+      await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2);
+      await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe('');
+      // a few pixels only, and the two buttons never touch
+      const trekk = await knapp.evaluate((el) =>
+        (el as HTMLElement).style.translate.split(' ').map(parseFloat),
+      );
+      expect(Math.hypot(trekk[0]!, trekk[1] ?? 0)).toBeLessThanOrEqual(6.1);
+      const [en, to] = await page
+        .locator('[data-magnet]')
+        .evaluateAll((k) => k.map((el) => el.getBoundingClientRect().toJSON()));
+      expect(en.right <= to.left || en.bottom <= to.top || to.right <= en.left).toBe(true);
+      await page.mouse.move(5, 5);
+      await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+      await page.mouse.click(600, 300);
+    }
+    await expect(ring).toHaveClass(/er-i-gang/);
+    expect(await ring.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+    await expect
+      .poll(() => linjer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')))
+      .not.toBe('');
+  });
+
+  test('med redusert bevegelse rører ingenting seg etter pekeren', async ({ browser }) => {
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    await side.mouse.move(400, 200);
+    await side.mouse.click(400, 200);
+    await side.waitForTimeout(200);
+    expect(
+      await side.locator('.linjer').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')),
+    ).toBe('');
+    await expect(side.locator('[data-trykkring]')).not.toHaveClass(/er-i-gang/);
+    await rolig.close();
+  });
+
+  test('slås redusert bevegelse på underveis, faller alt til ro', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mus');
+    await page.goto('/studio/');
+    const knapp = page.locator('[data-magnet]').first();
+    const b = (await knapp.boundingBox())!;
+    await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2);
+    await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+    await page.mouse.move(b.x + b.width + 20, b.y + b.height / 2);
+    await page.waitForTimeout(150);
+    expect(await knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+    expect(
+      await page.locator('.linjer').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')),
+    ).toBe('');
   });
 });

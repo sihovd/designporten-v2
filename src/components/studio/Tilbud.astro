@@ -1,0 +1,312 @@
+---
+/**
+ * What Studio offers (Sivert, 2026-12-08): minigames as advertising, software
+ * that saves a step, advertising that engages and websites with CMS and CRM.
+ * Each offer points at something real: a game you can play here, a tool in
+ * Skaperverksted, this page's own motif and the site itself.
+ */
+import { nettsti } from '@/lib/nettsti';
+import { sidetekst } from '@/lib/sidetekster';
+
+const t = sidetekst('studio-forside');
+const lenker = [null, nettsti('/skaperverksted/signgen/'), '#innhold', nettsti('/')];
+const tilbud = Array.from({ length: t.antall('tilbud') }, (_, i) => ({
+  sti: `tilbud.${i}`,
+  nr: String(i + 1).padStart(2, '0'),
+  href: lenker[i] ?? null,
+}));
+---
+
+<section class="tb" id="tilbud" aria-labelledby="tb-tittel">
+  <header class="tb__hode">
+    <p class="etikett" {...t.r('tilbudshode.etikett')}>
+      {t('tilbudshode.etikett')}
+    </p>
+    <h2 id="tb-tittel" class="tb__h2" {...t.r('tilbudshode.tittel')}>
+      {t('tilbudshode.tittel')}
+    </h2>
+  </header>
+  <ol class="tb__liste">
+    {tilbud.map((o, i) => (
+      <li class="tb__rad avslor" data-tilbud={i}>
+        <span class="tb__nr tall" aria-hidden="true">
+          {o.nr}
+        </span>
+        <div class="tb__tekst">
+          <h3 {...t.r(`${o.sti}.tittel`)}>{t(`${o.sti}.tittel`)}</h3>
+          <p {...t.r(`${o.sti}.tekst`, 'avsnitt')}>{t(`${o.sti}.tekst`)}</p>
+        </div>
+        <div class="tb__eksempel">
+          {i === 0 && (
+            <div class="spill" data-spill data-igjen={t('spill.igjen')} data-resultat={t('spill.resultat')}>
+              <div class="spill__bane">
+                <span class="spill__merke mono" {...t.r('spill.merke')}>
+                  {t('spill.merke')}
+                </span>
+                <span class="spill__teller tall" data-spill-teller aria-hidden="true" />
+                <button class="spill__mal" type="button" data-spill-mal disabled aria-label={t('spill.mal')}>
+                  <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <circle cx="32" cy="32" r="31" fill="#ede5fc" stroke="#17171c" stroke-width="2" />
+                    <circle cx="32" cy="32" r="24" fill="#c9b3f7" />
+                    <circle cx="32" cy="32" r="16" fill="#8438ed" />
+                    <circle cx="32" cy="32" r="8" fill="#249bc8" />
+                    <circle cx="32" cy="32" r="3" fill="#fff" />
+                  </svg>
+                </button>
+              </div>
+              <div class="spill__linje">
+                <button class="spill__start" type="button" data-spill-start>
+                  {t('spill.start')}
+                </button>
+                <p class="spill__hjelp" data-spill-status role="status">
+                  {t('spill.hjelp')}
+                </p>
+              </div>
+            </div>
+          )}
+          <p class="tb__eks" {...t.r(`${o.sti}.eksempel`, 'avsnitt')}>
+            {t(`${o.sti}.eksempel`)}
+          </p>
+          {o.href && t(`${o.sti}.lenke`) && (
+            <a class="tb__lenke" href={o.href}>
+              <span {...t.r(`${o.sti}.lenke`)}>{t(`${o.sti}.lenke`)}</span>
+            </a>
+          )}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<script>
+  import { startStudioSpill } from '@/scripts/studio-spill';
+  startStudioSpill();
+</script>
+
+<style>
+  .tb {
+    width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: clamp(2rem, 1rem + 4vw, 5rem);
+    border-top: 1px solid var(--linje);
+  }
+
+  .tb__hode {
+    display: grid;
+    gap: var(--r-4);
+    margin-bottom: var(--r-6);
+  }
+
+  .tb__h2 {
+    font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+    font-weight: 300;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .tb__liste {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tb__rad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--r-3);
+    padding-block: var(--r-6);
+    border-top: 1px solid var(--linje);
+  }
+
+  /* Each offer has its own small mark from the motif: lilla, blue, coral, ink. */
+  .tb__nr {
+    display: inline-flex;
+    gap: var(--r-3);
+    align-items: center;
+    color: var(--fg-dempet);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--fs-liten);
+    letter-spacing: 0.08em;
+  }
+
+  .tb__nr::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--dp-lilla);
+  }
+
+  [data-tilbud='1'] .tb__nr::before {
+    border-radius: 3px;
+    background: var(--dp-cyan);
+  }
+
+  [data-tilbud='2'] .tb__nr::before {
+    border-radius: 2px;
+    background: var(--studio-korall);
+    transform: rotate(45deg);
+  }
+
+  [data-tilbud='3'] .tb__nr::before {
+    border-radius: 3px 3px 7px 7px;
+    background: var(--fg);
+  }
+
+  .tb__tekst {
+    display: grid;
+    gap: var(--r-3);
+    align-content: start;
+  }
+
+  .tb__tekst h3 {
+    font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.5rem);
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .tb__tekst p {
+    max-width: 34rem;
+    color: var(--fg-dempet);
+    font-size: var(--fs-ingress);
+    line-height: 1.6;
+  }
+
+  .tb__eksempel {
+    display: grid;
+    gap: var(--r-3);
+    align-content: start;
+    justify-items: start;
+  }
+
+  .tb__eks {
+    max-width: 30rem;
+    line-height: 1.6;
+  }
+
+  .tb__lenke {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mal-beroring);
+    font-weight: 600;
+  }
+
+  /* The example game needs the script; without it the offer stands as text. */
+  .spill {
+    display: none;
+    gap: var(--r-3);
+    width: 100%;
+    max-width: 30rem;
+  }
+
+  :global(.js) .spill {
+    display: grid;
+  }
+
+  .spill__bane {
+    position: relative;
+    height: 15rem;
+    overflow: hidden;
+    border: 2px solid var(--fg);
+    border-radius: 20px;
+    background: var(--overflate);
+  }
+
+  .spill__merke,
+  .spill__teller {
+    position: absolute;
+    top: var(--r-3);
+    font-size: var(--fs-mono-liten);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-dempet);
+  }
+
+  .spill__merke {
+    left: var(--r-4);
+  }
+
+  .spill__teller {
+    right: var(--r-4);
+    font-size: var(--fs-liten);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--fg);
+  }
+
+  .spill__mal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    transition:
+      left 140ms var(--ease-ut),
+      top 140ms var(--ease-ut),
+      transform 100ms ease;
+  }
+
+  .spill__mal:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  .spill__mal:active:not(:disabled) {
+    transform: scale(0.9);
+  }
+
+  .spill__mal svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .spill__linje {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    align-items: center;
+    min-height: var(--mal-beroring);
+  }
+
+  .spill__start {
+    min-height: var(--mal-beroring);
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: var(--radius-pille);
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .spill__hjelp {
+    flex: 1 1 12rem;
+    color: var(--fg-dempet);
+    font-size: var(--fs-liten);
+  }
+
+  @media (min-width: 960px) {
+    .tb__rad {
+      grid-template-columns: 5rem minmax(0, 5fr) minmax(0, 5fr);
+      column-gap: clamp(2rem, 1rem + 4vw, 5rem);
+    }
+
+    .tb__nr {
+      align-self: start;
+      padding-top: 0.6rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spill__mal {
+      transition: none;
+    }
+  }
+</style>

@@ -32,10 +32,12 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
         <img src={logomerke.src} alt="" width={logomerke.bredde} height={logomerke.hoyde} />
       </a>
 
-      <nav class="hd__omrade" aria-label="Område">
+      <nav class="hd__omrade" aria-label="Område" data-omradebytte>
+        <span class="hd__omrademarkor" aria-hidden="true" data-omrademarkor></span>
         {omrader.map((o) => (
           <a href={o.href} data-omrade-lenke={o.id} aria-current={o.id === omrade ? 'true' : undefined}>
             {o.navn}
+            {o.id === 'studio' && <span class="hd__ring" aria-hidden="true" data-portalring />}
           </a>
         ))}
       </nav>
@@ -164,6 +166,37 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
   meny?.addEventListener('click', (e) => {
     if (e.target === meny) meny.close();
   });
+
+  // Print | Studio: the marker answers the click at once, before the next page arrives.
+  const bytte = document.querySelector<HTMLElement>('[data-omradebytte]');
+  const bryter = bytte?.querySelector<HTMLElement>('[data-omrademarkor]');
+  if (bytte && bryter) {
+    const valg = [...bytte.querySelectorAll<HTMLAnchorElement>('a')];
+    const her = valg.find((a) => a.hasAttribute('aria-current')) ?? null;
+    const legg = (a: HTMLAnchorElement | null) => {
+      if (!a) return;
+      bryter.style.width = `${a.offsetWidth}px`;
+      bryter.style.transform = `translateX(${a.offsetLeft}px)`;
+      for (const v of valg) v.toggleAttribute('data-valgt', v === a);
+    };
+    const hvil = () => {
+      bryter.style.transition = 'none';
+      legg(her);
+      requestAnimationFrame(() => (bryter.style.transition = ''));
+    };
+    hvil();
+    bytte.classList.add('hd__omrade--markor');
+    for (const a of valg) {
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        legg(a);
+      });
+    }
+    // Back from the browser's page cache: show the page's own area again.
+    window.addEventListener('pageshow', (e) => e.persisted && hvil());
+    window.addEventListener('resize', hvil);
+    document.fonts?.ready.then(hvil);
+  }
 
   // Navigation marker: follows hover and focus, rests on the current page.
   const liste = document.querySelector<HTMLElement>('[data-navliste]');
@@ -339,10 +372,69 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     color: var(--blekk);
   }
 
+  .hd__omrade {
+    position: relative;
+  }
+
+  .hd__omrade a {
+    position: relative;
+    transition: color var(--t-rask) ease;
+  }
+
+  /* With the script on, one marker slides between the two; the current area is also bold. */
+  .hd__omrademarkor {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    width: 0;
+    border-radius: var(--radius-pille);
+    background: var(--blekk);
+    opacity: 0;
+    transition:
+      transform 150ms var(--ease-ut),
+      width 150ms var(--ease-ut);
+  }
+
+  .hd__omrade--markor .hd__omrademarkor {
+    opacity: 1;
+  }
+
+  .hd__omrade a[aria-current='true'] {
+    font-weight: 750;
+  }
+
+  .hd__omrade.hd__omrade--markor a[aria-current='true'] {
+    background: transparent;
+    color: var(--dempet);
+  }
+
+  .hd__omrade.hd__omrade--markor a[data-valgt] {
+    color: var(--flate);
+  }
+
+  /* Where the Print ⇄ Studio transition starts and ends when no portal is in view (bevegelse.css). */
+  .hd__ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    border: 2px solid var(--dp-lilla);
+    border-radius: 50%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .hd__ring:global(.i-overgang) {
+    visibility: visible;
+  }
+
   .hd__omrade a[aria-current='true'],
   .mobilmeny .mobilmeny__omrade a[aria-current='true'] {
-    background: var(--handling);
-    color: var(--pa-handling);
+    background: var(--blekk);
+    color: var(--flate);
   }
 
   .mobilmeny__omrade {
@@ -559,9 +651,21 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
   /* Mobile: only menu and cart. */
   @media (max-width: 760px) {
     .hd__nav,
-    .hd__sok,
-    .hd__omrade {
+    .hd__sok {
       display: none;
+    }
+
+    /* The switch stays by the logo; it gets tighter so the row never overflows. */
+    .hd__start {
+      gap: var(--r-1);
+    }
+
+    .hd__omrade a {
+      padding: 0 10px;
+    }
+
+    .hd__konto {
+      padding-inline: var(--r-2);
     }
 
     .hd__rad {
@@ -571,6 +675,30 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     .hd:global(.krympet) .hd__rad {
       width: calc(100% - 2 * var(--r-3));
       padding-inline: var(--r-4) var(--r-2);
+    }
+  }
+
+  /* Between phone and desktop the switch and the three paths do not fit side by side: the paths are in the menu. */
+  @media (min-width: 761px) and (max-width: 940px) {
+    .hd__nav {
+      display: none;
+    }
+
+    .hd__rad {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+
+  /* Phones: «Min konto» gives way when the row is tight (it is in the menu too). */
+  @media (max-width: 440px) {
+    .hd:global(.krympet) .hd__konto {
+      display: none;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .hd__konto {
+      display: none;
     }
   }
 
@@ -624,7 +752,8 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     .hd,
     .hd__rad,
     .hd__logo img,
-    .hd__markor {
+    .hd__markor,
+    .hd__omrademarkor {
       transition: none;
     }
   }

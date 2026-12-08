@@ -78,9 +78,92 @@ html:active-view-transition-type(portal)::view-transition-new(root) {
   }
 }
 
+/*
+ * Print ⇄ Studio (docs/design/studio.md, «Overgangen»), ≤ 900 ms. One shape,
+ * named `dp-portal` by Side.astro, travels between the switch or the portal on
+ * the page being left and the portal motif (or the switch) on the new page.
+ * The browser moves and resizes it; the old picture fades out of it while the
+ * new one fades in. The rest of the page crossfades underneath. Going back
+ * runs the same thing the other way.
+ */
+::view-transition-group(dp-portal) {
+  animation-duration: 780ms;
+  animation-timing-function: var(--ease-inn-ut);
+}
+
+::view-transition-old(dp-portal),
+::view-transition-new(dp-portal) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+::view-transition-old(dp-portal) {
+  animation: portalform-ut 780ms linear both;
+}
+
+::view-transition-new(dp-portal) {
+  animation: portalform-inn 780ms linear both;
+}
+
+/* Landing in the switch: the shape closes there and is gone. */
+html:active-view-transition-type(til-bryter)::view-transition-new(dp-portal) {
+  animation-name: portalform-lukk;
+}
+
+html:active-view-transition-type(omrade)::view-transition-old(root) {
+  animation: omrade-ut 320ms ease both;
+}
+
+html:active-view-transition-type(omrade)::view-transition-new(root) {
+  animation: omrade-inn 520ms 260ms ease both;
+}
+
+@keyframes portalform-ut {
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes portalform-inn {
+  0%,
+  30% {
+    opacity: 0;
+  }
+}
+
+@keyframes portalform-lukk {
+  0%,
+  30% {
+    opacity: 0;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes omrade-ut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes omrade-inn {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
   }
 }

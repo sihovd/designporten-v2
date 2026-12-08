@@ -104,11 +104,11 @@ Creativity must never make these harder to answer.
 Full rationale is in the detail documents and the decision log.
 
 ### Brand and visual identity
-- **Identity colours (revised 2026-12-03):** Designporten Lilla `#8438ED` and Designporten Blå `#249BC8` (token still `--dp-cyan`). Print uses lilla, **Studio uses orange** `#E66B19` (graphics) and `#B84B0D` (buttons with white text).
+- **Identity colours (revised 2026-12-03):** Designporten Lilla `#8438ED` and Designporten Blå `#249BC8` (token still `--dp-cyan`). Print and Studio share them (revised 2026-12-06: Studio's orange and teal are dropped; coral `#ED927C` is a small marker in Studio graphics, never text).
 - **Surfaces:** warm off-white *papir* `#F6F3EE` for the showroom, graphite *verksted* `#141317` / `#1C1B1F` for Skaperverksted and episodic dark sections.
-- **Action colour:** Lilla `#8438ED` with white text (5.6:1); on Studio pages `#B84B0D` (5.2:1). Text links use `#6E24E6`. Blue `#249BC8` is never text on light surfaces (blue text uses `#176F8F`); it is used on graphite, as a technical/measurement accent, and in the logo.
+- **Action colour:** Lilla `#8438ED` with white text (5.6:1), on Print and Studio. Text links use `#6E24E6`. Blue `#249BC8` is never text on light surfaces (blue text uses `#176F8F`); it is used on graphite, as a technical/measurement accent, and in the logo.
 - **The violet→cyan gradient** is reserved for the logo and the thin brand line. It is not used on buttons or headlines.
-- **One site-wide scene (2026-12-03):** organic vector ribbons, gradients, depth and light in one layer behind all content, on Print and Studio. Sections have no boxes or dividers; functional surfaces (product cards, cart, editor panels) stay. The scene is the one dominant motion per viewport, is calmed behind text and forms, and is a still image with reduced motion. Graphics come as files from a separate thread (D-3 exception). See [studio.md](docs/design/studio.md#the-scene).
+- **The Studio motif (2026-12-06):** the Studio front page is carried by one light SVG motif whose same elements become a portal, a web page, a tool, a city with a map, a network, an identity and a conversation as the page scrolls. Every shape has a role; HTML, CSS and SVG only. It replaces the site-wide scene of ribbons and light from 2026-12-03, which Sivert put aside (the scroll journey was «tungt og forvirrende»). See [studio.md](docs/design/studio.md#the-motif).
 - **Typography (revised 2026-10-02):** Sora (light, geometric) for headings and Manrope for body and UI, IBM Plex Mono for measurements and editor values. Calm scale, no gigantic headings. See [brand and identity](docs/design/brand-and-identity.md#typography).
 - **Logo:** the existing "dp" two-loop mark. It is not redrawn.
 - **Mascot:** the cute, slightly spiky dragon in purple, dark blue and beige/cream seen in the concepts. It is used sparingly, never as decoration on every page.

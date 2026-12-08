@@ -1,0 +1,311 @@
+---
+/**
+ * Price estimate for Studio's offers (docs/design/studio.md, «The calculator»).
+ * The figures are market-based estimates in src/lib/studio/priser.ts, marked
+ * as such on the page; they are not Designporten's prices until Sivert has
+ * approved them. The choices are handed to the contact form.
+ */
+import { kr, priser, type Storrelse } from '@/lib/studio/priser';
+import { sidetekst } from '@/lib/sidetekster';
+
+interface Props {
+  /** Selector for the message field the choices are handed to. */
+  meldingsfelt: string;
+}
+
+const { meldingsfelt } = Astro.props;
+const t = sidetekst('studio-forside');
+const storrelser: Storrelse[] = ['lite', 'middels', 'stort'];
+---
+
+<section class="kalk" id="pris" aria-labelledby="kalk-tittel">
+  <header class="kalk__hode">
+    <p class="etikett" {...t.r('kalkulator.etikett')}>
+      {t('kalkulator.etikett')}
+    </p>
+    <h2 id="kalk-tittel" class="kalk__h2" {...t.r('kalkulator.tittel')}>
+      {t('kalkulator.tittel')}
+    </h2>
+    <p class="kalk__ingress" {...t.r('kalkulator.tekst', 'avsnitt')}>
+      {t('kalkulator.tekst')}
+    </p>
+  </header>
+
+  <form class="kalk__skjema" data-kalk>
+    <div class="kalk__valg">
+      <fieldset>
+        <legend {...t.r('kalkulator.hva')}>{t('kalkulator.hva')}</legend>
+        {priser.tjenester.map((tj) => (
+          <div class="kalk__rad" data-kalk-rad>
+            <label class="kalk__boks">
+              <input type="checkbox" name="tjeneste" value={tj.id} data-kalk-tjeneste />
+              <span>{tj.navn}</span>
+            </label>
+            <div class="kalk__storrelser" role="radiogroup" aria-label={`Omfang for ${tj.navn}`}>
+              {storrelser.map((s, i) => (
+                <label class="kalk__storrelse">
+                  <input type="radio" name={`omfang-${tj.id}`} value={s} checked={i === 0} disabled />
+                  <span>
+                    <strong>{tj.storrelser[s].navn}</strong>
+                    <small>{tj.storrelser[s].hva}</small>
+                    <small class="tall">fra {kr(tj.storrelser[s].kr)}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+
+      <fieldset>
+        <legend {...t.r('kalkulator.tillegg')}>{t('kalkulator.tillegg')}</legend>
+        <div class="kalk__tillegg">
+          {priser.tillegg.map((ti) => (
+            <label class="kalk__boks kalk__boks--tillegg">
+              <input type="checkbox" name="tillegg" value={ti.id} data-kalk-tillegg />
+              <span>
+                {ti.navn}
+                <small>{ti.hva}</small>
+                <small class="tall">{ti.perManed ? `${kr(ti.kr)} i måneden` : `fra ${kr(ti.kr)}`}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="kalk__resultat">
+      <p class="etikett" {...t.r('kalkulator.anslag')}>
+        {t('kalkulator.anslag')}
+      </p>
+      <p class="kalk__sum tall" data-kalk-sum data-tom={t('kalkulator.tom')} aria-live="polite">
+        {t('kalkulator.tom')}
+      </p>
+      <p class="kalk__maned tall" data-kalk-maned hidden></p>
+      {!priser.bekreftet && (
+        <p class="kalk__utkast mono" {...t.r('kalkulator.utkast')}>
+          {t('kalkulator.utkast')}
+        </p>
+      )}
+      <p class="kalk__forbehold" {...t.r('kalkulator.forbehold', 'avsnitt')}>
+        {t('kalkulator.forbehold')}
+      </p>
+      <button class="kalk__send" type="button" data-kalk-send={meldingsfelt} disabled>
+        <span {...t.r('kalkulator.knapp')}>{t('kalkulator.knapp')}</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+  import { startStudioKalkulator } from '@/scripts/studio-kalkulator';
+  startStudioKalkulator();
+</script>
+
+<style>
+  /* The calculator needs the script; without it the contact form below is the way in. */
+  .kalk {
+    display: none;
+    width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: clamp(2rem, 1rem + 4vw, 5rem);
+    border-top: 1px solid var(--linje);
+    scroll-margin-top: var(--header-h);
+  }
+
+  :global(.js) .kalk {
+    display: block;
+  }
+
+  .kalk__hode {
+    display: grid;
+    gap: var(--r-4);
+    margin-bottom: var(--r-6);
+  }
+
+  .kalk__h2 {
+    font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+    font-weight: 300;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+
+  .kalk__ingress {
+    max-width: 34rem;
+    color: var(--fg-dempet);
+    font-size: var(--fs-ingress);
+  }
+
+  .kalk__skjema {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .kalk__valg {
+    display: grid;
+    gap: var(--r-6);
+    min-width: 0;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: var(--r-3);
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+  }
+
+  .kalk__rad {
+    display: grid;
+    gap: var(--r-3);
+    padding-block: var(--r-4);
+    border-top: 1px solid var(--linje);
+  }
+
+  .kalk__boks {
+    display: flex;
+    gap: var(--r-3);
+    align-items: center;
+    min-height: var(--mal-beroring);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .kalk__boks input,
+  .kalk__storrelse input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--dp-lilla);
+  }
+
+  .kalk__storrelser {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--r-2);
+  }
+
+  .kalk__storrelse {
+    display: flex;
+    gap: var(--r-2);
+    align-items: flex-start;
+    padding: var(--r-3);
+    border: 1px solid var(--linje);
+    border-radius: var(--radius-kort);
+    background: var(--overflate);
+    cursor: pointer;
+  }
+
+  .kalk__storrelse span,
+  .kalk__boks--tillegg span {
+    display: grid;
+    gap: 2px;
+  }
+
+  small {
+    color: var(--fg-dempet);
+    font-size: var(--fs-liten);
+    font-weight: 400;
+  }
+
+  .kalk__storrelse:has(input:checked:not(:disabled)) {
+    border-color: var(--dp-lilla);
+    box-shadow: inset 0 0 0 1px var(--dp-lilla);
+  }
+
+  /* Sizes wait until the service is ticked. */
+  .kalk__rad:not(:global(.er-valgt)) .kalk__storrelser {
+    display: none;
+  }
+
+  .kalk__tillegg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--r-2) var(--r-5);
+    padding-top: var(--r-3);
+    border-top: 1px solid var(--linje);
+  }
+
+  .kalk__boks--tillegg {
+    align-items: flex-start;
+    padding-block: var(--r-2);
+  }
+
+  .kalk__resultat {
+    display: grid;
+    gap: var(--r-3);
+    align-content: start;
+    justify-items: start;
+    padding: var(--r-5);
+    border: 2px solid var(--fg);
+    border-radius: 20px;
+    background: var(--overflate);
+  }
+
+  .kalk__sum {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .kalk__maned {
+    font-weight: 600;
+  }
+
+  .kalk__utkast {
+    padding: var(--r-1) var(--r-2);
+    border-radius: var(--radius-panel);
+    background: var(--fg);
+    color: var(--bg);
+    font-size: var(--fs-mono-liten);
+    letter-spacing: 0.04em;
+  }
+
+  .kalk__forbehold {
+    color: var(--fg-dempet);
+    font-size: var(--fs-liten);
+    line-height: 1.5;
+  }
+
+  .kalk__send {
+    min-height: var(--mal-beroring);
+    padding: 0 1.375rem;
+    border: 0;
+    border-radius: var(--radius-pille);
+    background: var(--handling);
+    color: var(--pa-handling);
+    font-weight: 600;
+  }
+
+  .kalk__send:hover:not(:disabled) {
+    background: var(--handling-hover);
+  }
+
+  .kalk__send:disabled {
+    background: var(--kalk);
+    color: var(--fg-dempet);
+    cursor: default;
+  }
+
+  @media (min-width: 960px) {
+    .kalk__skjema {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      column-gap: clamp(2rem, 1rem + 4vw, 5rem);
+      align-items: start;
+    }
+
+    .kalk__resultat {
+      position: sticky;
+      top: calc(var(--header-h) + var(--r-5));
+    }
+  }
+</style>

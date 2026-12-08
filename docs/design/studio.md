@@ -9,7 +9,7 @@ Designporten has two areas on one platform:
 | Area | What | Where | Accent |
 |---|---|---|---|
 | **Designporten Print** | 3D printing, the shop, Spesialdesign, Skaperverksted (today's site) | `/` and the existing addresses, unchanged | Lilla `#8438ED` |
-| **Designporten Studio** | Web, software, interactive 3D, games and creative technology | `/studio/` | Orange `#E66B19` (graphics), `#B84B0D` (buttons) |
+| **Designporten Studio** | Web, software, interactive 3D, games and creative technology | `/studio/` | Same lilla `#8438ED` and blue `#249BC8`; coral `#ED927C` as a small marker in graphics |
 
 One backend (the PHP + MySQL CMS on one.com), one CRM ([crm.md](../crm.md)), one member account and one CMS login. Switching between Print and Studio never asks for a new sign-in. Logo and slogan «Vi gir ideer form» are kept.
 
@@ -19,7 +19,7 @@ Print's addresses never move (no `/print/` prefix), so links, search ranking and
 
 | Address | Content | Source of content |
 |---|---|---|
-| `/studio/` | Asymmetric hero, call to action to projects and contact, selected projects, services | Page texts (`src/content/sider/studio-forside.json`), selected projects from the showcase |
+| `/studio/` | The motif page: hero, five services, project names, contact form (see [The motif](#the-motif)) | Page texts (`src/content/sider/studio-forside.json`) |
 | `/studio/prosjekter/` | Editorial, filterable gallery: search, category, status; empty state | Showcase in the CMS, rendered by PHP |
 | `/studio/prosjekter/<slug>/` | Logo, value, hero media, video, real screenshots, features, public roadmap, product link, contact | Showcase in the CMS |
 | `/studio/tjenester/` | Software, web, interactive 3D, games/learning, AI integration, product development; process and contact | Page texts |
@@ -34,7 +34,7 @@ Texts that Sivert has not supplied are labelled placeholders. Nothing is taken f
 
 - Shared header with the logo, a **Print | Studio** switch (two links, the current one marked with `aria-current`), the area's own menu, search, cart (Print) and «Min konto».
 - Studio menu: Prosjekter · Tjenester · Studio (about) · Lab · Kontakt.
-- On mobile the switch sits at the top of the menu sheet.
+- The switch sits by the logo at every width, also on phones (2026-12-06), and is repeated at the top of the menu sheet. The current area is a filled marker in bold type, so it reads without colour. With the script on, the marker slides to the area you click before the next page arrives. Between 761 and 940 px the three paths move into the menu so the row never overflows; on the narrowest phones «Min konto» is in the menu.
 - Shared footer with links to both areas.
 
 ## Showcase projects
@@ -55,19 +55,75 @@ Private pictures are not served from the public media folder; they are released 
 
 Catalogue (confirm names, status and publication with Sivert before anything goes live): CityForge, Mapster, PatternForge, PolyForge, Connector Forge, DragonForge, CreatureForge, ShapeForge (function to be clarified), Fontograph, Adventsreisen, Lær i 3D, **Vectorium** (= «SVG Converter»), Spiria, Leirsystem. Designporten2 is the platform itself, not a public product.
 
-## The scene
+## The motif
 
-Sivert, 2026-12-03: the whole site should feel flowing, not built from boxes and sections, with organic vector ribbons, gradients, 3D space and light over the whole page.
+Source: Sivert's package «Designporten_Studio_Fable.zip» (CLAUDE.md, DESIGN.md, ENGINE.md, ACCEPTANCE.md, prototype.html), 2026-12-06. It replaces «The scene» (one layer of ribbons, gradients and light behind the whole site, 2026-12-03), which Sivert put aside after two scroll-journey attempts: «tungt og forvirrende». The principle now: light, warm, editorial; every graphic element has a role; no glassmorphism, generic cards or random swooshes.
 
-- **One layer** behind all content, placed once in the page layout. It holds the ribbons, gradients and light. Sections have no boxes, borders, dividers or their own background fills. Transitions between sections happen in the scene (the ribbons change direction, light and colour with scroll).
-- **Graphics are files, not page code.** The ribbons and light are made in a separate thread (Fable) and delivered as files with named states. A page only names the state it wants (`data-scene="…"`), so the graphics can be replaced without touching pages. Code threads do not draw decorative vector art themselves (D-3 still applies to them).
-- **Print and Studio share the scene.** Print is lit in lilla and blue, Studio in orange and teal. Switching area is a change of light, not a change of style.
-- **Function keeps its surfaces.** Product cards (price and button), the cart, forms and the Skaperverksted editor keep the solid surfaces they need to be usable, standing on the scene.
-- **Readability first.** Text sits on calm parts of the scene; the scene is dimmed behind text and forms. Contrast is tested against the darkest and lightest the scene can be behind the text. No motion behind forms or in the CMS.
-- **One dominant motion.** The scene is the one dominant motion in any viewport; nothing else competes with it. Micro-interactions 150–250 ms, transitions 400–800 ms.
-- **Reduced motion and weak devices.** `prefers-reduced-motion` gives a still image. Phones and weak GPUs get the SVG/CSS version instead of 3D. The scene pauses when the tab is hidden or the layer is off screen. Three.js loads after first paint and never blocks the text.
-- **Performance rule** (found in the vector previews, 2026-12-03): ribbons are pre-rendered files moved only with `transform`. No blend modes, no CSS filters and no blurred SVG paths on anything that animates.
-- **Reversible.** A build switch turns the scene off on Print without code changes.
+**One motif, seven scenes.** 22 SVG paths with fixed names (`ramme`, `skille`, `linje-a…c`, `flate-a1…c3`, `node-a/b`, `knapp`, `prikk-a…c`, `grunn-a/b`) are drawn in seven scenes. Between scenes each element moves to its new role:
+
+| Scene | Message | What the elements become |
+|---|---|---|
+| Portal (hero) | Det som ikke finnes. Ennå. | Rings on a plinth, like the portal in Print's picture |
+| Webdesign | Digitale opplevelser | The portal opens into a browser window with picture, heading, text and a button |
+| Programvare | Verktøy som løser problemer | The picture becomes a canvas, the heading tools, the text sliders and a layer list |
+| 3D og interaktivitet | Verdener du kan utforske | The panels get depth: three buildings, roads, water and a map pin on an isometric ground |
+| AI og automatisering | Systemer som samarbeider | Roads become connections, buildings become nodes around a hub |
+| Visuell identitet | Ideer får et uttrykk | The nodes gather into a mark; the rest becomes type and a palette |
+| Kontakt | Fortell oss ideen din | A message, an answer on its way and a writing field, next to the real form |
+
+- **Code:** `src/lib/studio/geometri.ts` (every shape is four corners with a radius, so a circle, a rounded rectangle, an isometric face and a line interpolate into each other), `src/lib/studio/scener.ts` (the scenes), `src/components/studio/Motiv.astro` (one scene drawn on the server), `src/scripts/studio-motor.ts` (motion).
+- **Readable without motion.** Every section has its own finished picture in the HTML. Without JavaScript and with `prefers-reduced-motion` those pictures are the page.
+- **Wide screens (≥ 960 px):** one picture stays in view while the text scrolls past; scenes rest while their text is read and change in the gap between two texts. **Narrow screens:** text and picture in normal document flow; each picture forms from the previous scene as it scrolls in. No scroll-jacking, no long forced sticky sequence on phones.
+- **Engine rules:** progress is read from the real scroll position; a passive scroll listener asks for at most one animation frame; nothing runs while the tab is hidden or the motif is off screen; no permanent loop; no filters, blur, blend modes, video, Three.js or animation library.
+- **Real controls:** the slider under «Programvare» is a real `<input type="range">` that changes the drawn object. The numbered index by the motif is real links to the sections.
+- **Projects:** only names (CityForge, PolyForge, PatternForge, Kartmotoren) until Sivert has confirmed descriptions, status and pictures. No invented cases.
+- **Texts** are proposals from the package, editable as page texts.
+- **D-3:** the motif is functional, programmatic geometry that explains the services; it is not decorative artwork.
+
+## The lines
+
+Sivert, 2026-12-08: the page looked good but not inviting enough; he asked for harmonic lines in the background and for a look at scroll-effect skills on GitHub.
+
+- Three bundles of thin curves lie behind the Studio front page (`src/components/studio/Linjer.astro`, generated by `src/lib/studio/linjer.ts`). The lines in a bundle share one long swell, open and gather again along the way and never cross each other. Lilla to blue, and one bundle towards coral; fainter on the left where the text is read, and at half strength on narrow screens.
+- **Scroll effect:** the bundles drift past each other by 70 and 210 px over the whole page, with CSS scroll-driven animations (`animation-timeline: scroll()`), which is what the scroll-effect skills on GitHub recommend for effects like this: no JavaScript, only `transform`, off the main thread. Browsers without support, and reduced motion, get the lines standing still.
+- The layer is `aria-hidden`, takes no pointer events and has no filters or blend modes. Only on `/studio/`; Print is unchanged.
+
+## The offers
+
+Sivert, 2026-12-08: the page must go through what he can offer. Section `#tilbud` (`src/components/studio/Tilbud.astro`) lists four offers, each with something real to try or open, never an invented customer case:
+
+1. **Minispill som reklame**: a ten-second example game on the page itself (`src/scripts/studio-spill.ts`), marked «Eksempel», no prize. Works with mouse, touch and keyboard; a timer runs only during a round.
+2. **Programvare som sparer et steg**: points to Sign Forge.
+3. **Reklame som engasjerer**: points to the page's own motif.
+4. **Nettside med CMS og CRM**: points to Designporten Print, which runs on the same CMS. CRM is an offer only; no CRM is built (see the Studio plan).
+
+Section `#arbeider` shows earlier work that exists and can be opened (Sign Forge, Vectorium, Form Forge, Designporten.no) and lists coming projects by name only. All words are page texts (`studio-forside.json`).
+
+## The calculator
+
+Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-kalkulator.ts`). The visitor ticks what they need, picks a size and add-ons, and sees a range. One button writes the choices into the contact form's message field (never overwriting what the visitor wrote) and moves there. The section is hidden without JavaScript; the contact form still works.
+
+**The figures are not Designporten's prices.** They are market-based estimates from what comparable Norwegian agencies and game studios publish, collected in `src/lib/studio/priser.ts` with the sources and with a note where a figure is Claude's own estimate. While `priser.bekreftet` is `false` the page shows «Utkast: tallene er markedsanslag og er ikke godkjent ennå». Sivert changes the numbers in that one file and sets `bekreftet` to `true`. The range is the sum × 0.85 to × 1.25, rounded to whole thousands; monthly add-ons are shown separately. All amounts are excl. VAT. The Studio pages stay `noindex` until texts and prices are approved.
+
+## Alive
+
+The page answers the pointer and the finger (`src/scripts/studio-peker.ts`), using `transform`/`translate`/`opacity` only:
+
+- the lines and the motif lean a little towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
+- the two hero buttons are drawn at most 6 px towards a nearby mouse pointer (`[data-magnet]`, mouse only);
+- a click or touch leaves one ring that opens and fades (`[data-trykkring]`, `pointer-events: none`);
+- sections and rows come in with the site's existing `.avslor` reveal.
+
+Nothing depends on hover, so touch gets the same content. There is no permanent loop: a pointer event asks for at most one frame. With `prefers-reduced-motion` none of it runs, also when the setting is switched on during a visit. The ring is not shown for presses in form fields. Offer rows do not tilt; only the motif does (wide screens). Patterns were checked against public animation skills on GitHub (scroll-driven animations, interaction design: short durations, transform and opacity only); no library was added.
+
+## The transition
+
+Print ⇄ Studio uses the browser's cross-document View Transition (already on for the site) as a progressive enhancement; without support the page simply changes. The navigation is never held back.
+
+- 0–150 ms: the switch marker slides to the chosen area.
+- Then one shape, named `dp-portal`, travels between the two pages (≤ 780 ms): from a ring at the switch it grows into the portal motif on Studio while the rest of the page crossfades. Going to Print it closes back into the switch. Back and forward in the browser run the same thing.
+- It starts and ends in a portal motif when one is in view (any element marked `data-portal`), otherwise in the switch. **Print's hero picture is not marked yet:** it is changed in the CMS, so where the portal is in the picture is not known to the code. When Sivert confirms the picture, mark its portal with `data-portal` and the transition will start there.
+- Reduced motion: no transition animation.
 
 ## Design tokens
 
@@ -76,20 +132,16 @@ Sivert, 2026-12-03: the whole site should feel flowing, not built from boxes and
 | `--dp-lilla` | `#8438ED` | Print action, identity |
 | `--dp-cyan` | `#249BC8` | Blue: graphics, measurement accent, focus on dark |
 | `--cyan-tekst` | `#176F8F` | Blue text on light (5.1:1) |
-| `--studio-oransje` | `#E66B19` | Studio graphics and large areas, never text on light |
-| `--studio-knapp` | `#B84B0D` | Studio buttons with white text (5.2:1); orange text on light (4.7:1) |
-| `--studio-teal` | `#178D91` | Studio secondary graphics |
-| `--studio-lerret` | `#FAF8F4` | Studio canvas |
-| `--studio-blekk` | `#151820` | Studio text and the dark share |
-| `--studio-stein` | `#E8E3DC` | Neutral areas |
-| `--studio-dempet` | `#62666D` | Secondary text (5.4:1 on the canvas) |
+| `--studio-korall` | `#ED927C` | Small marker in Studio graphics; never text or action |
+
+Studio has the same paper, ink, lilla and blue as Print. The motif's tints are in `src/lib/studio/scener.ts`.
 
 Studio tokens apply under `[data-omrade='studio']`. Layout: max width 1440 px, 12 columns, spacing 4/8/16/24/32/48/64/96, radius 12–16 px on the surfaces that remain, outline icons, thin neutral lines, soft shadows. No glassmorphism.
 
 Type scale (desktop / mobile): hero 72–96 / 40–48 px, page title 48–64 / 32–40, section 32–40 / 26–32, body 17–18 / 16, navigation 15 / 16, metadata 13 / 13.
 
-Typeface: **open.** The package proposes Fraunces for editorial headings in Studio, next to Manrope. Until Sivert decides, Studio uses the site's Sora. If Fraunces is chosen it is self-hosted (OFL) and loaded only on Studio pages.
+Typeface: the site's own Sora (light) and Manrope, no external fonts (package 2026-12-06: use the existing typography where it works). The Studio front page sets its headings larger than the general scale: hero 44–104 px, section 32–60 px.
 
 ## Quality targets
 
-WCAG 2.2 AA; responsive at 320, 360, 390, 768, 1024 and 1440 px without horizontal overflow; WebP (AVIF where possible) and lazy loading below the fold; individual SEO and share images; private and hidden pages not indexed. Proposed budget for the Studio front page: ≤ 150 kB compressed JS before interaction, LCP ≤ 2.5 s on mobile, CLS ≤ 0.1, measured before and after.
+WCAG 2.2 AA; responsive at 320, 360, 390, 768, 1024 and 1440 px without horizontal overflow; WebP (AVIF where possible) and lazy loading below the fold; individual SEO and share images; private and hidden pages not indexed. Budget for the Studio front page (package 2026-12-06, targets): first transfer < 500 kB compressed, Studio's own JS < 60 kB compressed, SVG per scene < 30 kB, LCP < 1.5 s, CLS < 0.05, INP ≤ 200 ms.
