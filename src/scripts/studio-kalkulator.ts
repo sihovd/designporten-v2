@@ -1,54 +1,33 @@
 /**
- * The price estimate on the Studio page (docs/design/studio.md, «The calculator»).
+ * The price calculator on the Studio page (docs/design/studio.md, «The calculator»).
  * Reads the form, shows the range and hands the choices to the contact form.
- * Figures and rules live in src/lib/studio/priser.ts.
+ * The figures live in src/lib/studio/priser.ts.
  */
-import { anslag, kr, type Storrelse, type Valg } from '@/lib/studio/priser';
+import { anslag, kr } from '@/lib/studio/priser';
 
 export function startStudioKalkulator(): void {
   const skjema = document.querySelector<HTMLFormElement>('[data-kalk]');
   if (!skjema) return;
   const sum = skjema.querySelector<HTMLElement>('[data-kalk-sum]')!;
-  const maned = skjema.querySelector<HTMLElement>('[data-kalk-maned]')!;
   const knapp = skjema.querySelector<HTMLButtonElement>('[data-kalk-send]')!;
-  const tom = sum.dataset.tom ?? '';
+  const { tom = '', tilbud = '' } = sum.dataset;
   let sisteTekst = '';
 
-  function les(): Valg {
-    const valg: Valg = { tjenester: {}, tillegg: [] };
-    for (const boks of skjema!.querySelectorAll<HTMLInputElement>('[data-kalk-tjeneste]')) {
-      const rad = boks.closest<HTMLElement>('[data-kalk-rad]')!;
-      const storrelser = rad.querySelectorAll<HTMLInputElement>('input[type="radio"]');
-      for (const r of storrelser) r.disabled = !boks.checked;
-      rad.classList.toggle('er-valgt', boks.checked);
-      if (!boks.checked) continue;
-      const valgt = [...storrelser].find((r) => r.checked);
-      valg.tjenester[boks.value] = (valgt?.value ?? 'lite') as Storrelse;
-    }
-    for (const boks of skjema!.querySelectorAll<HTMLInputElement>('[data-kalk-tillegg]:checked')) {
-      valg.tillegg.push(boks.value);
-    }
-    return valg;
-  }
-
   function oppdater(): void {
-    const a = anslag(les());
+    const valgt = [...skjema!.querySelectorAll<HTMLInputElement>('[data-kalk-produkt]:checked')].map(
+      (b) => b.value,
+    );
+    const a = anslag(valgt);
     knapp.disabled = !a;
     if (!a) {
       sum.textContent = tom;
-      maned.hidden = true;
       sisteTekst = '';
       return;
     }
-    sum.textContent = `${kr(a.fra)} – ${kr(a.til)}`;
-    maned.hidden = a.perManed === 0;
-    maned.textContent = a.perManed ? `pluss ${kr(a.perManed)} i måneden` : '';
+    // no figure above the limit: that is a talk and a non-binding offer
+    sum.textContent = a.fra === null ? tilbud : `fra ${kr(a.fra)}`;
     sisteTekst =
-      `Jeg har brukt priskalkulatoren og ønsker et tilbud på:\n` +
-      a.linjer.map((l) => `- ${l}`).join('\n') +
-      `\nAnslaget viste ${kr(a.fra)} – ${kr(a.til)} eks. mva.` +
-      (a.perManed ? ` pluss ${kr(a.perManed)} i måneden.` : '') +
-      `\n\n`;
+      `Jeg ønsker et uforpliktende tilbud på:\n` + a.linjer.map((l) => `- ${l}`).join('\n') + `\n\n`;
   }
 
   skjema.addEventListener('change', oppdater);

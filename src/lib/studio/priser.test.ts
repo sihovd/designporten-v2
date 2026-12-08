@@ -1,38 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { anslag, kr, priser } from './priser';
+import { anslag, fraPris, kr, priser } from './priser';
 
-describe('Prisanslaget for Studio', () => {
-  it('gir ikke noe anslag før noe er valgt', () => {
-    expect(anslag({ tjenester: {}, tillegg: [] })).toBeNull();
-    expect(anslag({ tjenester: {}, tillegg: ['crm'] })).toBeNull();
+const alle = priser.grupper.flatMap((g) => g.produkter);
+
+describe('Prisene i Studio-kalkulatoren', () => {
+  it('gir ikke noe svar før noe er valgt', () => {
+    expect(anslag([])).toBeNull();
+    expect(anslag(['finnes-ikke'])).toBeNull();
   });
 
-  it('legger sammen valgene og viser et spenn rundt summen', () => {
-    const a = anslag({ tjenester: { minispill: 'lite', nettside: 'middels' }, tillegg: ['crm'] })!;
-    const sum = 20000 + 90000 + 30000;
-    expect(a.fra).toBe(Math.round((sum * priser.spenn.ned) / 1000) * 1000);
-    expect(a.til).toBe(Math.round((sum * priser.spenn.opp) / 1000) * 1000);
-    expect(a.perManed).toBe(0);
-    expect(a.linjer).toContain('Tillegg: CRM i samme løsning');
+  it('viser «fra»-pris bare opp til 15 000 kr', () => {
+    expect(priser.tilbudsgrense).toBe(15000);
+    expect(anslag(['minispill'])).toEqual({ fra: 10000, linjer: ['Profiltilpasset minispill'] });
+    expect(anslag(['bedriftsnettside'])!.fra).toBe(15000);
+    expect(alle.filter((p) => fraPris(p) !== null).map((p) => p.id)).toEqual([
+      'bedriftsnettside',
+      'minispill',
+    ]);
   });
 
-  it('holder månedlige tillegg utenfor engangssummen', () => {
-    const uten = anslag({ tjenester: { nettside: 'lite' }, tillegg: [] })!;
-    const med = anslag({ tjenester: { nettside: 'lite' }, tillegg: ['drift'] })!;
-    expect(med.fra).toBe(uten.fra);
-    expect(med.til).toBe(uten.til);
-    expect(med.perManed).toBe(1500);
+  it('sender alt over 15 000 kr til tilbud, uten tall', () => {
+    expect(anslag(['interaktiv-nettside'])!.fra).toBeNull();
+    expect(anslag(['laeringsspill'])!.fra).toBeNull();
+    // two small ones together pass the limit
+    const a = anslag(['bedriftsnettside', 'minispill'])!;
+    expect(a.fra).toBeNull();
+    expect(a.linjer).toEqual(['Profesjonell bedriftsnettside', 'Profiltilpasset minispill']);
   });
 
-  it('har stigende trinn for hver tjeneste', () => {
-    for (const t of priser.tjenester) {
-      expect(t.storrelser.lite.kr).toBeLessThan(t.storrelser.middels.kr);
-      expect(t.storrelser.middels.kr).toBeLessThan(t.storrelser.stort.kr);
-    }
+  it('har de ti prisene Sivert oppga', () => {
+    expect(new Set(alle.map((p) => p.id)).size).toBe(10);
+    expect(alle.map((p) => [p.fra, p.til])).toEqual([
+      [15000, 30000],
+      [30000, 75000],
+      [50000, 120000],
+      [35000, 100000],
+      [60000, 200000],
+      [40000, 200000],
+      [10000, 25000],
+      [25000, 60000],
+      [45000, 150000],
+      [80000, 250000],
+    ]);
   });
 
-  it('er merket som utkast til Sivert har godkjent tallene', () => {
-    expect(priser.bekreftet).toBe(false);
+  it('er godkjent av Sivert', () => {
+    expect(priser.bekreftet).toBe(true);
   });
 
   it('skriver kroner på norsk', () => {

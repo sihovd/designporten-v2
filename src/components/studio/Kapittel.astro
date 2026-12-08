@@ -1,0 +1,46 @@
+---
+/**
+ * Chapter mark on the Studio front page (docs/design/studio.md, «The chapters»):
+ * a number, a short rule and the chapter's name. The orange thread passes
+ * through every mark, and the rail on the right points to them.
+ */
+import { sidetekst } from '@/lib/sidetekster';
+
+interface Props {
+  nr: number;
+  /** Path of the page text that holds the chapter's name. */
+  sti: string;
+}
+
+const t = sidetekst('studio-forside');
+const { nr, sti } = Astro.props;
+---
+
+<p class="etikett kap" data-kapittelmerke={nr}>
+  <span class="kap__nr" aria-hidden="true">
+    {String(nr).padStart(2, '0')}
+  </span>
+  <span class="kap__strek" aria-hidden="true"></span>
+  <span {...t.r(sti)}>{t(sti)}</span>
+</p>
+
+<style>
+  .kap {
+    display: inline-flex;
+    gap: var(--r-3);
+    align-items: center;
+    color: var(--fg);
+  }
+
+  .kap__nr {
+    color: var(--studio-knapp);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kap__strek {
+    width: 2.5rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--studio-oransje);
+  }
+</style>

@@ -38,7 +38,7 @@ const meta = gruppe('Søkemotorer og deling', {
 /** Image hero (BildeHelt) and page opening (SideHode). */
 const helt = (medKnapp = 0) =>
   gruppe('Toppen av siden', {
-    etikett: linje('Liten etikett over tittelen'),
+    etikett: linje('Navn på kapittel 01'),
     tittel: linje('Tittel'),
     ingress: avsnitt('Ingress'),
     ...Object.fromEntries(
@@ -201,9 +201,9 @@ export const sider = {
     felt: {
       meta,
       helt: gruppe('Toppen av siden', {
-        etikett: linje('Liten etikett over tittelen'),
+        etikett: linje('Navn på kapittel 01'),
         tittel: linje('Tittel'),
-        aksent: linje('Siste del av tittelen', 'Står i farge på egen linje.'),
+        aksent: linje('Slutten av tittelen', 'Står i oransje rett etter tittelen, for eksempel et punktum.'),
         ingress: avsnitt('Ingress'),
         knapp1: linje('Knapp 1'),
         knapp2: linje('Knapp 2'),
@@ -230,6 +230,10 @@ export const sider = {
         portal: linje('Beskrivelse av portalen', 'Leses opp av skjermlesere.'),
         samtale: linje('Beskrivelse av bildet ved kontakt', 'Leses opp av skjermlesere.'),
         indeks: linje('Navn på hurtiglenkene ved motivet'),
+      }),
+      kapitler: gruppe('Kapitlene (navnene på de andre kapitlene er etikettene i hver del)', {
+        navn: linje('Navn på kapittellisten', 'Leses opp av skjermlesere.'),
+        kompetanse: linje('Navn på kapittel 02'),
       }),
       tilbudshode: gruppe('Tilbudet: overskrift', {
         etikett: linje('Liten etikett'),
@@ -282,14 +286,15 @@ export const sider = {
         sammendrag: 'navn',
         felt: { navn: linje('Navn') },
       },
-      kalkulator: gruppe('Priskalkulatoren (tallene står i src/lib/studio/priser.ts)', {
+      kalkulator: gruppe('Priskalkulatoren (prisene står i src/lib/studio/priser.ts)', {
         etikett: linje('Liten etikett'),
         tittel: linje('Tittel'),
         tekst: avsnitt('Tekst'),
-        hva: linje('Overskrift over tjenestene'),
-        tillegg: linje('Overskrift over tilleggene'),
+        hva: linje('Spørsmål over listen'),
         anslag: linje('Tekst over summen'),
         tom: linje('Tekst før noe er valgt'),
+        tilbud: linje('Ved produkter over 15 000 kr'),
+        tilbudsvar: linje('Svaret når valgene er over 15 000 kr'),
         forbehold: avsnitt('Forbehold under summen'),
         utkast: linje('Merking mens tallene ikke er godkjent'),
         knapp: linje('Knapp'),

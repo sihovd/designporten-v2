@@ -9,7 +9,7 @@ Designporten has two areas on one platform:
 | Area | What | Where | Accent |
 |---|---|---|---|
 | **Designporten Print** | 3D printing, the shop, Spesialdesign, Skaperverksted (today's site) | `/` and the existing addresses, unchanged | Lilla `#8438ED` |
-| **Designporten Studio** | Web, software, interactive 3D, games and creative technology | `/studio/` | Same lilla `#8438ED` and blue `#249BC8`; coral `#ED927C` as a small marker in graphics |
+| **Designporten Studio** | Web, software, interactive 3D, games and creative technology | `/studio/` | Orange `#E66B19` as identity colour (thread, chapter marks, buttons); lilla `#8438ED` and blue `#249BC8` in the geometry |
 
 One backend (the PHP + MySQL CMS on one.com), one CRM ([crm.md](../crm.md)), one member account and one CMS login. Switching between Print and Studio never asks for a new sign-in. Logo and slogan «Vi gir ideer form» are kept.
 
@@ -63,7 +63,7 @@ Source: Sivert's package «Designporten_Studio_Fable.zip» (CLAUDE.md, DESIGN.md
 
 | Scene | Message | What the elements become |
 |---|---|---|
-| Portal (hero) | Det som ikke finnes. Ennå. | Rings on a plinth, like the portal in Print's picture |
+| Portal (hero) | Vi gir ideer form. | Rings on a plinth, like the portal in Print's picture |
 | Webdesign | Digitale opplevelser | The portal opens into a browser window with picture, heading, text and a button |
 | Programvare | Verktøy som løser problemer | The picture becomes a canvas, the heading tools, the text sliders and a layer list |
 | 3D og interaktivitet | Verdener du kan utforske | The panels get depth: three buildings, roads, water and a map pin on an isometric ground |
@@ -80,11 +80,31 @@ Source: Sivert's package «Designporten_Studio_Fable.zip» (CLAUDE.md, DESIGN.md
 - **Texts** are proposals from the package, editable as page texts.
 - **D-3:** the motif is functional, programmatic geometry that explains the services; it is not decorative artwork.
 
+## The chapters
+
+Source: Sivert's reference picture and the package «Studio-Journey-Claude-Skill.zip», 2026-12-08 (stored in the project files, `studio/studio-journey-skill/`). The picture is a generated concept, not facts: its phone number, address, film link, client names and renders are not used. What is taken from it: the warm paper, near-black bold type, orange as the one accent, six numbered chapters, one thin orange line through them, a dot rail on the right, and the headline «Vi gir ideer form.».
+
+| Nr | Chapter (page text) | Content | Anchor |
+|---|---|---|---|
+| 01 | Studio | Headline, ingress, the portal | `#studio` |
+| 02 | Kompetanse | The five scenes of the motif (web design, software, 3D, automation, identity) | `#webdesign` … `#identitet` |
+| 03 | Muligheter | The four offers | `#tilbud` |
+| 04 | Prosjekter | Earlier work | `#arbeider` |
+| 05 | Samarbeid | The calculator and the way to a quote | `#pris` |
+| 06 | Kontakt | The contact form | `#kontakt` |
+
+- **Chapter mark** (`src/components/studio/Kapittel.astro`): number, a short orange rule and the name, above the chapter's title. The names are page texts. The order on the page follows the content that already stood there, so «Kompetanse» comes before «Muligheter»; the reference has them the other way round.
+- **The thread** (`src/scripts/studio-kapitler.ts`): one 2 px orange line with a dot at every chapter mark. It runs down the margin beside a chapter's heading block, then swings across the page about once per screen, behind the content, and ends beside the contact form. On screens under 960 px it stays in the left margin. A faint track shows the whole way; the full-strength line and the dots fill as the page scrolls (one frame per scroll event, positions measured once per size change). It is a progress indicator and a guide between chapters, not free decoration. With reduced motion it is drawn whole and stands still. Without JavaScript there is no thread; the calculator (chapter 05) is hidden as before, and its dot is left out of the rail.
+- **The rail:** six dots fixed at the right edge from 960 px, links to the chapters in a `nav`. The dot of the chapter on screen is filled and has `aria-current`; the name shows on hover and keyboard focus and is always there for screen readers. Each dot has a 28 px target.
+- **The counter:** under 960 px a small «02 / 06» in the lower right corner instead of the rail (`aria-hidden`, needs the script).
+- Native scrolling throughout; nothing is pinned or hijacked beyond the motif's own sticky picture.
+- Not taken from the reference: «Se filmen», «Book et møte», contact details and social icons in the page, glossy 3D renders (the motif is our own geometry), external fonts. The reference's orange `#F56600` is not used; `#E66B19` is the value Sivert approved 2026-12-03.
+
 ## The lines
 
 Sivert, 2026-12-08: the page looked good but not inviting enough; he asked for harmonic lines in the background and for a look at scroll-effect skills on GitHub.
 
-- Three bundles of thin curves lie behind the Studio front page (`src/components/studio/Linjer.astro`, generated by `src/lib/studio/linjer.ts`). The lines in a bundle share one long swell, open and gather again along the way and never cross each other. Lilla to blue, and one bundle towards coral; fainter on the left where the text is read, and at half strength on narrow screens.
+- Three bundles of thin curves lie behind the Studio front page (`src/components/studio/Linjer.astro`, generated by `src/lib/studio/linjer.ts`). The lines in a bundle share one long swell, open and gather again along the way and never cross each other. Lilla to blue, and one bundle towards orange; fainter on the left where the text is read, and at half strength on narrow screens.
 - **Scroll effect:** the bundles drift past each other by 70 and 210 px over the whole page, with CSS scroll-driven animations (`animation-timeline: scroll()`), which is what the scroll-effect skills on GitHub recommend for effects like this: no JavaScript, only `transform`, off the main thread. Browsers without support, and reduced motion, get the lines standing still.
 - The layer is `aria-hidden`, takes no pointer events and has no filters or blend modes. Only on `/studio/`; Print is unchanged.
 
@@ -101,15 +121,24 @@ Section `#arbeider` shows earlier work that exists and can be opened (Sign Forge
 
 ## The calculator
 
-Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-kalkulator.ts`). The visitor ticks what they need, picks a size and add-ons, and sees a range. One button writes the choices into the contact form's message field (never overwriting what the visitor wrote) and moves there. The section is hidden without JavaScript; the contact form still works.
+Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-kalkulator.ts`). The visitor ticks one or more of ten products in three groups (websites, configurators and web applications, games). One button writes the choices into the contact form's message field (never overwriting what the visitor wrote) and moves there. The section is hidden without JavaScript; the contact form still works.
 
-**The figures are not Designporten's prices.** They are market-based estimates from what comparable Norwegian agencies and game studios publish, collected in `src/lib/studio/priser.ts` with the sources and with a note where a figure is Claude's own estimate. While `priser.bekreftet` is `false` the page shows «Utkast: tallene er markedsanslag og er ikke godkjent ennå». Sivert changes the numbers in that one file and sets `bekreftet` to `true`. The range is the sum × 0.85 to × 1.25, rounded to whole thousands; monthly add-ons are shown separately. All amounts are excl. VAT. The Studio pages stay `noindex` until texts and prices are approved.
+**Prices are not fixed (Sivert, 2026-12-08).** His ten price ranges live in `src/lib/studio/priser.ts`. The page shows a «fra» price only when it is at most `tilbudsgrense` (15 000 kr): today «Profesjonell bedriftsnettside» and «Profiltilpasset minispill». Every other product, and any combination whose lowest prices add up to more than the limit, shows «Uforpliktende tilbud» and no figure. The upper ends of his ranges are kept in the file for reference and never shown. The enquiry text carries product names only. `bekreftet: false` would show a draft label. The Studio pages stay `noindex` until the texts are approved.
+
+## Depth
+
+Sivert, 2026-12-08: the page should be fancy rather than light, with unusual 3D. The motif now stands in real depth, without WebGL or any library:
+
+- The 22 shapes lie on five sheets, back to front (`LAG` in `Motiv.astro`), each its own SVG stacked in the same square. Flat, the picture is exactly as before; that is what no JavaScript and reduced motion show.
+- A picture that is on screen gets the class `er-dyp` from the engine: CSS `perspective`, `preserve-3d` and `translateZ` per sheet (30 px apart). It is seen a little from the side (−20° / 10°) and turns up to 22° / 14° towards the pointer or the last touch.
+- `--sprang` (0 in a finished scene, 1 halfway between two) moves the sheets up to 80 px apart, so the picture comes apart while it changes and gathers again. It follows the scroll position, like the shapes.
+- Only pictures on screen are in depth, so a phone keeps a few layers at a time. No filters, no blend modes. Seven sheets were tried and dropped: in headless Chromium without GPU the wide-screen picture fell to p95 50 ms per frame while changing scene; with five it is 33 ms there and 17 ms on the phone profile. Not yet measured on a real machine.
 
 ## Alive
 
 The page answers the pointer and the finger (`src/scripts/studio-peker.ts`), using `transform`/`translate`/`opacity` only:
 
-- the lines and the motif lean a little towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
+- the lines lean a little, and the motif turns in depth (see «Depth»), towards the mouse pointer, or towards where a finger last touched (`[data-lener]`, CSS variables `--mx`/`--my`);
 - the two hero buttons are drawn at most 6 px towards a nearby mouse pointer (`[data-magnet]`, mouse only);
 - a click or touch leaves one ring that opens and fades (`[data-trykkring]`, `pointer-events: none`);
 - sections and rows come in with the site's existing `.avslor` reveal.
@@ -132,15 +161,17 @@ Print ⇄ Studio uses the browser's cross-document View Transition (already on f
 | `--dp-lilla` | `#8438ED` | Print action, identity |
 | `--dp-cyan` | `#249BC8` | Blue: graphics, measurement accent, focus on dark |
 | `--cyan-tekst` | `#176F8F` | Blue text on light (5.1:1) |
-| `--studio-korall` | `#ED927C` | Small marker in Studio graphics; never text or action |
+| `--studio-oransje` | `#E66B19` | Studio's identity colour: the thread, chapter rules, graphics, and button fill with dark label `--studio-blekk` (5.5:1). Never text on paper (2.9:1) |
+| `--studio-oransje-stor` | `#D95700` | Large display text only, such as the full stop in the headline (3.6:1) |
+| `--studio-knapp` | `#B84B0D` | Small orange text, links, chapter numbers, focus ring (4.7:1 on paper) |
 
-Studio has the same paper, ink, lilla and blue as Print. The motif's tints are in `src/lib/studio/scener.ts`.
+Studio has the same paper, ink, lilla and blue as Print, and orange on top as its own colour (decision log 2026-12-08). The motif's tints are in `src/lib/studio/scener.ts`; its small marker is orange too.
 
 Studio tokens apply under `[data-omrade='studio']`. Layout: max width 1440 px, 12 columns, spacing 4/8/16/24/32/48/64/96, radius 12–16 px on the surfaces that remain, outline icons, thin neutral lines, soft shadows. No glassmorphism.
 
 Type scale (desktop / mobile): hero 72–96 / 40–48 px, page title 48–64 / 32–40, section 32–40 / 26–32, body 17–18 / 16, navigation 15 / 16, metadata 13 / 13.
 
-Typeface: the site's own Sora (light) and Manrope, no external fonts (package 2026-12-06: use the existing typography where it works). The Studio front page sets its headings larger than the general scale: hero 44–104 px, section 32–60 px.
+Typeface: the site's own Sora and Manrope, no external fonts (package 2026-12-06: use the existing typography where it works). The Studio front page sets its headings larger than the general scale: hero 44–104 px, section 32–60 px. Since 2026-12-08 the Studio front page sets its headline and chapter titles in Sora bold (700) with tight spacing, as in Sivert's reference picture; the names inside a chapter (works, offers) stay light.
 
 ## Quality targets
 

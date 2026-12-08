@@ -4,9 +4,9 @@
     "beskrivelse": "Designporten Studio lager nettsider, programvare, interaktiv 3D, automatisering og visuell identitet."
   },
   "helt": {
-    "etikett": "Designporten Studio",
-    "tittel": "Det som ikke finnes.",
-    "aksent": "Ennå.",
+    "etikett": "Studio",
+    "tittel": "Vi gir ideer form",
+    "aksent": ".",
     "ingress": "Minispill som reklame, verktøy som sparer tid, reklame folk leker med og nettsider du styrer selv. Rull nedover og følg formene: de samme bitene blir til alt vi lager.",
     "knapp1": "Fortell oss ideen din",
     "knapp2": "Se hva vi lager"
@@ -52,8 +52,12 @@
     "samtale": "En melding, et svar på vei og et skrivefelt.",
     "indeks": "Hopp til del"
   },
+  "kapitler": {
+    "navn": "Kapitler",
+    "kompetanse": "Kompetanse"
+  },
   "tilbudshode": {
-    "etikett": "Dette kan du bestille",
+    "etikett": "Muligheter",
     "tittel": "Fire ting vi kan lage for deg"
   },
   "tilbud": [
@@ -91,7 +95,7 @@
     "resultat": "treff på 10 sekunder. Sånn kan en kampanje føles, med logoen din i midten."
   },
   "prosjekter": {
-    "etikett": "Tidligere arbeider",
+    "etikett": "Prosjekter",
     "tittel": "Noe av det vi har bygget",
     "paVei": "På vei",
     "merknad": "Beskrivelser og bilder legges inn når prosjektene er klare til å vises.",
@@ -134,16 +138,17 @@
     }
   ],
   "kalkulator": {
-    "etikett": "Prisanslag",
+    "etikett": "Samarbeid",
     "tittel": "Hva koster det?",
-    "tekst": "Velg hva du trenger, så ser du et anslag med en gang.",
+    "tekst": "Velg det du trenger. De minste jobbene har en pris å starte fra. Alt over 15 000 kr får du et uforpliktende tilbud på.",
     "hva": "Hva trenger du?",
-    "tillegg": "Tillegg",
-    "anslag": "Anslag, eks. mva.",
-    "tom": "Velg minst én ting over",
-    "forbehold": "Anslaget bygger på hva lignende byråer og frilansere oppgir. Det er ikke et tilbud. Du får en fast pris når vi har snakket sammen.",
-    "utkast": "Utkast: tallene er markedsanslag og er ikke godkjent ennå.",
-    "knapp": "Send forespørsel med dette anslaget"
+    "anslag": "Dette gir",
+    "tom": "Velg minst én ting",
+    "forbehold": "Ingen priser er faste. Fortell oss hva du trenger, så får du et uforpliktende tilbud.",
+    "utkast": "Utkast: prisene er ikke godkjent ennå.",
+    "knapp": "Be om uforpliktende tilbud",
+    "tilbud": "Uforpliktende tilbud",
+    "tilbudsvar": "Uforpliktende tilbud"
   },
   "kontakt": {
     "etikett": "Kontakt",
