@@ -282,14 +282,15 @@ export const sider = {
         sammendrag: 'navn',
         felt: { navn: linje('Navn') },
       },
-      kalkulator: gruppe('Priskalkulatoren (tallene står i src/lib/studio/priser.ts)', {
+      kalkulator: gruppe('Priskalkulatoren (prisene står i src/lib/studio/priser.ts)', {
         etikett: linje('Liten etikett'),
         tittel: linje('Tittel'),
         tekst: avsnitt('Tekst'),
-        hva: linje('Overskrift over tjenestene'),
-        tillegg: linje('Overskrift over tilleggene'),
+        hva: linje('Spørsmål over listen'),
         anslag: linje('Tekst over summen'),
         tom: linje('Tekst før noe er valgt'),
+        tilbud: linje('Ved produkter over 15 000 kr'),
+        tilbudsvar: linje('Svaret når valgene er over 15 000 kr'),
         forbehold: avsnitt('Forbehold under summen'),
         utkast: linje('Merking mens tallene ikke er godkjent'),
         knapp: linje('Knapp'),

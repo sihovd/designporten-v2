@@ -134,16 +134,17 @@
     }
   ],
   "kalkulator": {
-    "etikett": "Prisanslag",
+    "etikett": "Pris",
     "tittel": "Hva koster det?",
-    "tekst": "Velg hva du trenger, så ser du et anslag med en gang.",
+    "tekst": "Velg det du trenger. De minste jobbene har en pris å starte fra. Alt over 15 000 kr får du et uforpliktende tilbud på.",
     "hva": "Hva trenger du?",
-    "tillegg": "Tillegg",
-    "anslag": "Anslag, eks. mva.",
-    "tom": "Velg minst én ting over",
-    "forbehold": "Anslaget bygger på hva lignende byråer og frilansere oppgir. Det er ikke et tilbud. Du får en fast pris når vi har snakket sammen.",
-    "utkast": "Utkast: tallene er markedsanslag og er ikke godkjent ennå.",
-    "knapp": "Send forespørsel med dette anslaget"
+    "anslag": "Dette gir",
+    "tom": "Velg minst én ting",
+    "forbehold": "Ingen priser er faste. Fortell oss hva du trenger, så får du et uforpliktende tilbud.",
+    "utkast": "Utkast: prisene er ikke godkjent ennå.",
+    "knapp": "Be om uforpliktende tilbud",
+    "tilbud": "Uforpliktende tilbud",
+    "tilbudsvar": "Uforpliktende tilbud"
   },
   "kontakt": {
     "etikett": "Kontakt",

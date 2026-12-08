@@ -101,9 +101,9 @@ Section `#arbeider` shows earlier work that exists and can be opened (Sign Forge
 
 ## The calculator
 
-Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-kalkulator.ts`). The visitor ticks what they need, picks a size and add-ons, and sees a range. One button writes the choices into the contact form's message field (never overwriting what the visitor wrote) and moves there. The section is hidden without JavaScript; the contact form still works.
+Section `#pris` (`src/components/studio/Kalkulator.astro`, `src/scripts/studio-kalkulator.ts`). The visitor ticks one or more of ten products in three groups (websites, configurators and web applications, games). One button writes the choices into the contact form's message field (never overwriting what the visitor wrote) and moves there. The section is hidden without JavaScript; the contact form still works.
 
-**The figures are not Designporten's prices.** They are market-based estimates from what comparable Norwegian agencies and game studios publish, collected in `src/lib/studio/priser.ts` with the sources and with a note where a figure is Claude's own estimate. While `priser.bekreftet` is `false` the page shows «Utkast: tallene er markedsanslag og er ikke godkjent ennå». Sivert changes the numbers in that one file and sets `bekreftet` to `true`. The range is the sum × 0.85 to × 1.25, rounded to whole thousands; monthly add-ons are shown separately. All amounts are excl. VAT. The Studio pages stay `noindex` until texts and prices are approved.
+**Prices are not fixed (Sivert, 2026-12-08).** His ten price ranges live in `src/lib/studio/priser.ts`. The page shows a «fra» price only when it is at most `tilbudsgrense` (15 000 kr): today «Profesjonell bedriftsnettside» and «Profiltilpasset minispill». Every other product, and any combination whose lowest prices add up to more than the limit, shows «Uforpliktende tilbud» and no figure. The upper ends of his ranges are kept in the file for reference and never shown. The enquiry text carries product names only. `bekreftet: false` would show a draft label. The Studio pages stay `noindex` until the texts are approved.
 
 ## Alive
 

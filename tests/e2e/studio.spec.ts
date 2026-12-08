@@ -253,7 +253,7 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
     expect(inne).toBe(true);
   });
 
-  test('kalkulatoren gir et anslag og sender valgene til skjemaet uten å slette det besøkende har skrevet', async ({
+  test('kalkulatoren viser «fra»-pris opp til 15 000 kr, sender resten til tilbud og fyller ut skjemaet', async ({
     page,
   }) => {
     await page.goto('/studio/');
@@ -261,30 +261,38 @@ test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
     const sum = kalk.locator('[data-kalk-sum]');
     const send = kalk.locator('[data-kalk-send]');
     await expect(send).toBeDisabled();
-    await expect(kalk.locator('.kalk__utkast')).toBeVisible();
-    const rad = kalk.locator('[data-kalk-rad]', { hasText: 'Nettside med CMS' });
-    await expect(rad.getByRole('radio').first()).toBeHidden();
-    await rad.getByRole('checkbox').check();
-    await expect(sum).toHaveText(/30\s000 kr – 44\s000 kr/);
-    await rad.getByRole('radio', { name: /Middels/ }).check();
-    await kalk.getByRole('checkbox', { name: /CRM/ }).check();
-    await expect(sum).toHaveText(/102\s000 kr – 150\s000 kr/);
-    await expect(kalk.locator('[data-kalk-maned]')).toBeHidden();
-    await kalk.getByRole('checkbox', { name: /Drift/ }).check();
-    await expect(kalk.locator('[data-kalk-maned]')).toHaveText(/1\s500 kr i måneden/);
+    await expect(kalk.getByRole('checkbox')).toHaveCount(10);
+    await expect(kalk.locator('.kalk__utkast')).toHaveCount(0);
+    // no figure above 15 000 kr anywhere in the calculator
+    const tall = (await kalk.innerText()).match(/\d[\d\s]*kr/g)!.map((x) => Number(x.replace(/\D/g, '')));
+    expect(tall.sort((a, b) => a - b)).toEqual([10000, 15000]);
+
+    const mini = kalk.getByRole('checkbox', { name: /Profiltilpasset minispill/ });
+    const side = kalk.getByRole('checkbox', { name: /Profesjonell bedriftsnettside/ });
+    await mini.check();
+    await expect(sum).toHaveText(/^fra 10\s000 kr$/);
+    await side.check();
+    await expect(sum).toHaveText('Uforpliktende tilbud');
+    await mini.uncheck();
+    await expect(sum).toHaveText(/^fra 15\s000 kr$/);
+    await kalk.getByRole('checkbox', { name: /Større læringsspill/ }).check();
+    await expect(sum).toHaveText('Uforpliktende tilbud');
 
     const felt = page.locator('#studio-skjema-beskrivelse');
     await felt.fill('Vi er en liten kafé.');
     await send.click();
     await expect(felt).toBeFocused();
-    await expect(felt).toHaveValue(/Nettside med CMS: middels/);
-    await expect(felt).toHaveValue(/Tillegg: CRM i samme løsning/);
+    await expect(felt).toHaveValue(
+      /uforpliktende tilbud på:\n- Profesjonell bedriftsnettside\n- Større læringsspill/,
+    );
+    await expect(felt).not.toHaveValue(/\d kr/);
     await expect(felt).toHaveValue(/Vi er en liten kafé\.$/);
     // a second press does not repeat the lines
     await send.click();
-    expect(((await felt.inputValue()).match(/priskalkulatoren/g) ?? []).length).toBe(1);
+    expect(((await felt.inputValue()).match(/uforpliktende tilbud på/g) ?? []).length).toBe(1);
 
-    await rad.getByRole('checkbox').uncheck();
+    await side.uncheck();
+    await kalk.getByRole('checkbox', { name: /Større læringsspill/ }).uncheck();
     await expect(send).toBeDisabled();
   });
 
