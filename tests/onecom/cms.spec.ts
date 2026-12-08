@@ -691,6 +691,13 @@ test('pakker: Studio endrer prisen på Skaper, og Min konto viser den med en gan
   await skaper.getByRole('button', { name: 'Lagre Skaper' }).click();
   await expect(skaper).toContainText('Til salgs, men betaling er ikke klar');
   await expect(skaper).toContainText('Betaling er ikke slått på ennå.');
+  // the long status is the widest thing on this page: it must fit a 320 px screen too
+  const storrelse = redaktor.viewportSize()!;
+  await redaktor.setViewportSize({ width: 320, height: 900 });
+  expect(
+    await redaktor.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await redaktor.setViewportSize(storrelse);
   await skaper.getByLabel(/Til salgs/).uncheck();
   await skaper.getByLabel('Pris per måned').fill('69');
   await skaper.getByRole('button', { name: 'Lagre Skaper' }).click();
