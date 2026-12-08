@@ -11,6 +11,9 @@
 import Side from '@/layouts/Side.astro';
 import Knapp from '@/components/Knapp.astro';
 import Motiv from '@/components/studio/Motiv.astro';
+import Linjer from '@/components/studio/Linjer.astro';
+import Tilbud from '@/components/studio/Tilbud.astro';
+import Kalkulator from '@/components/studio/Kalkulator.astro';
 import Foresporsel from '@/components/showroom/skjema/Foresporsel.astro';
 import { nettsti } from '@/lib/nettsti';
 import { sidetekst } from '@/lib/sidetekster';
@@ -19,11 +22,21 @@ const t = sidetekst('studio-forside');
 const ankre = ['webdesign', 'programvare', 'interaktiv-3d', 'automatisering', 'identitet'];
 const scener = ankre.map((anker, i) => ({ anker, nr: i + 1, sti: `scener.${i}` }));
 const prosjekter = Array.from({ length: t.antall('prosjektliste') }, (_, i) => i);
+// Earlier work that can be opened today; the links are fixed, the words are page texts.
+const arbeidslenker = [
+  '/skaperverksted/signgen/',
+  '/skaperverksted/vectorium/',
+  '/skaperverksted/lampe/',
+  '/',
+];
+const arbeider = arbeidslenker.map((sti, i) => ({ sti: `arbeider.${i}`, href: nettsti(sti) }));
 const to = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Side tittel={t('meta.tittel')} beskrivelse={t('meta.beskrivelse')} ikkeIndekser>
   <div class="st" data-studio>
+    <Linjer />
+    <span class="st__trykkring" aria-hidden="true" data-trykkring></span>
     <div class="st__spor" data-studio-spor>
       <section class="st__del st__del--helt" data-scene="0" aria-labelledby="st-tittel">
         <div class="st__tekst">
@@ -40,10 +53,10 @@ const to = (n: number) => String(n).padStart(2, '0');
             {t('helt.ingress')}
           </p>
           <div class="st__knapper">
-            <Knapp href="/studio/#kontakt">
+            <Knapp href="/studio/#kontakt" data-magnet>
               <span {...t.r('helt.knapp1')}>{t('helt.knapp1')}</span>
             </Knapp>
-            <Knapp href={`/studio/#${ankre[0]}`} variant="sekundar">
+            <Knapp href={`/studio/#${ankre[0]}`} variant="sekundar" data-magnet>
               <span {...t.r('helt.knapp2')}>{t('helt.knapp2')}</span>
             </Knapp>
           </div>
@@ -92,7 +105,7 @@ const to = (n: number) => String(n).padStart(2, '0');
       ))}
 
       <div class="st__scene">
-        <div class="st__feste">
+        <div class="st__feste" data-lener>
           <Motiv scene={0} beskrivelse={t('motiv.portal')} levende />
           <nav class="st__indeks" aria-label={t('motiv.indeks')}>
             <ol>
@@ -112,13 +125,29 @@ const to = (n: number) => String(n).padStart(2, '0');
       </div>
     </div>
 
-    <section class="st__prosjekter" aria-labelledby="st-prosjekter">
+    <Tilbud />
+
+    <section class="st__prosjekter" id="arbeider" aria-labelledby="st-prosjekter">
       <p class="etikett" {...t.r('prosjekter.etikett')}>
         {t('prosjekter.etikett')}
       </p>
       <h2 id="st-prosjekter" class="st__h2" {...t.r('prosjekter.tittel')}>
         {t('prosjekter.tittel')}
       </h2>
+      <ul class="st__arbeider">
+        {arbeider.map((a, i) => (
+          <li class="avslor" style={`--i: ${i % 2}`}>
+            <h3 {...t.r(`${a.sti}.navn`)}>{t(`${a.sti}.navn`)}</h3>
+            <p {...t.r(`${a.sti}.tekst`, 'avsnitt')}>{t(`${a.sti}.tekst`)}</p>
+            <a class="st__lenke" href={a.href}>
+              <span {...t.r(`${a.sti}.lenke`)}>{t(`${a.sti}.lenke`)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <h3 class="etikett st__pavei" {...t.r('prosjekter.paVei')}>
+        {t('prosjekter.paVei')}
+      </h3>
       <ul class="st__navn">
         {prosjekter.map((i) => (
           <li {...t.r(`prosjektliste.${i}.navn`)}>{t(`prosjektliste.${i}.navn`)}</li>
@@ -131,6 +160,8 @@ const to = (n: number) => String(n).padStart(2, '0');
         <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
       </a>
     </section>
+
+    <Kalkulator meldingsfelt="#studio-skjema-beskrivelse" />
 
     <section class="st__del st__del--kontakt" id="kontakt" data-scene="6" aria-labelledby="st-kontakt">
       <div class="st__motiv">
@@ -156,7 +187,9 @@ const to = (n: number) => String(n).padStart(2, '0');
 
 <script>
   import { startStudioMotor } from '@/scripts/studio-motor';
+  import { startStudioPeker } from '@/scripts/studio-peker';
   startStudioMotor();
+  startStudioPeker();
 </script>
 
 <style>
@@ -277,6 +310,45 @@ const to = (n: number) => String(n).padStart(2, '0');
     accent-color: var(--dp-lilla);
   }
 
+  /* One ring opens where a finger or the mouse presses (studio-peker.ts). */
+  .st__trykkring {
+    position: fixed;
+    z-index: 5;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    border: 2px solid var(--dp-lilla);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .st__trykkring:global(.er-i-gang) {
+    animation: st-trykk 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes st-trykk {
+    from {
+      opacity: 0.55;
+      transform: scale(0.15);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+
+  /* Buttons drawn towards the mouse return softly. */
+  .st :global([data-magnet]) {
+    transition:
+      translate 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform var(--t-rask) ease,
+      box-shadow var(--t-rask) ease;
+  }
+
+  /* Rows and works arrive as they scroll in (the site's own reveal, avslor.ts). */
+
   /* The moving picture exists only on wide screens with motion on. */
   .st__scene {
     display: none;
@@ -290,6 +362,37 @@ const to = (n: number) => String(n).padStart(2, '0');
     border-top: 1px solid var(--linje);
   }
 
+  .st__arbeider {
+    display: grid;
+    gap: 0 var(--st-luft);
+    width: 100%;
+    margin: var(--r-3) 0 var(--r-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .st__arbeider li {
+    display: grid;
+    gap: var(--r-2);
+    align-content: start;
+    justify-items: start;
+    padding-block: var(--r-5);
+    border-top: 1px solid var(--linje);
+  }
+
+  .st__arbeider h3 {
+    font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3.25rem);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .st__arbeider p {
+    max-width: 30rem;
+    color: var(--fg-dempet);
+    line-height: 1.6;
+  }
+
   .st__navn {
     display: grid;
     width: 100%;
@@ -299,10 +402,11 @@ const to = (n: number) => String(n).padStart(2, '0');
   }
 
   .st__navn li {
-    padding-block: var(--r-4);
+    padding-block: var(--r-3);
     border-bottom: 1px solid var(--linje);
+    color: var(--fg-dempet);
     font-family: var(--font-display);
-    font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3.25rem);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
     font-weight: 300;
     letter-spacing: -0.03em;
     line-height: 1.1;
@@ -362,9 +466,13 @@ const to = (n: number) => String(n).padStart(2, '0');
       top: calc(var(--header-h) + var(--r-6));
     }
 
-    .st__navn {
+    .st__arbeider {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--st-luft);
+    }
+
+    .st__navn {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: var(--r-5);
     }
 
     /* With the engine on, one picture stays in place and the sections' own pictures step aside. */
@@ -391,6 +499,18 @@ const to = (n: number) => String(n).padStart(2, '0');
       align-content: center;
       justify-items: center;
       height: calc(100svh - var(--header-h));
+    }
+
+    /* The motif leans a few degrees towards the pointer. */
+    .st__feste {
+      --mx: 0;
+      --my: 0;
+      perspective: 1100px;
+    }
+
+    .st__feste :global(.motiv) {
+      transform: rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -4deg));
+      transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .st__feste :global(.motiv) {

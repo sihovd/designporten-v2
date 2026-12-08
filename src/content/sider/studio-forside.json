@@ -7,7 +7,7 @@
     "etikett": "Designporten Studio",
     "tittel": "Det som ikke finnes.",
     "aksent": "Ennå.",
-    "ingress": "Vi tegner og bygger nettsider, verktøy, 3D og visuell identitet. Rull nedover og følg formene: de samme bitene blir til alt vi lager.",
+    "ingress": "Minispill som reklame, verktøy som sparer tid, reklame folk leker med og nettsider du styrer selv. Rull nedover og følg formene: de samme bitene blir til alt vi lager.",
     "knapp1": "Fortell oss ideen din",
     "knapp2": "Se hva vi lager"
   },
@@ -52,18 +52,99 @@
     "samtale": "En melding, et svar på vei og et skrivefelt.",
     "indeks": "Hopp til del"
   },
+  "tilbudshode": {
+    "etikett": "Dette kan du bestille",
+    "tittel": "Fire ting vi kan lage for deg"
+  },
+  "tilbud": [
+    {
+      "tittel": "Minispill som reklame",
+      "tekst": "Folk husker det de har spilt. Et lite spill med logoen din i midten og en premie til slutt gir kundene ti sekunder moro, og deg oppmerksomheten deres.",
+      "eksempel": "Prøv selv. Dette er et eksempel, uten premie.",
+      "lenke": ""
+    },
+    {
+      "tittel": "Programvare som sparer et steg",
+      "tekst": "Finn det ene steget som stjeler tid hver uke, og la et lite verktøy ta det. Ikke et stort system, bare jobben gjort.",
+      "eksempel": "Eksempel: I Sign Forge laster du opp en navneliste og får alle skiltene på én gang, i stedet for å lage ett og ett.",
+      "lenke": "Åpne Sign Forge"
+    },
+    {
+      "tittel": "Reklame som engasjerer",
+      "tekst": "Reklame folk gjør noe med, ikke bare ser på: en side som svarer når du ruller, en figur du kan dra i, en kampanje du kan leke med.",
+      "eksempel": "Eksempel: Du har nettopp rullet gjennom en. Formene øverst på siden følger deg hele veien.",
+      "lenke": "Se den en gang til"
+    },
+    {
+      "tittel": "Nettside med CMS og CRM",
+      "tekst": "En nettside du styrer selv. Med CMS endrer du tekster, bilder og produkter uten å ringe noen. Med CRM havner henvendelser og kunder på ett sted, i samme løsning.",
+      "eksempel": "Eksempel: Designporten.no er bygget slik, med egen publisering, nettbutikk og medlemskontoer.",
+      "lenke": "Se Designporten Print"
+    }
+  ],
+  "spill": {
+    "merke": "Eksempel",
+    "hjelp": "10 sekunder. Treff portalen så mange ganger du kan.",
+    "start": "Start spillet",
+    "igjen": "Prøv igjen",
+    "mal": "Treff portalen",
+    "resultat": "treff på 10 sekunder. Sånn kan en kampanje føles, med logoen din i midten."
+  },
   "prosjekter": {
-    "etikett": "Prosjekter",
-    "tittel": "Noe av det vi bygger",
-    "merknad": "Beskrivelser og bilder legges inn når de er klare til å vises.",
+    "etikett": "Tidligere arbeider",
+    "tittel": "Noe av det vi har bygget",
+    "paVei": "På vei",
+    "merknad": "Beskrivelser og bilder legges inn når prosjektene er klare til å vises.",
     "lenke": "Alle prosjekter"
   },
-  "prosjektliste": [
-    { "navn": "CityForge" },
-    { "navn": "PolyForge" },
-    { "navn": "PatternForge" },
-    { "navn": "Kartmotoren" }
+  "arbeider": [
+    {
+      "navn": "Sign Forge",
+      "tekst": "Skiltgenerator i nettleseren. Bygg skilt lag for lag med tekst, former og egne SVG-filer, og få filer klare for 3D-printeren.",
+      "lenke": "Åpne Sign Forge"
+    },
+    {
+      "navn": "Vectorium",
+      "tekst": "Gjør et bilde eller en logo om til en ren vektor. Alt skjer i nettleseren, og bildet lastes ikke opp.",
+      "lenke": "Åpne Vectorium"
+    },
+    {
+      "navn": "Form Forge",
+      "tekst": "Parametriske former med silhuett, mønster og vridning. Først ut: lampeskjermer.",
+      "lenke": "Åpne Form Forge"
+    },
+    {
+      "navn": "Designporten.no",
+      "tekst": "Nettsiden du er på: nettbutikk, medlemskontoer og egen publisering i én løsning.",
+      "lenke": "Se Designporten Print"
+    }
   ],
+  "prosjektliste": [
+    {
+      "navn": "CityForge"
+    },
+    {
+      "navn": "PolyForge"
+    },
+    {
+      "navn": "PatternForge"
+    },
+    {
+      "navn": "Kartmotoren"
+    }
+  ],
+  "kalkulator": {
+    "etikett": "Prisanslag",
+    "tittel": "Hva koster det?",
+    "tekst": "Velg hva du trenger, så ser du et anslag med en gang.",
+    "hva": "Hva trenger du?",
+    "tillegg": "Tillegg",
+    "anslag": "Anslag, eks. mva.",
+    "tom": "Velg minst én ting over",
+    "forbehold": "Anslaget bygger på hva lignende byråer og frilansere oppgir. Det er ikke et tilbud. Du får en fast pris når vi har snakket sammen.",
+    "utkast": "Utkast: tallene er markedsanslag og er ikke godkjent ennå.",
+    "knapp": "Send forespørsel med dette anslaget"
+  },
   "kontakt": {
     "etikett": "Kontakt",
     "tittel": "Fortell oss ideen din",

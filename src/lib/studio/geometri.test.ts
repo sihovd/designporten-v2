@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attributter, blandet, linje, rekt, sirkel, sti, tall } from './geometri';
+import { LINJEFLATE, hoyde, linjefamilie } from './linjer';
 import { ANTALL, ELEMENTER, alleScener, scene } from './scener';
 
 describe('Studio-motivets geometri', () => {
@@ -67,5 +68,26 @@ describe('Studio-motivets geometri', () => {
     const rund = attributter(scene(2, { runding: 1 })[8]!).d;
     const kantet = attributter(scene(2, { runding: 0 })[8]!).d;
     expect(rund).not.toBe(kantet);
+  });
+});
+
+describe('Linjene bak Studio-siden', () => {
+  const valg = { antall: 9, avstand: 34, senter: 250, fall: 260, fase: 0.3 };
+
+  it('tegner én sammenhengende kurve per linje, over hele bredden', () => {
+    const linjer = linjefamilie(valg);
+    expect(linjer).toHaveLength(9);
+    for (const d of linjer) {
+      expect(d.startsWith('M-80 ')).toBe(true);
+      expect(d).not.toMatch(/NaN|Z/);
+    }
+  });
+
+  it('holder linjene i samme rekkefølge, så de aldri krysser hverandre i en bunt', () => {
+    for (let x = 0; x <= LINJEFLATE.b; x += 40) {
+      for (let i = 1; i < valg.antall; i++) {
+        expect(hoyde(i, x, valg)).toBeGreaterThan(hoyde(i - 1, x, valg));
+      }
+    }
   });
 });

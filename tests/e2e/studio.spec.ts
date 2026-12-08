@@ -217,3 +217,137 @@ test.describe('Studio-forsiden: motivet', () => {
     await expect(skjema.getByRole('button', { name: 'Send meldingen' })).toBeVisible();
   });
 });
+
+test.describe('Studio-forsiden: tilbud, kalkulator og bevegelse', () => {
+  test('viser de fire tilbudene, og eksemplene lenker til sider som finnes', async ({ page, request }) => {
+    await page.goto('/studio/');
+    const rader = page.locator('#tilbud [data-tilbud]');
+    await expect(rader).toHaveCount(4);
+    await expect(page.locator('#tilbud')).toContainText('CRM');
+    const lenker = await page
+      .locator('#tilbud a[href^="/"], #arbeider a[href^="/"]')
+      .evaluateAll((a) => a.map((el) => (el as HTMLAnchorElement).getAttribute('href')!));
+    expect(lenker.length).toBeGreaterThanOrEqual(5);
+    for (const href of new Set(lenker)) {
+      expect((await request.get(href)).status(), href).toBe(200);
+    }
+  });
+
+  test('eksempelspillet kan spilles med mus og tastatur', async ({ page }) => {
+    await page.goto('/studio/');
+    const spill = page.locator('[data-spill]');
+    const mal = spill.locator('[data-spill-mal]');
+    await expect(mal).toBeDisabled();
+    await spill.locator('[data-spill-start]').click();
+    await expect(mal).toBeEnabled();
+    await expect(mal).toBeFocused();
+    await mal.click();
+    await page.keyboard.press('Enter');
+    await expect(spill.locator('[data-spill-teller]')).toContainText('2 treff');
+    // the target stays inside the field
+    const inne = await spill.evaluate((el) => {
+      const b = el.querySelector('.spill__bane')!.getBoundingClientRect();
+      const m = el.querySelector('[data-spill-mal]')!.getBoundingClientRect();
+      return m.left >= b.left && m.right <= b.right && m.top >= b.top && m.bottom <= b.bottom;
+    });
+    expect(inne).toBe(true);
+  });
+
+  test('kalkulatoren gir et anslag og sender valgene til skjemaet uten å slette det besøkende har skrevet', async ({
+    page,
+  }) => {
+    await page.goto('/studio/');
+    const kalk = page.locator('[data-kalk]');
+    const sum = kalk.locator('[data-kalk-sum]');
+    const send = kalk.locator('[data-kalk-send]');
+    await expect(send).toBeDisabled();
+    await expect(kalk.locator('.kalk__utkast')).toBeVisible();
+    const rad = kalk.locator('[data-kalk-rad]', { hasText: 'Nettside med CMS' });
+    await expect(rad.getByRole('radio').first()).toBeHidden();
+    await rad.getByRole('checkbox').check();
+    await expect(sum).toHaveText(/30\s000 kr – 44\s000 kr/);
+    await rad.getByRole('radio', { name: /Middels/ }).check();
+    await kalk.getByRole('checkbox', { name: /CRM/ }).check();
+    await expect(sum).toHaveText(/102\s000 kr – 150\s000 kr/);
+    await expect(kalk.locator('[data-kalk-maned]')).toBeHidden();
+    await kalk.getByRole('checkbox', { name: /Drift/ }).check();
+    await expect(kalk.locator('[data-kalk-maned]')).toHaveText(/1\s500 kr i måneden/);
+
+    const felt = page.locator('#studio-skjema-beskrivelse');
+    await felt.fill('Vi er en liten kafé.');
+    await send.click();
+    await expect(felt).toBeFocused();
+    await expect(felt).toHaveValue(/Nettside med CMS: middels/);
+    await expect(felt).toHaveValue(/Tillegg: CRM i samme løsning/);
+    await expect(felt).toHaveValue(/Vi er en liten kafé\.$/);
+    // a second press does not repeat the lines
+    await send.click();
+    expect(((await felt.inputValue()).match(/priskalkulatoren/g) ?? []).length).toBe(1);
+
+    await rad.getByRole('checkbox').uncheck();
+    await expect(send).toBeDisabled();
+  });
+
+  test('linjene driver med rullingen og står stille med redusert bevegelse', async ({ page, browser }) => {
+    const driv = (p: Page) =>
+      p.evaluate(() => {
+        scrollTo(0, document.documentElement.scrollHeight);
+        return new Promise<string>((ferdig) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              ferdig(getComputedStyle(document.querySelector('.linjer__svg > g')!).transform),
+            ),
+          ),
+        );
+      });
+    await page.goto('/studio/');
+    await expect(page.locator('.linjer')).toHaveAttribute('aria-hidden', 'true');
+    expect(await driv(page)).not.toBe('none');
+
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    expect(await driv(side)).toBe('none');
+    await rolig.close();
+  });
+
+  test('siden svarer på pekeren, og på et trykk', async ({ page, isMobile }) => {
+    await page.goto('/studio/');
+    const linjer = page.locator('.linjer');
+    const ring = page.locator('[data-trykkring]');
+    if (isMobile) {
+      await page.touchscreen.tap(300, 200);
+    } else {
+      await page.mouse.move(1200, 150);
+      await expect
+        .poll(() => linjer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')))
+        .not.toBe('');
+      const knapp = page.locator('[data-magnet]').first();
+      const b = (await knapp.boundingBox())!;
+      await page.mouse.move(b.x + b.width + 30, b.y + b.height / 2);
+      await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).not.toBe('');
+      await page.mouse.move(5, 5);
+      await expect.poll(() => knapp.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+      await page.mouse.click(600, 300);
+    }
+    await expect(ring).toHaveClass(/er-i-gang/);
+    expect(await ring.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+    await expect
+      .poll(() => linjer.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')))
+      .not.toBe('');
+  });
+
+  test('med redusert bevegelse rører ingenting seg etter pekeren', async ({ browser }) => {
+    const rolig = await browser.newContext({ reducedMotion: 'reduce' });
+    const side = await rolig.newPage();
+    await side.goto('/studio/');
+    await side.mouse.move(400, 200);
+    await side.mouse.click(400, 200);
+    await side.waitForTimeout(200);
+    expect(
+      await side.locator('.linjer').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--mx')),
+    ).toBe('');
+    await expect(side.locator('[data-trykkring]')).not.toHaveClass(/er-i-gang/);
+    await rolig.close();
+  });
+});
