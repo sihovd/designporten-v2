@@ -3,7 +3,8 @@
  * (docs/design/studio.md, «The rift»). Side.astro has already put the canvas in
  * the new page and is holding the picture of the Print page; this module moves
  * the two page pictures and draws the tear and the two rooms, 4 seconds, then leaves
- * nothing behind. Any press, key or scroll goes straight to the page.
+ * nothing behind. Any press, key or scroll goes straight to the page
+ * (Side.astro listens, from before this module is here).
  */
 import { kamera, sidematrise, synlig, VARIGHET, type Flate } from './bane';
 import { hentRom } from './rom';
@@ -43,14 +44,7 @@ function flateAv(): Flate {
 
 async function spill(rift: Rift): Promise<void> {
   const { overgang } = rift;
-  // from the first moment, also while the studio is being fetched
   const hopp = () => overgang.skipTransition();
-  const hendelser = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
-  for (const h of hendelser) addEventListener(h, hopp, { passive: true });
-  const slutt = () => {
-    for (const h of hendelser) removeEventListener(h, hopp);
-  };
-  overgang.finished.then(slutt, slutt);
 
   const bit = hentUtsnitt();
   const rom = await Promise.race([

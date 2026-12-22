@@ -121,7 +121,18 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
         setTimeout(function () {
           if (window.dpRift && !window.dpRift.startet) avbryt();
         }, 1500);
+        // any press, key or scroll skips it, from the first moment
+        const hopp = function () {
+          vt.skipTransition();
+        };
+        const hendelser = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+        hendelser.forEach(function (h) {
+          window.addEventListener(h, hopp, { passive: true });
+        });
         const ferdig = function () {
+          hendelser.forEach(function (h) {
+            window.removeEventListener(h, hopp);
+          });
           lerret.remove();
           delete window.dpRift;
         };
