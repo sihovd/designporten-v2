@@ -172,7 +172,7 @@ The turn never changes direction, and every movement is averaged over a short wi
 
 - `src/scripts/rift/bane.ts` is the camera path and the two page matrices (pure, unit tested), `tegner.ts` the WebGL program that draws the tear and Print's room, `rom.ts` the studio, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
 - **The studio** is a real 3D model with its light baked into one picture (`src/assets/rift/`), so the phone only has to look colours up. Source and how to make it again: `verktoy/studiorom/`. On a narrow page the side screens move closer to the middle one.
-- `forvarm.ts` fetches the model (about half a megabyte) on the Print pages when they are idle; not with data saving, on slow lines or with reduced motion. If it is not there within a second, the short transition is used.
+- `forvarm.ts` fetches the model (about 0.7 MB) on the Print pages when they are idle; not with data saving, on slow lines or with reduced motion. If it is not there within a second, the short transition is used.
 - It runs on the browser's own cross-document page transition, so the two pages are the real ones, and the navigation is not held back: the Studio page loads first and then the sequence plays. `Side.astro` holds the Print picture until the script is there, at most 1.5 s.
 - **Any press, key or scroll skips it.** Back and forward use the short transition. Reduced motion changes the page at once.
 - Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 5.5 seconds the page is shown regardless.

@@ -1,5 +1,5 @@
 /**
- * On the Print pages: fetches the studio behind the rift (about half a megabyte)
+ * On the Print pages: fetches the studio behind the rift (about 0.7 MB)
  * when the page is done and idle, so that the way to Studio starts at once.
  * Skipped where the rift is not shown, on slow lines and with data saving.
  */
