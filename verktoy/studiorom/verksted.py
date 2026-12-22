@@ -6,7 +6,7 @@ middle of the screen on the bench, which is the Print page itself.
 import math
 import random
 
-from rom import BORD, C, D, GULV, boks, dreid, hus, kopp, mat, plante, stang, stoff, tre, BLADER, lover_ferdig
+from rom import BORD, C, D, GULV, boks, dreid, hus, kopp, mat, plante, stang, nett, stoff, tre, BLADER, bilde, lover_ferdig
 
 VEGG = 0.62
 TAK = 1.62
@@ -45,8 +45,6 @@ def printer(S, c, farge, ting):
 
 def vase(c, farge, h=0.16, r=0.05, vri=0.9, tenner=14, n=84):
     """A twisted, fluted vase, the kind that is only made by printing."""
-    from rom import nett
-
     p, f = [], []
     m = 16
     for j in range(m + 1):
@@ -67,7 +65,6 @@ def vase(c, farge, h=0.16, r=0.05, vri=0.9, tenner=14, n=84):
 
 def knute(c, farge, r=0.055, tykk=0.016):
     """A printed trefoil knot."""
-    from rom import nett
     from mathutils import Vector
 
     n, m = 72, 10
@@ -112,7 +109,79 @@ def verktoy(S, x, z, slag):
         boks((x, y, z - 0.12), (0.032, 0.004, 0.30), S['stal'], 1.4)
 
 
-def verksted():
+def storprinter(S, x, y, z, farge, ting):
+    """A closed printer against the left wall: open towards the room, with light on inside."""
+    d, b, h, t = 0.46, 0.50, 0.56, 0.03
+    for v in (-1, 1):
+        boks((x, y + v * (b - t) / 2, z + h / 2), (d, t, h), S['ramme'], 1.4, kant=0.004)
+    boks((x, y, z + 0.05), (d, b, 0.10), S['ramme'], 1.4, kant=0.004)
+    boks((x, y, z + h - 0.03), (d, b, 0.06), S['ramme'], 1.4, kant=0.004)
+    boks((x - d / 2 + 0.01, y, z + h / 2), (0.02, b, h), S['bak'], 1.0)
+    boks((x + 0.16, y, z + h - 0.064), (0.02, 0.34, 0.008), S['ror'], 0.8)
+    boks((x + d / 2 + 0.003, y - 0.13, z + 0.052), (0.006, 0.13, 0.055), mat('panel', (0.35, 0.75, 1.0), glod=2.5), 1.2)
+    boks((x, y, z + 0.135), (0.32, 0.34, 0.014), S['svart'], 1.4)
+    stang((x, y - 0.22, z + 0.38), (x, y + 0.22, z + 0.38), 0.008, S['stal'], 8)
+    boks((x + 0.02, y + 0.03, z + 0.365), (0.06, 0.06, 0.08), S['lilla'], 1.6, kant=0.005)
+    ting((x + 0.01, y, z + 0.142), farge)
+    spole(S, (x - 0.06, y - 0.09, z + h + 0.105), farge, 0.105, 'y')
+    spole(S, (x - 0.06, y + 0.07, z + h + 0.105), S['krem'], 0.105, 'y')
+
+
+def eske(S, c, s, tape='y'):
+    """A taped cardboard box ready to be sent."""
+    x, y, z = c
+    boks((x, y, z + s[2] / 2), s, S['papp'], 1.0, kant=0.004)
+    if tape == 'y':
+        boks((x, y, z + s[2] / 2), (0.05, s[1] + 0.003, s[2] + 0.003), S['tape'], 0.9)
+    else:
+        boks((x, y, z + s[2] / 2), (s[0] + 0.003, 0.05, s[2] + 0.003), S['tape'], 0.9)
+
+
+def pakkevegg(S, skog):
+    """The left wall, which the camera sweeps past on its way in from Studio: window, printers, orders to send."""
+    v = -2.5
+    # window to the same winter day as in the studio, so it feels like the same house
+    y0, y1, z0, z1 = -2.35, -0.75, 0.42, 1.36
+    o = nett('ute', [(v + 0.004, y0, z0), (v + 0.004, y1, z0), (v + 0.004, y1, z1), (v + 0.004, y0, z1)], [(0, 1, 2, 3)],
+             mat('ute', (0, 0, 0), noder=bilde(skog, 1.6)), 1.1)
+    l = o.data.uv_layers.new(name='bilde')
+    for i, k in enumerate([(0.1, 0.12), (0.62, 0.12), (0.62, 0.75), (0.1, 0.75)]):
+        l.data[i].uv = k
+    for i in range(4):
+        y = y0 + (y1 - y0) * i / 3
+        boks((v + 0.03, y, (z0 + z1) / 2), (0.06, 0.06 if i % 3 == 0 else 0.035, z1 - z0 + 0.06), S['ramme'], 0.9)
+    for z in (z0, z1):
+        boks((v + 0.03, (y0 + y1) / 2, z), (0.06, y1 - y0 + 0.06, 0.06), S['ramme'], 0.9)
+    boks((v + 0.09, (y0 + y1) / 2, z0 - 0.04), (0.18, y1 - y0 + 0.12, 0.03), S['tre'], 1.0)
+    # low bench along the wall
+    b0, b1 = -2.55, -0.45
+    boks((v + 0.31, (b0 + b1) / 2, BORD - 0.025), (0.60, b1 - b0, 0.05), S['tre'], 1.6, kant=0.004)
+    for y in (b0 + 0.05, (b0 + b1) / 2, b1 - 0.05):
+        for x in (v + 0.06, v + 0.56):
+            boks((x, y, (GULV + BORD - 0.05) / 2), (0.05, 0.05, BORD - 0.05 - GULV), S['ramme'], 0.6)
+    boks((v + 0.31, (b0 + b1) / 2, GULV + 0.16), (0.54, b1 - b0 - 0.05, 0.03), S['tre'], 0.8)
+    for i, (y, b, h) in enumerate([(-2.30, 0.34, 0.26), (-1.92, 0.30, 0.20), (-1.30, 0.36, 0.28), (-0.90, 0.34, 0.22)]):
+        eske(S, (v + 0.32, y, GULV + 0.175), (0.40, b, h), 'xy'[i % 2])
+    storprinter(S, v + 0.30, -1.98, BORD, S['oransje'], lambda c, f: vase(c, f, 0.19, 0.075, 1.1))
+    storprinter(S, v + 0.30, -1.38, BORD, S['bla'], lambda c, f: knute((c[0], c[1], c[2] - 0.004), f, 0.085, 0.025))
+    vase((v + 0.36, -0.98, BORD), S['lilla'], 0.27, 0.085, 1.3)
+    vase((v + 0.22, -0.80, BORD), S['krem'], 0.20, 0.065, -0.9)
+    vase((v + 0.40, -0.68, BORD), S['oransje'], 0.15, 0.055, 0.7)
+    # shelf with finished things, between the window and the bench by the tool wall
+    for z in (0.40, 0.80):
+        boks((v + 0.12, -0.08, z), (0.24, 0.96, 0.025), S['tre'], 1.2)
+    for y, z, f, h in ((-0.46, 0.4125, 'lyslilla', 0.22), (-0.02, 0.4125, 'bla', 0.17), (0.28, 0.8125, 'lilla', 0.24), (-0.36, 0.8125, 'krem', 0.18)):
+        vase((v + 0.12, y, z), S[f], h, h * 0.34, 1.0 if h > 0.2 else -1.0)
+    knute((v + 0.12, -0.24, 0.4125), S['oransje'], 0.07, 0.02)
+    knute((v + 0.12, -0.08, 0.8125), S['bla'], 0.075, 0.022)
+    hus((v + 0.12, 0.24, 0.4125), (0.16, 0.13, 0.08), S['krem'], 0.3)
+    # orders to be sent, stacked in the gap beside the long bench
+    eske(S, (v + 0.17, -0.10, GULV), (0.29, 0.42, 0.36), 'x')
+    eske(S, (v + 0.16, -0.12, GULV + 0.36), (0.26, 0.34, 0.24), 'x')
+    eske(S, (v + 0.15, -0.08, GULV + 0.60), (0.22, 0.24, 0.16), 'x')
+
+
+def verksted(skog):
     random.seed(3)
     S = stoff()
     BLADER.clear()
@@ -130,6 +199,8 @@ def verksted():
         bla=mat('p_bla', (0.03, 0.30, 0.62), 0.4),
         oransje=mat('p_oransje', (0.85, 0.24, 0.03), 0.4),
         krem=mat('p_krem', (0.80, 0.75, 0.66), 0.6),
+        papp=mat('papp', (0.50, 0.33, 0.18), 0.85),
+        tape=mat('tape', (0.62, 0.50, 0.34), 0.35),
         ror=mat('ror', (0.96, 0.97, 1.0), glod=9.0),
     )
     x0, x1, y0 = -2.5, 2.5, -3.2
@@ -199,6 +270,8 @@ def verksted():
             boks((-0.178 + k * 0.0274, -0.158 - r * 0.028, BORD + 0.021), (0.023, 0.023, 0.007), S['krem'], 1.0, uten=('-z',))
     kopp(S, (-0.30, 0.16, BORD), 0.042, 0.10, 7)
     plante(S, (0.40, 0.34, BORD), 0.07, 0.11, 46, 0.12)
+
+    pakkevegg(S, skog)
 
     # behind the visitor: what is seen back through the rift, and round the edges
     for x in (-1.3, 0.0, 1.3):

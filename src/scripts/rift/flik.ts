@@ -1,5 +1,5 @@
 /**
- * The scrap of the Print page that tears loose and dangles by a thread in the
+ * The scrap of the old page that tears loose and dangles by a thread in the
  * rift (docs/design/studio.md, «The rift»). It is a small mesh with a real
  * picture of that bit of the page on it (utsnitt.ts). One draw call on top of the tear.
  */
@@ -120,7 +120,7 @@ export function lagFlik(gl: WebGL2RenderingContext, program: WebGLProgram, bit: 
   };
   return {
     tegn(k, flate, t, settRift) {
-      // hangs on Print's side; gone from view once the camera is past it
+      // hangs on the first side; gone from view once the camera is past it
       if (t < FLIK_LOS || k.z < Math.min(flate.bredde, flate.hoyde) * 0.08) return;
       gl.useProgram(program);
       settRift(program);

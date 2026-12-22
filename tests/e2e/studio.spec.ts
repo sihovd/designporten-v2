@@ -56,24 +56,29 @@ test.describe('Designporten Studio', () => {
     await expect(page.locator('.i-overgang')).toHaveCount(0);
   });
 
-  test('riften fra Print til Studio kan hoppes over og etterlater ingenting', async ({ page }) => {
-    await page.goto('/');
-    const omrade = page.getByRole('navigation', { name: 'Område', exact: true });
-    await omrade.getByRole('link', { name: 'Studio' }).click();
-    await expect(page).toHaveURL(/\/studio\/$/);
-    await expect(page.locator('html > .rift-lerret')).toHaveCount(1);
-    await page.keyboard.press('Shift');
-    await expect(page.locator('.rift-lerret')).toHaveCount(0, { timeout: 1500 });
-    expect(await page.evaluate(() => 'dpRift' in window)).toBe(false);
-    // the page itself works straight away
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    // back and forward never replay it
-    await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-    await page.goForward();
-    await expect(page).toHaveURL(/\/studio\/$/);
-    await expect(page.locator('.rift-lerret')).toHaveCount(0);
-  });
+  for (const [fra, til, sti, adresse] of [
+    ['Print', 'Studio', '/', /\/studio\/$/],
+    ['Studio', 'Print', '/studio/', /:\d+\/$/],
+  ] as const) {
+    test(`riften fra ${fra} til ${til} kan hoppes over og etterlater ingenting`, async ({ page }) => {
+      await page.goto(sti);
+      const omrade = page.getByRole('navigation', { name: 'Område', exact: true });
+      await omrade.getByRole('link', { name: til }).click();
+      await expect(page).toHaveURL(adresse);
+      await expect(page.locator('html > .rift-lerret')).toHaveCount(1);
+      await page.keyboard.press('Shift');
+      await expect(page.locator('.rift-lerret')).toHaveCount(0, { timeout: 1500 });
+      expect(await page.evaluate(() => 'dpRift' in window)).toBe(false);
+      // the page itself works straight away
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // back and forward never replay it
+      await page.goBack();
+      await expect(page).not.toHaveURL(adresse);
+      await page.goForward();
+      await expect(page).toHaveURL(adresse);
+      await expect(page.locator('.rift-lerret')).toHaveCount(0);
+    });
+  }
 
   test('med redusert bevegelse byttes siden uten rift', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

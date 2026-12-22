@@ -189,8 +189,8 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     for (const a of valg) {
       a.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        // the rift takes a picture of this page, so there the marker is in place at once
-        if (a.dataset.omradeLenke === 'studio') bytte.classList.add('hd__omrade--straks');
+        // the rift takes a picture of this page, so the marker is in place at once
+        bytte.classList.add('hd__omrade--straks');
         legg(a);
       });
     }

@@ -1,14 +1,14 @@
 /**
- * The rift from Print to Studio (docs/design/studio.md, «The rift»): where the
- * camera is, and where that puts the two pages.
+ * The rift between Print and Studio (docs/design/studio.md, «The rift»): where
+ * the camera is, and where that puts the two pages. The same way both ways.
  *
- * Print is the front of a thick block of printed layers and Studio is its
- * back. The camera slides through a tear in the block, turns half way round
+ * The page that is left (`fra`) is the front of a thick block of printed layers
+ * and the page that is opened (`til`) is its back. The camera slides through a tear in the block, turns half way round
  * and stops exactly as far behind the block as it started in front of it, so
- * the first frame is the Print page and the last one is the Studio page.
+ * the first frame is the old page and the last one is the new page.
  *
- * World: x right, y down, z towards the visitor, CSS pixels. Print lies in
- * z = 0 and Studio in z = −tykkelse. Pure arithmetic, no DOM.
+ * World: x right, y down, z towards the visitor, CSS pixels. The old page lies
+ * in z = 0 and the new one in z = −tykkelse. Pure arithmetic, no DOM.
  */
 
 /** The whole sequence, in milliseconds (Sivert, 2026-12-22: a calmer turn, and more of the room). */
@@ -16,6 +16,10 @@ export const VARIGHET = 4000;
 
 /** How much the tear leans; the camera rolls the same amount on its way through. */
 export const HELNING = 0.24;
+
+/** The two pages, and the room each of them is a screen in. */
+export type Side = 'fra' | 'til';
+export type Omrade = 'print' | 'studio';
 
 export interface Flate {
   bredde: number;
@@ -26,7 +30,7 @@ export interface Kamera {
   x: number;
   y: number;
   z: number;
-  /** Turn about the vertical axis, 0 towards Print and −π towards Studio. */
+  /** Turn about the vertical axis, 0 towards the old page and −π towards the new one. */
   sving: number;
   rull: number;
 }
@@ -89,15 +93,15 @@ export function flyt(punkter: readonly (readonly [number, number])[], t: number)
 /**
  * The camera at time t, 0–1: one unbroken movement. It drifts forward and a little
  * to the side, turns the whole way round while it is between the walls, backs
- * out into the studio, and lets Studio come up and fill the view. The turn never changes direction.
+ * out into the other room, and lets the new page come up and fill the view. The turn never changes direction.
  */
 export function kamera(t: number, flate: Flate): Kamera {
   const f = brennvidde(flate);
   const T = tykkelse(flate);
   const bred = flate.bredde > flate.hoyde;
-  // furthest out: about 1 m from Print's screen and 2.4 m from Studio's
-  const uteP = bred ? 2.3 : 2.5;
-  const uteS = bred ? 5.6 : 4.8;
+  // furthest out: about 1 m from the old page's screen and 2.4 m from the new one's
+  const uteFra = bred ? 2.3 : 2.5;
+  const uteTil = bred ? 5.6 : 4.8;
   const pkt = (...p: [number, number][]) => flyt(p, t);
   return {
     x: pkt(
@@ -112,15 +116,15 @@ export function kamera(t: number, flate: Flate): Kamera {
     y: pkt([0, 0], [0.14, -f * 0.12], [0.31, 0], [0.4, 0], [0.7, -f * 0.36], [0.78, -f * 0.34], [1, 0]),
     z: pkt(
       [0, f],
-      [0.15, f * uteP],
-      [0.2, f * uteP * 0.92],
+      [0.15, f * uteFra],
+      [0.2, f * uteFra * 0.92],
       [0.33, 0],
       [0.39, -T - f * 0.35],
-      [0.64, -T - f * uteS],
-      [0.79, -T - f * uteS * 0.97],
+      [0.64, -T - f * uteTil],
+      [0.79, -T - f * uteTil * 0.97],
       [1, -T - f],
     ),
-    // one calm half turn: it begins in the rift and goes on through the studio
+    // one calm half turn: it begins in the rift and goes on in the other room
     sving: -pkt(
       [0, 0],
       [0.14, 0.1],
@@ -147,7 +151,7 @@ const mykt = (a: number, b: number, t: number) => {
 export interface Revne {
   /** How much of its height the tear has run, 0 to 1. */
   lengde: number;
-  /** Opening at Print's face and at Studio's, 0 to 1. */
+  /** Opening at the old page's face and at the new one's, 0 to 1. */
   bredde: readonly [number, number];
   /** 1 until that face is printed shut again. */
   apen: readonly [number, number];
@@ -169,7 +173,7 @@ export function revne(t: number): Revne {
 /** Steady light through the tear, 0 to 1. */
 export const skinn = (t: number) => mykt(0.04, 0.1, t) * (1 - mykt(0.74, 0.92, t));
 
-/** How far the workshop's lamps go down while the light comes through the page, 0 to 1. */
+/** How far the lamps in the first room go down while the light comes through the page, 0 to 1. */
 export const dempet = (t: number) => mykt(0.02, 0.1, t) * (1 - mykt(0.7, 0.9, t));
 
 /**
@@ -189,12 +193,12 @@ export function rotasjon({ sving, rull }: Kamera): Rotasjon {
 }
 
 /** `matrix3d(…)` for an element that fills the view, seen by the camera with its plane at z. */
-export function sidematrise(k: Kamera, flate: Flate, side: 'print' | 'studio'): string {
+export function sidematrise(k: Kamera, flate: Flate, side: Side): string {
   const f = brennvidde(flate);
   const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = rotasjon(k);
   // the back of the block is the page turned half round
-  const v = side === 'print' ? 1 : -1;
-  const z = (side === 'print' ? 0 : -tykkelse(flate)) - k.z;
+  const v = side === 'fra' ? 1 : -1;
+  const z = (side === 'fra' ? 0 : -tykkelse(flate)) - k.z;
   // column by column; the fourth row divides by the depth in front of the camera (−z) over f
   const kolonne = (x: number, y: number, dybde: number) => [x, y, dybde, -dybde / f];
   const tall = [
@@ -210,12 +214,12 @@ export function sidematrise(k: Kamera, flate: Flate, side: 'print' | 'studio'): 
  * Whether the page can be drawn: the camera is on its own side of the block, and
  * no part of it reaches behind the camera (browsers draw that differently).
  */
-export function synlig(k: Kamera, flate: Flate, side: 'print' | 'studio'): boolean {
+export function synlig(k: Kamera, flate: Flate, side: Side): boolean {
   const n = brennvidde(flate) * 0.03;
-  const dybde = side === 'print' ? k.z : -tykkelse(flate) - k.z;
+  const dybde = side === 'fra' ? k.z : -tykkelse(flate) - k.z;
   if (dybde < n) return false;
   // depth of the page's two vertical edges in front of the camera
-  const fram = side === 'print' ? Math.cos(k.sving) : -Math.cos(k.sving);
+  const fram = side === 'fra' ? Math.cos(k.sving) : -Math.cos(k.sving);
   const kant = (x: number) => (x - k.x) * Math.sin(k.sving) + dybde * fram;
   return Math.min(kant(-flate.bredde / 2), kant(flate.bredde / 2)) > n;
 }

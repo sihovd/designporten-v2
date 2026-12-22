@@ -5,7 +5,7 @@
  * the desk, so that screen's frame and stand are made here, in the shape of the
  * page. Each room is drawn to a texture that the rift's own program looks up.
  */
-import { brennvidde, rotasjon, tykkelse, type Flate, type Kamera } from './bane';
+import { brennvidde, rotasjon, tykkelse, type Flate, type Kamera, type Side } from './bane';
 
 export interface Romdata {
   punkter: Int16Array;
@@ -19,7 +19,7 @@ export interface Romdata {
 export const SKJERM = { bredde: 0.62, hoyde: 0.6 };
 const BORD = -0.38;
 
-/** CSS pixels per metre in the studio. */
+/** CSS pixels per metre in the rooms. */
 export const meter = (f: Flate) => Math.max(f.bredde / SKJERM.bredde, f.hoyde / SKJERM.hoyde);
 
 /** Unpacks rom.bin: three counts, then x, y and z (quarter millimetres), atlas u and v, triangles, groups. */
@@ -78,16 +78,14 @@ void main(){
   gl_FragColor=vec4(uSkjerm>.5?vec3(.045,.042,.044)*vAtlas.x:texture2D(uAtlas,vAtlas).rgb,1.);
 }`;
 
-export type Side = 'print' | 'studio';
-
 /** Blender's metres (x right, y away, z up) to clip space, column by column. */
 export function romkamera(k: Kamera, flate: Flate, side: Side): number[] {
   const m = meter(flate);
   const f = brennvidde(flate);
   const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = rotasjon(k);
-  // the studio is turned half round, like the page on its screen
-  const v = side === 'print' ? m : -m;
-  const o = [-k.x, -k.y, (side === 'print' ? 0 : -tykkelse(flate)) - k.z] as const;
+  // the second room is turned half round, like the page on its screen
+  const v = side === 'fra' ? m : -m;
+  const o = [-k.x, -k.y, (side === 'fra' ? 0 : -tykkelse(flate)) - k.z] as const;
   const rad = (a: number, b: number, c: number) =>
     [a * v, -c * v, -b * m, a * o[0] + b * o[1] + c * o[2]] as const;
   const x = rad(xx, xy, xz);
@@ -133,7 +131,7 @@ function skjermramme(flate: Flate): Float32Array {
 }
 
 export interface Rommene {
-  /** Draws one room for this camera; its texture stays in unit 0 (print) or 1 (studio). */
+  /** Draws one room for this camera; its texture stays in unit 0 (fra) or 1 (til). */
   tegn(side: Side, k: Kamera, flate: Flate, bredde: number, hoyde: number): void;
 }
 
@@ -198,7 +196,7 @@ export function lagRommene(
       ferdig: gl.createTexture(),
     };
   };
-  const rom = { print: last(data.print, 0), studio: last(data.studio, 1) };
+  const rom = { fra: last(data.fra, 0), til: last(data.til, 1) };
 
   const skjerm = gl.createVertexArray();
   let skjermpunkter = 0;
@@ -222,7 +220,7 @@ export function lagRommene(
     bredde = b;
     hoyde = h;
     const prover = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
-    for (const { enhet, glatt, farge, dybde, kopi, ferdig } of [rom.print, rom.studio]) {
+    for (const { enhet, glatt, farge, dybde, kopi, ferdig } of [rom.fra, rom.til]) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, glatt);
       gl.bindRenderbuffer(gl.RENDERBUFFER, farge);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, prover, gl.RGBA8, b, h);
@@ -251,7 +249,7 @@ export function lagRommene(
       if (b !== bredde || h !== hoyde) storrelse(b, h);
       const { nett, atlas, antall, type, glatt, kopi } = rom[side];
       const bilde = romkamera(k, flate, side);
-      const bakfra = side === 'print' ? k.z < 0 : k.z > -tykkelse(flate);
+      const bakfra = side === 'fra' ? k.z < 0 : k.z > -tykkelse(flate);
       gl.useProgram(program);
       gl.bindFramebuffer(gl.FRAMEBUFFER, glatt);
       gl.viewport(0, 0, b, h);

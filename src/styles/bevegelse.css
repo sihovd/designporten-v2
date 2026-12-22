@@ -161,9 +161,9 @@ html:active-view-transition-type(omrade)::view-transition-new(root) {
 }
 
 /*
- * Print → Studio through the rift (docs/design/studio.md, «The rift»), 4 s.
+ * Print ⇄ Studio through the rift (docs/design/studio.md, «The rift»), 4 s.
  * src/scripts/rift/start.ts moves the two page pictures and draws the tear on
- * a canvas above them; until it starts, the Print page simply stands still.
+ * a canvas above them; until it starts, the old page simply stands still.
  */
 .rift-lerret {
   position: fixed;

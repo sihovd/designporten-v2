@@ -5,7 +5,6 @@ import '@/styles/base.css';
 import '@/styles/bevegelse.css';
 import Header from '@/components/Header.astro';
 import Rift from '@/components/studio/Rift.astro';
-import RiftForvarm from '@/components/studio/RiftForvarm.astro';
 import Footer from '@/components/Footer.astro';
 import ForesporselModal from '@/components/showroom/skjema/ForesporselModal.astro';
 import { standardDelingsbilde } from '@/lib/ressurser';
@@ -93,17 +92,17 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
         merket = feste;
         vt.finished.then(rydd, rydd);
       };
-      // Print → Studio through the rift (docs/design/studio.md, «The rift»), except with
-      // back and forward and with reduced motion.
+      // Print ⇄ Studio through the rift (docs/design/studio.md, «The rift»), except with
+      // back and forward, with reduced motion and into the workshop, which has its own.
       const gjennomRift = function (aktivering) {
         return (
           aktivering.navigationType !== 'traverse' &&
-          omradeAv(new URL(aktivering.entry.url).pathname) === 'studio' &&
+          new URL(aktivering.entry.url).pathname.indexOf(verkstedSti) !== 0 &&
           'animate' in Element.prototype &&
           !matchMedia('(prefers-reduced-motion: reduce)').matches
         );
       };
-      // Holds the Print picture and makes the canvas; src/scripts/rift/start.ts plays it.
+      // Holds the picture of the old page and makes the canvas; src/scripts/rift/start.ts plays it.
       const forberedRift = function (vt) {
         const lerret = document.createElement('canvas');
         lerret.className = 'rift-lerret';
@@ -141,17 +140,17 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
       window.addEventListener('pageswap', function (e) {
         if (!e.viewTransition || !e.activation || !e.activation.entry) return;
         const til = new URL(e.activation.entry.url).pathname;
-        if (omradeAv(location.pathname) === 'print' && gjennomRift(e.activation)) return;
-        if (omradeAv(til) !== omradeAv(location.pathname)) merk(e.viewTransition, false);
+        if (omradeAv(til) === omradeAv(location.pathname)) return;
+        if (gjennomRift(e.activation)) window.dispatchEvent(new Event('dp:rift'));
+        else merk(e.viewTransition, false);
       });
       window.addEventListener('pageshow', rydd);
       window.addEventListener('pagereveal', function (e) {
         const fra = window.navigation && navigation.activation && navigation.activation.from;
         if (!e.viewTransition || !fra) return;
-        if (e.viewTransition.types && omradeAv(new URL(fra.url).pathname) === 'print') {
-          if (gjennomRift(navigation.activation)) return forberedRift(e.viewTransition);
-        }
-        if (omradeAv(new URL(fra.url).pathname) !== omradeAv(location.pathname)) merk(e.viewTransition, true);
+        if (omradeAv(new URL(fra.url).pathname) === omradeAv(location.pathname)) return;
+        if (e.viewTransition.types && gjennomRift(navigation.activation)) forberedRift(e.viewTransition);
+        else merk(e.viewTransition, true);
       });
       // The portal: showroom → Skaperverksted gets its own page transition.
       window.addEventListener('pagereveal', function (e) {
@@ -175,7 +174,7 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
     </main>
     <Footer />
     <ForesporselModal />
-    {omrade === 'studio' ? <Rift /> : <RiftForvarm />}
+    <Rift />
     <script>
       import { startAvsloringer } from '@/scripts/avslor';
       import { startRulling } from '@/scripts/rulle';

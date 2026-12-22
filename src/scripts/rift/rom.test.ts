@@ -40,13 +40,13 @@ describe('rommene på hver side av riften', () => {
     expect(sum).toBeLessThan(1_500_000);
   });
 
-  it.each(flater.flatMap((f) => (['print', 'studio'] as const).map((side) => ({ ...f, side }))))(
+  it.each(flater.flatMap((f) => (['fra', 'til'] as const).map((side) => ({ ...f, side }))))(
     'skjermen på pulten ligger nøyaktig der siden er ($side, $bredde×$hoyde)',
     ({ side, ...f }) => {
       const m = meter(f);
       expect(f.bredde / m).toBeLessThanOrEqual(SKJERM.bredde + 1e-9);
       expect(f.hoyde / m).toBeLessThanOrEqual(SKJERM.hoyde + 1e-9);
-      for (const t of side === 'print' ? [0, 0.1, 0.2, 0.25] : [0.7, 0.8, 0.9, 1]) {
+      for (const t of side === 'fra' ? [0, 0.1, 0.2, 0.25] : [0.7, 0.8, 0.9, 1]) {
         const k = kamera(t, f);
         const rom = romkamera(k, f, side) as Tall16;
         const s = sidematrise(k, f, side).slice(9, -1).split(',').map(Number) as Tall16;

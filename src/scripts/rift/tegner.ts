@@ -15,9 +15,11 @@ import {
   tykkelse,
   type Flate,
   type Kamera,
+  type Omrade,
+  type Side,
 } from './bane';
 import { flikprogram, lagFlik } from './flik';
-import { lagRommene, ROMPROGRAM, type Romdata, type Side } from './rom';
+import { lagRommene, ROMPROGRAM, type Romdata } from './rom';
 
 const HJORNER = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 
@@ -25,14 +27,14 @@ const HJORNER = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const REVNE = `
 uniform vec2 uFlate;    // the page, CSS pixels
 uniform float uLengde;  // how far the tear has run
-uniform vec2 uBredde, uApen;   // opening at Print's face and at Studio's
+uniform vec2 uBredde, uApen;   // opening at the old page's face and at the new one's
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 // straight pieces between random points: torn, not wavy
 float rev(float x,float fro){ float i=floor(x); return mix(hash(i+fro),hash(i+1.+fro),x-i)*2.-1.; }
 // the same, rounded
 float bol(float x,float fro){ float i=floor(x), r=x-i; return mix(hash(i+fro),hash(i+1.+fro),r*r*(3.-2.*r))*2.-1.; }
 
-// How far inside the tear p is, in pixels (negative in the material). k: 0 Print, 1 Studio.
+// How far inside the tear p is, in pixels (negative in the material). k: 0 old page, 1 new page.
 float hull(vec2 p,float k){
   float c=cos(${HELNING.toFixed(4)}), s=sin(${HELNING.toFixed(4)});
   vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);
@@ -57,9 +59,10 @@ uniform float uPt;     // canvas pixels per CSS pixel
 uniform float uF, uT, uTid;
 uniform vec3 uKam;
 uniform mat3 uRot;     // camera to world
-uniform vec2 uVist;    // whether the browser shows Print and Studio itself
-uniform sampler2D uPrint, uStudio;  // the two rooms, already drawn for this camera (rom.ts)
-uniform float uSkinn, uPuls, uDempet;  // light through the tear, steady and in pulses; Print's lamps going down
+uniform vec2 uVist;    // whether the browser shows the old and the new page itself
+uniform sampler2D uFra, uTil;  // the two rooms, already drawn for this camera (rom.ts)
+uniform float uSkinn, uPuls, uDempet;  // light through the tear, steady and in pulses; the first room's lamps going down
+uniform float uSnudd;   // 1 on the way from Studio to Print: the colours lie the other way
 const float LAG = 40.;   // printed layers through the block
 ${REVNE}
 float mykt(float a,float b,float x){ return smoothstep(a,b,x); }
@@ -67,6 +70,7 @@ float ramme(vec2 p){ vec2 d=uFlate*.5-abs(p); return min(d.x,d.y); }
 
 // Paper at both faces, the two areas' colours through the thickness.
 vec3 lagfarge(float k){
+  k=mix(k,1.-k,uSnudd);
   vec3 papir=vec3(.98,.965,.94), lilla=vec3(.56,.25,1.), bla=vec3(.12,.66,.90), oransje=vec3(1.,.47,.12);
   vec3 c=mix(papir,lilla,mykt(.03,.20,k));
   c=mix(c,bla,mykt(.28,.50,k));
@@ -75,7 +79,7 @@ vec3 lagfarge(float k){
 }
 
 // Light in the air: from a lamp on the far side, through the tear and out into the room
-// the camera is in. fram: 1 out of Print, -1 out of Studio.
+// the camera is in. fram: 1 out of the old page, -1 out of the new one.
 vec3 straaler(vec3 d,float lengde,float fram,float korn){
   float plan=fram>0.?0.:-uT, k=fram>0.?0.:1., m=min(uFlate.x,uFlate.y);
   float rekke=1.5*uF;
@@ -113,7 +117,7 @@ void main(){
   float m=min(uFlate.x,uFlate.y);
   float lys=min(1.,uSkinn+.4*uPuls);
 
-  bool bak=uKam.z<-uT*.5;                // which side the light comes from: Print's room or the studio
+  bool bak=uKam.z<-uT*.5;                // which side the light comes from: the first room or the second
 
   // does the ray meet the block at all?
   vec3 bh=vec3(uFlate*.5+2.,uT*.5+1.), bo=uKam+vec3(0.,0.,uT*.5);
@@ -131,7 +135,8 @@ void main(){
       float dekkR=clamp(.5+ramme(p)/px,0.,1.);
       if(dekkR>0.){
         float h=hull(p,ned?0.:1.);
-        float dekk=dekkR*clamp(.5-h/px,0.,1.);
+        // printed shut: whole, also where a canvas pixel is wider than the seam
+        float dekk=dekkR*max(clamp(.5-h/px,0.,1.),step(ned?uApen.x:uApen.y,0.));
         // light leaking out along the edge
         float gl=.8*exp(-abs(h)/(m*(.006+.02*lys)))*lys;
         float skygge=.34*exp(-max(-h,0.)/(m*.05))*lys*mykt(.02,.3,uBredde.x+uBredde.y);
@@ -185,7 +190,7 @@ void main(){
       }
     }
   }
-  if(igjen>.005) farge+=igjen*(bak?texture2D(uStudio,sted).rgb:texture2D(uPrint,sted).rgb*mix(vec3(1.),vec3(.30,.27,.40),uDempet));
+  if(igjen>.005) farge+=igjen*(bak?texture2D(uTil,sted).rgb:texture2D(uFra,sted).rgb*mix(vec3(1.),vec3(.30,.27,.40),uDempet));
   if(uKam.z>0.) side*=1.-.38*uDempet;
   if(uSkinn+uPuls>.004&&(uKam.z>0.||uKam.z<-uT)){
     float korn=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
@@ -198,7 +203,7 @@ void main(){
 }`;
 
 export interface Tegner {
-  /** `vist`: whether the browser shows Print and Studio itself; otherwise blank paper is drawn. */
+  /** `vist`: whether the browser shows the old and the new page itself; otherwise blank paper is drawn. */
   tegn(k: Kamera, flate: Flate, t: number, vist: readonly [boolean, boolean]): void;
   /** Canvas pixels per CSS pixel; lowered when the phone cannot keep up. */
   settTetthet(tetthet: number): void;
@@ -235,6 +240,7 @@ export function lagTegner(
   lerret: HTMLCanvasElement,
   data: Record<Side, Romdata>,
   bit: TexImageSource | null,
+  fraOmrade: Omrade,
   tving = false,
 ): Tegner | null {
   const gl = lerret.getContext('webgl2', {
@@ -272,11 +278,12 @@ export function lagTegner(
     'uKam',
     'uRot',
     'uVist',
-    'uPrint',
-    'uStudio',
+    'uFra',
+    'uTil',
     'uSkinn',
     'uPuls',
     'uDempet',
+    'uSnudd',
   ]);
   const REVNEN = ['uFlate', 'uLengde', 'uBredde', 'uApen'];
   const revnesteder = new Map([program, ...(fp ? [fp] : [])].map((p) => [p, steder(p, REVNEN)]));
@@ -302,14 +309,15 @@ export function lagTegner(
         gl.uniform2f(s.uApen ?? null, ...r.apen);
       };
       // only the rooms that can be seen: the one the camera is in, and the other while the tear is open
-      if (k.z > -T || r.bredde[0] > 0) rom.tegn('print', k, flate, b, h);
-      if (k.z < 0 || r.lengde > 0) rom.tegn('studio', k, flate, b, h);
+      if (k.z > -T || r.bredde[0] > 0) rom.tegn('fra', k, flate, b, h);
+      if (k.z < 0 || r.lengde > 0) rom.tegn('til', k, flate, b, h);
       gl.useProgram(program);
       gl.bindVertexArray(trekant);
       gl.viewport(0, 0, b, h);
       settRift(program);
-      gl.uniform1i(u.uPrint ?? null, 0);
-      gl.uniform1i(u.uStudio ?? null, 1);
+      gl.uniform1i(u.uFra ?? null, 0);
+      gl.uniform1i(u.uTil ?? null, 1);
+      gl.uniform1f(u.uSnudd ?? null, fraOmrade === 'studio' ? 1 : 0);
       gl.uniform1f(u.uPt ?? null, tetthet);
       gl.uniform1f(u.uF ?? null, f);
       gl.uniform1f(u.uT ?? null, T);

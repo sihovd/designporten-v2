@@ -1,6 +1,6 @@
 # Rommene på hver side av riften
 
-Kilden til filene i `src/assets/rift/`: verkstedet på Print-siden og designstudioet kameraet kommer ut i på vei til Studio
+Kilden til filene i `src/assets/rift/`: verkstedet på Print-siden og designstudioet på Studio-siden
 ([docs/design/studio.md](../../docs/design/studio.md#the-rift)). Studioet er bygget etter bildet Sivert sendte 22. desember 2026.
 
 ```bash

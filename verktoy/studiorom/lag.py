@@ -39,7 +39,7 @@ R.tom()
 if navn == 'studio':
     R.studio([arb + '/skjerm-hus.png', arb + '/skjerm-by.png', arb + '/skog.png'])
 else:
-    verksted.verksted()
+    verksted.verksted(arb + '/skog.png')
 
 # one object, with density and group kept per face
 deler = [o for o in C.scene.objects if o.type == 'MESH']
@@ -68,7 +68,7 @@ si('flater', len(alt.data.polygons))
 # what the camera can ever see: the rest stays in the scene for the light, but is not exported
 tre = BVHTree.FromPolygons([v.co for v in alt.data.vertices], [tuple(p.vertices) for p in alt.data.polygons])
 random.seed(1)
-rx, ry, rz = ((-0.35, 1.0), (-2.8, -0.2), (-0.1, 0.36)) if navn == 'studio' else ((-0.5, 0.5), (-1.7, -0.05), (-0.1, 0.36))
+rx, ry, rz = ((-0.35, 1.0), (-2.8, -0.2), (-0.1, 0.36)) if navn == 'studio' else ((-0.5, 0.8), (-2.6, -0.05), (-0.1, 0.36))
 steder = [Vector((random.uniform(*rx), random.uniform(*ry), random.uniform(*rz))) for _ in range(46)]
 steder += [Vector((0, -0.12, 0)), Vector((0.25, 0.0, 0.1)), Vector((-0.25, 0.0, -0.1))]
 sett = []

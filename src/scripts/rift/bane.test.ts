@@ -33,8 +33,8 @@ const treff = (m: Tall16, x: number, y: number) => {
 describe('riftens kamerabane', () => {
   it.each(skjermer)('starter på Print og ender på Studio i full størrelse ($bredde×$hoyde)', (f) => {
     for (const [t, side] of [
-      [0, 'print'],
-      [1, 'studio'],
+      [0, 'fra'],
+      [1, 'til'],
     ] as const) {
       const m = tall(sidematrise(kamera(t, f), f, side));
       for (const sx of [-0.5, 0.5])
@@ -106,14 +106,14 @@ describe('riftens kamerabane', () => {
   it.each(skjermer)('ingen del av en side som vises ligger bak kameraet ($bredde×$hoyde)', (f) => {
     for (let t = 0; t <= 1; t += 0.004) {
       const k = kamera(t, f);
-      for (const side of ['print', 'studio'] as const) {
+      for (const side of ['fra', 'til'] as const) {
         if (!synlig(k, f, side)) continue;
         const m = tall(sidematrise(k, f, side));
         for (const x of [-0.5, 0.5])
           for (const y of [-0.5, 0.5]) expect(treff(m, x * f.bredde, y * f.hoyde).w).toBeGreaterThan(0);
       }
       // the last part of the turn always shows the real Studio page, not blank paper
-      if (t > 0.55) expect(synlig(k, f, 'studio')).toBe(true);
+      if (t > 0.55) expect(synlig(k, f, 'til')).toBe(true);
     }
   });
 

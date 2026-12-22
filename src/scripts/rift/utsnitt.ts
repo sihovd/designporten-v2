@@ -1,5 +1,5 @@
 /**
- * A picture of the bit of the Print page that is torn off in the rift. The
+ * A picture of the bit of the page that is torn off in the rift. The
  * browser gives no access to its own picture of the page, so the bit is drawn
  * again from what lies there: backgrounds, pictures and words. Good enough for
  * a scrap on a thread, and only a few milliseconds of work on the way out.
@@ -84,7 +84,7 @@ export function tegnUtsnitt(dokument: Document, bredde: number, hoyde: number): 
   return lerret;
 }
 
-/** Just before Print is left: keeps the bit for the next page. */
+/** Just before the page is left: keeps the bit for the next page. */
 export function lagreUtsnitt(): void {
   try {
     const bilde = tegnUtsnitt(document, innerWidth, innerHeight)?.toDataURL('image/jpeg', 0.85);
