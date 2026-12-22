@@ -19,41 +19,84 @@ interface Props {
 
 const { scene, beskrivelse, levende = false, class: klasse } = Astro.props;
 const deler = lagScene(scene);
+
+/**
+ * The shapes lie on five sheets, back to front, so the picture can stand in
+ * real depth (docs/design/studio.md, «Depth»). The sheets follow the drawing
+ * order, so the flat picture is exactly the same as before.
+ */
+const LAG: [number, number][] = [
+  [0, 2],
+  [2, 7],
+  [7, 16],
+  [16, 19],
+  [19, 22],
+];
 ---
 
-<svg
+<div
   class:list={['motiv', klasse]}
-  viewBox={`0 0 ${BOKS} ${BOKS}`}
-  width={BOKS}
-  height={BOKS}
   role="img"
   aria-label={beskrivelse}
   data-motiv={levende ? 'scene' : 'figur'}
   data-motiv-scene={scene}
   data-portal
+  data-lener
 >
-  {deler.map((d, i) => (
-    <path data-el={ELEMENTER[i]} {...attributter(d)} />
+  {LAG.map(([fra, til], z) => (
+    <svg class="motiv__lag" viewBox={`0 0 ${BOKS} ${BOKS}`} aria-hidden="true" style={`--z:${z - 2}`}>
+      {deler.slice(fra, til).map((d, i) => (
+        <path data-el={ELEMENTER[fra + i]} {...attributter(d)} />
+      ))}
+      {z === LAG.length - 1 && (
+        <text
+          data-el="tekst"
+          x={TEKST.x}
+          y={TEKST.y}
+          font-size={TEKST.storrelse}
+          opacity={scene === TEKST.scene ? 1 : 0}
+        >
+          {TEKST.innhold}
+        </text>
+      )}
+    </svg>
   ))}
-  <text
-    data-el="tekst"
-    x={TEKST.x}
-    y={TEKST.y}
-    font-size={TEKST.storrelse}
-    opacity={scene === TEKST.scene ? 1 : 0}
-    aria-hidden="true"
-  >
-    {TEKST.innhold}
-  </text>
-</svg>
+</div>
 
 <style>
   .motiv {
+    position: relative;
     display: block;
     width: 100%;
-    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .motiv__lag {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
     overflow: visible;
     stroke-linejoin: round;
+    pointer-events: none;
+  }
+
+  /*
+   * In depth (set by the engine, never with reduced motion): the sheets stand
+   * apart, the picture is seen a little from the side and turns towards the
+   * pointer or the last touch. `--sprang` is 0 in a finished scene and 1 halfway
+   * between two, so the picture comes apart while it changes and gathers again.
+   */
+  .motiv.er-dyp {
+    transform: perspective(1200px) rotateY(calc(-20deg + var(--mx, 0) * 22deg))
+      rotateX(calc(10deg + var(--my, 0) * -14deg));
+    transform-style: preserve-3d;
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .motiv.er-dyp .motiv__lag {
+    transform: translateZ(calc(var(--z) * (30px + var(--sprang, 0) * 50px)));
   }
 
   .motiv text {

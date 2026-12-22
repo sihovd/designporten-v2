@@ -21,9 +21,9 @@ Colour communicates hierarchy and identity. It does not decorate.
 |---|---|---|
 | `--dp-lilla` | `#8438ED` | Identity, primary action fill, active state, selection (Print) |
 | `--dp-cyan` | `#249BC8` | «Designporten Blå»: identity, technical/measurement accent, focus on dark, active tool on dark |
-| `--studio-korall` | `#ED927C` | Studio graphics only: a small marker that tells things apart. Never text, never an action |
+| `--studio-oransje` | `#E66B19` | Studio's own colour: the thread, graphics and button fill with dark label. Never text on paper. Small orange text uses `--studio-knapp` `#B84B0D`, large display text `--studio-oransje-stor` `#D95700` |
 
-Studio uses the same lilla and blue as Print (2026-12-06; the orange and teal from 2026-12-03 are dropped).
+Studio uses the same lilla and blue as Print, with orange on top as its own colour (2026-12-08, from Sivert's reference picture; orange was dropped 2026-12-06 and is back, teal is still out). See [studio.md](studio.md#design-tokens).
 
 Revised 2026-12-03 to the palette in Sivert's Studio package (decision log). The earlier values were `#883DFF` and `#00C4D6`.
 

@@ -229,6 +229,14 @@
   white-space: nowrap;
 }
 
+/* A long status («Til salgs, men betaling er ikke klar») must not push a phone-wide page sideways. */
+@media (max-width: 420px) {
+  .cms__merke {
+    border-radius: var(--radius-panel);
+    white-space: normal;
+  }
+}
+
 .cms__merke--utkast {
   background: color-mix(in srgb, var(--advarsel) 14%, transparent);
   color: var(--advarsel);

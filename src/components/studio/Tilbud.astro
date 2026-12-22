@@ -6,6 +6,7 @@
  * Skaperverksted, this page's own motif and the site itself.
  */
 import { nettsti } from '@/lib/nettsti';
+import Kapittel from '@/components/studio/Kapittel.astro';
 import { sidetekst } from '@/lib/sidetekster';
 
 const t = sidetekst('studio-forside');
@@ -19,9 +20,7 @@ const tilbud = Array.from({ length: t.antall('tilbud') }, (_, i) => ({
 
 <section class="tb" id="tilbud" aria-labelledby="tb-tittel">
   <header class="tb__hode">
-    <p class="etikett" {...t.r('tilbudshode.etikett')}>
-      {t('tilbudshode.etikett')}
-    </p>
+    <Kapittel nr={3} sti="tilbudshode.etikett" />
     <h2 id="tb-tittel" class="tb__h2" {...t.r('tilbudshode.tittel')}>
       {t('tilbudshode.tittel')}
     </h2>
@@ -99,7 +98,7 @@ const tilbud = Array.from({ length: t.antall('tilbud') }, (_, i) => ({
 
   .tb__h2 {
     font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
-    font-weight: 300;
+    font-weight: 700;
     line-height: 1.04;
     letter-spacing: -0.035em;
     text-wrap: balance;
@@ -146,7 +145,7 @@ const tilbud = Array.from({ length: t.antall('tilbud') }, (_, i) => ({
 
   [data-tilbud='2'] .tb__nr::before {
     border-radius: 2px;
-    background: var(--studio-korall);
+    background: var(--studio-oransje);
     transform: rotate(45deg);
   }
 

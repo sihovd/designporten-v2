@@ -9,12 +9,15 @@
  * a scroll or resize asks for one frame, and nothing runs while the page is
  * hidden or the motif is off screen. With reduced motion the pictures stay as
  * the server drew them.
+ *
+ * Depth: a picture on screen gets the class `er-dyp` and stands in real 3D
+ * (five sheets, see Motiv.astro); `--sprang` opens the sheets while it changes.
  */
 import { attributter, blandet, myk } from '@/lib/studio/geometri';
 import { ANTALL, STANDARD, TEKST, alleScener, type Parametre } from '@/lib/studio/scener';
 
 interface Bilde {
-  svg: SVGSVGElement;
+  el: HTMLElement;
   stier: SVGPathElement[];
   tekst: SVGTextElement | null;
   nr: number;
@@ -34,8 +37,8 @@ export function startStudioMotor(): void {
   const parametre: Parametre = { ...STANDARD };
   let scener = alleScener(parametre);
 
-  const bilder: Bilde[] = [...rot.querySelectorAll<SVGSVGElement>('svg[data-motiv]')].map((svg) => ({
-    svg,
+  const bilder: Bilde[] = [...rot.querySelectorAll<HTMLElement>('[data-motiv]')].map((svg) => ({
+    el: svg,
     stier: [...svg.querySelectorAll<SVGPathElement>('path[data-el]')],
     tekst: svg.querySelector<SVGTextElement>('text[data-el]'),
     nr: Number(svg.dataset.motivScene),
@@ -43,7 +46,7 @@ export function startStudioMotor(): void {
     tegnet: Number(svg.dataset.motivScene),
     synlig: false,
   }));
-  const scene = bilder.find((b) => b.svg.dataset.motiv === 'scene') ?? null;
+  const scene = bilder.find((b) => b.el.dataset.motiv === 'scene') ?? null;
   const figurer = bilder.filter((b) => b !== scene);
   const seksjoner = spor ? [...spor.querySelectorAll<HTMLElement>('[data-scene]')] : [];
   const indeks = [...rot.querySelectorAll<HTMLAnchorElement>('[data-scene-lenke]')];
@@ -61,6 +64,8 @@ export function startStudioMotor(): void {
       for (const navn in a) sti.setAttribute(navn, a[navn]!);
     });
     b.tekst?.setAttribute('opacity', String(Math.max(0, 1 - Math.abs(k - TEKST.scene) * 2.5)));
+    // the sheets stand furthest apart halfway between two scenes
+    b.el.style.setProperty('--sprang', Math.sin(Math.PI * t).toFixed(3));
   }
 
   /** Scenes rest while their text is read and change in the gap between two texts. */
@@ -83,7 +88,7 @@ export function startStudioMotor(): void {
   /** A section's own picture: formed from the previous scene as it scrolls in. */
   function fraFigur(b: Bilde): number {
     if (b.nr === 0) return 0;
-    const r = b.svg.getBoundingClientRect();
+    const r = b.el.getBoundingClientRect();
     const t = (innerHeight * 0.98 - r.top) / (innerHeight * 0.5);
     return b.nr - 1 + myk(t);
   }
@@ -105,10 +110,13 @@ export function startStudioMotor(): void {
         else a.removeAttribute('aria-current');
       }
     }
+    if (scene) scene.el.classList.toggle('er-dyp', scenemodus);
     for (const b of figurer) {
+      // depth only for pictures that are on screen, so few layers are kept at a time
+      b.el.classList.toggle('er-dyp', b.synlig && !stille.matches && !(scenemodus && !!spor?.contains(b.el)));
       if (!b.synlig) continue;
       // in the scene mode the track's own pictures are hidden behind the moving one
-      if (scenemodus && spor?.contains(b.svg)) continue;
+      if (scenemodus && spor?.contains(b.el)) continue;
       tegn(b, stille.matches ? b.nr : fraFigur(b));
     }
   }
@@ -129,7 +137,7 @@ export function startStudioMotor(): void {
     (oppforinger) => {
       for (const o of oppforinger) {
         if (o.target === spor) iSyne = o.isIntersecting;
-        const b = figurer.find((x) => x.svg === o.target);
+        const b = figurer.find((x) => x.el === o.target);
         if (b) b.synlig = o.isIntersecting;
       }
       be();
@@ -137,7 +145,7 @@ export function startStudioMotor(): void {
     { rootMargin: '10% 0px' },
   );
   if (spor) ser.observe(spor);
-  for (const b of figurer) ser.observe(b.svg);
+  for (const b of figurer) ser.observe(b.el);
 
   addEventListener('scroll', be, { passive: true });
   addEventListener('resize', be, { passive: true });
