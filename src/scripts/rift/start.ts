@@ -2,14 +2,14 @@
  * Plays the rift on the browser's own page transition from Print to Studio
  * (docs/design/studio.md, «The rift»). Side.astro has already put the canvas in
  * the new page and is holding the picture of the Print page; this module moves
- * the two page pictures and draws the tear and the two rooms, 2.2 seconds, then leaves
+ * the two page pictures and draws the tear and the two rooms, 4 seconds, then leaves
  * nothing behind. Any press, key or scroll goes straight to the page.
  */
 import { kamera, sidematrise, synlig, VARIGHET, type Flate } from './bane';
 import { hentRom } from './rom';
 import { lagTegner } from './tegner';
-import nett from '@/assets/rift/rom.bin?url';
-import lysbilde from '@/assets/rift/rom.webp?url';
+import { ROMFILER } from './filer';
+import { hentUtsnitt } from './utsnitt';
 
 export interface Rift {
   overgang: ViewTransition;
@@ -29,7 +29,7 @@ declare global {
 const TETTHET = 1.35;
 const MINST = 0.5;
 
-/** How long the Print page may stand still while the studio is fetched. forvarm.ts has normally done it already. */
+/** How long the Print page may stand still while the rooms are fetched. forvarm.ts has normally done it already. */
 const VENTETID = 1000;
 
 const rot = document.documentElement;
@@ -52,13 +52,21 @@ async function spill(rift: Rift): Promise<void> {
   };
   overgang.finished.then(slutt, slutt);
 
+  const bit = hentUtsnitt();
   const rom = await Promise.race([
-    hentRom(nett, lysbilde).catch(() => null),
+    Promise.all([hentRom(...ROMFILER.print), hentRom(...ROMFILER.studio)]).catch(() => null),
     new Promise<null>((ferdig) => setTimeout(ferdig, VENTETID, null)),
   ]);
   // given up, or skipped, while waiting
   if (window.dpRift !== rift) return;
-  const tegner = rom && lagTegner(rift.lerret, rom, new URLSearchParams(location.search).has('rift'));
+  const tegner =
+    rom &&
+    lagTegner(
+      rift.lerret,
+      { print: rom[0], studio: rom[1] },
+      await bit,
+      new URLSearchParams(location.search).has('rift'),
+    );
   if (!tegner) return rift.avbryt();
   rift.startet = true;
   try {
@@ -92,7 +100,7 @@ async function spill(rift: Rift): Promise<void> {
     sist = naa;
     forste ||= naa;
     // far too slow (no graphics card): show the page instead
-    if (naa - forste > VARIGHET * 2.5) return hopp();
+    if (naa - forste > VARIGHET * 1.5) return hopp();
     // a hitch while the page loads must not make the camera jump
     tid += Math.min(gikk, 50);
     // too slow: fewer pixels, at once when it is far off

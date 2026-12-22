@@ -1,10 +1,11 @@
 """
-Bakes the studio (rom.py) to the two files the rift loads:
+Bakes one of the two rooms (studio: rom.py, verksted: verksted.py) to the two
+files the rift loads:
 
-  python lag.py <scratch folder> <out folder> [atlas size] [samples]
+  python lag.py <studio|verksted> <scratch folder> <out folder> [atlas size] [samples]
 
-  rom.bin   gzip: header, positions (int16, mm/4), atlas places (uint16), group per point (uint8), triangles (uint16/32)
-  rom.webp  the atlas: every visible surface with its light, already in display colours
+  <room>.bin   gzip: header, positions (int16, mm/4), atlas places (uint16), group per point (uint8), triangles (uint16/32)
+  <room>.webp  the atlas: every visible surface with its light, already in display colours
 
 Needs `pip install bpy pillow`. See README.md.
 """
@@ -21,10 +22,11 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import rom as R
+import verksted
 
-arb, ut = sys.argv[1], sys.argv[2]
-STR = int(sys.argv[3]) if len(sys.argv) > 3 else 2048
-PROVER = int(sys.argv[4]) if len(sys.argv) > 4 else 48
+navn, arb, ut = sys.argv[1:4]
+STR = int(sys.argv[4]) if len(sys.argv) > 4 else 2048
+PROVER = int(sys.argv[5]) if len(sys.argv) > 5 else 28
 C = bpy.context
 t0 = time.time()
 
@@ -34,7 +36,10 @@ def si(*a):
 
 
 R.tom()
-R.rom([arb + '/skjerm-hus.png', arb + '/skjerm-by.png', arb + '/skog.png'])
+if navn == 'studio':
+    R.studio([arb + '/skjerm-hus.png', arb + '/skjerm-by.png', arb + '/skog.png'])
+else:
+    verksted.verksted()
 
 # one object, with density and group kept per face
 deler = [o for o in C.scene.objects if o.type == 'MESH']
@@ -44,8 +49,8 @@ ferdige = []
 for o in deler:
     d = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
     d.transform(o.matrix_world)
-    for navn, typ, v in (('tetthet', 'FLOAT', o['tetthet']), ('gruppe', 'INT', o['gruppe'])):
-        a = d.attributes.new(navn, typ, 'FACE')
+    for felt, typ, v in (('tetthet', 'FLOAT', o['tetthet']), ('gruppe', 'INT', o['gruppe'])):
+        a = d.attributes.new(felt, typ, 'FACE')
         a.data.foreach_set('value', [v] * len(d.polygons))
     n = bpy.data.objects.new('del', d)
     C.scene.collection.objects.link(n)
@@ -63,7 +68,8 @@ si('flater', len(alt.data.polygons))
 # what the camera can ever see: the rest stays in the scene for the light, but is not exported
 tre = BVHTree.FromPolygons([v.co for v in alt.data.vertices], [tuple(p.vertices) for p in alt.data.polygons])
 random.seed(1)
-steder = [Vector((random.uniform(-0.45, 1.0), random.uniform(-2.7, -0.25), random.uniform(-0.12, 0.35))) for _ in range(46)]
+rx, ry, rz = ((-0.35, 1.0), (-2.8, -0.2), (-0.1, 0.36)) if navn == 'studio' else ((-0.5, 0.5), (-1.7, -0.05), (-0.1, 0.36))
+steder = [Vector((random.uniform(*rx), random.uniform(*ry), random.uniform(*rz))) for _ in range(46)]
 steder += [Vector((0, -0.12, 0)), Vector((0.25, 0.0, 0.1)), Vector((-0.25, 0.0, -0.1))]
 sett = []
 for p in alt.data.polygons:
@@ -123,7 +129,7 @@ si('pakket')
 R.cycles(PROVER)
 s = C.scene
 s.render.threads_mode = 'AUTO'
-R.kamera((0.45, -2.2, 0.15), (-0.1, 0, 0))
+R.kamera((0.3, -1.9, 0.15), (-0.1, 0, 0))
 b = bpy.data.images.new('atlas', STR, STR, float_buffer=True, alpha=False)
 for m in d.materials:
     n = m.node_tree.nodes.new('ShaderNodeTexImage')
@@ -134,10 +140,10 @@ s.render.bake.margin = 4
 bpy.ops.object.bake(type='COMBINED', pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'GLOSSY', 'EMIT'}, margin=4, use_clear=True)
 si('bakt')
 s.render.image_settings.file_format = 'PNG'
-b.save_render(arb + '/atlas.png', scene=s)
+b.save_render(arb + f'/{navn}.png', scene=s)
 from PIL import Image
 
-Image.open(arb + '/atlas.png').convert('RGB').save(ut + '/rom.webp', quality=78, method=6)
+Image.open(arb + f'/{navn}.png').convert('RGB').save(ut + f'/{navn}.webp', quality=78, method=6)
 
 # the mesh: points split where atlas or group differ
 u = d.uv_layers['atlas']
@@ -165,7 +171,7 @@ for i in (3, 4):
 data += array.array('I' if bred else 'H', [i for t in tri for i in t]).tobytes()
 data += array.array('B', [p[5] for p in punkt]).tobytes()
 z = gzip.compress(data, 9, mtime=0)
-open(ut + '/rom.bin', 'wb').write(z)
+open(ut + f'/{navn}.bin', 'wb').write(z)
 import os
 
-si('punkter', len(punkt), 'trekanter', len(tri), 'bin', len(z), 'webp', os.path.getsize(ut + '/rom.webp'))
+si('punkter', len(punkt), 'trekanter', len(tri), 'bin', len(z), 'webp', os.path.getsize(ut + f'/{navn}.webp'))

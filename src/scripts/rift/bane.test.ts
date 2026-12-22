@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { brennvidde, kamera, kurve, rotasjon, sidematrise, synlig, tykkelse } from './bane';
+import {
+  brennvidde,
+  kamera,
+  kurve,
+  puls,
+  revne,
+  rotasjon,
+  RYKK,
+  sidematrise,
+  synlig,
+  tykkelse,
+  VARIGHET,
+} from './bane';
 
 const skjermer = [
   { bredde: 320, hoyde: 640 },
@@ -37,7 +49,7 @@ describe('riftens kamerabane', () => {
 
   it.each(skjermer)('går rett gjennom blokken og aldri inn i den igjen ($bredde×$hoyde)', (f) => {
     let forrige = Infinity;
-    for (let t = 0; t <= 0.66; t += 0.005) {
+    for (let t = 0.22; t <= 0.62; t += 0.005) {
       const { z } = kamera(t, f);
       expect(z).toBeLessThanOrEqual(forrige + 1e-6);
       forrige = z;
@@ -47,19 +59,48 @@ describe('riftens kamerabane', () => {
     }
   });
 
-  it.each(skjermer)('snur seg inne i riften, og aldri tilbake ($bredde×$hoyde)', (f) => {
+  it.each(skjermer)('snur seg rolig, mest inne i studioet, og aldri tilbake ($bredde×$hoyde)', (f) => {
     let forrige = 0;
-    for (let t = 0; t <= 1; t += 0.005) {
-      const { sving, z, x } = kamera(t, f);
+    const steg = 0.005;
+    for (let t = 0; t <= 1; t += steg) {
+      const { sving, z } = kamera(t, f);
       expect(sving).toBeLessThanOrEqual(forrige + 1e-9);
+      // never faster than half a turn in a second
+      expect(Math.abs(sving - forrige) / ((steg * VARIGHET) / 1000)).toBeLessThan(Math.PI);
       forrige = sving;
-      // side on to the pages only between the walls, and in the middle of the opening
-      if (Math.abs(sving + Math.PI / 2) < 0.6) {
-        expect(z).toBeLessThan(brennvidde(f) * 0.05);
-        expect(z).toBeGreaterThan(-tykkelse(f) - brennvidde(f) * 0.05);
-        expect(Math.abs(x)).toBeLessThan(brennvidde(f) * 0.08);
-      }
+      if (Math.abs(sving) > 0.8) expect(z).toBeLessThan(-tykkelse(f));
     }
+  });
+
+  it.each(skjermer)('går gjennom midt i en åpen rift ($bredde×$hoyde)', (f) => {
+    for (let t = 0.2; t < 0.6; t += 0.002) {
+      const { x, y, z } = kamera(t, f);
+      if (z > 0 || z < -tykkelse(f)) continue;
+      expect(revne(t).bredde[0]).toBeGreaterThan(0.9);
+      expect(Math.hypot(x, y)).toBeLessThan(brennvidde(f) * 0.09);
+    }
+  });
+
+  it('siden revner stykkevis: tre rykk med ro imellom', () => {
+    const fart = (t: number) => revne(t + 0.002).lengde - revne(t).lengde;
+    for (const r of RYKK) expect(fart(r + 0.01)).toBeGreaterThan(0.01);
+    expect(fart(0.1)).toBe(0);
+    expect(fart(0.17)).toBe(0);
+    expect(revne(0.03).lengde).toBe(0);
+    expect(revne(0.23).lengde).toBeCloseTo(1, 6);
+    expect(revne(1)).toMatchObject({ bredde: [0, 0], apen: [0, 0] });
+  });
+
+  it('blinker høyst tre ganger, også om et sekund kan velges fritt (WCAG 2.3.1)', () => {
+    let blink = 0;
+    let oppe = false;
+    for (let t = 0; t <= 1; t += 0.001) {
+      if (!oppe && puls(t) > 0.5) {
+        blink++;
+        oppe = true;
+      } else if (puls(t) < 0.1) oppe = false;
+    }
+    expect(blink).toBe(3);
   });
 
   it.each(skjermer)('ingen del av en side som vises ligger bak kameraet ($bredde×$hoyde)', (f) => {

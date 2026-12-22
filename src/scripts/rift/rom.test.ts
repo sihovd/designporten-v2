@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { brennvidde, kamera, sidematrise, type Flate } from './bane';
@@ -12,10 +12,14 @@ const flater: Flate[] = [
 type T4 = [number, number, number, number];
 type Tall16 = [...T4, ...T4, ...T4, ...T4];
 
-describe('studioet bak riften', () => {
-  it('modellen kan leses og henger sammen', () => {
-    const rad = gunzipSync(readFileSync(fil('rom.bin')));
-    const nett = lesNett(rad.buffer.slice(rad.byteOffset, rad.byteOffset + rad.byteLength));
+const les = (navn: string) => {
+  const rad = gunzipSync(readFileSync(fil(`${navn}.bin`)));
+  return lesNett(rad.buffer.slice(rad.byteOffset, rad.byteOffset + rad.byteLength));
+};
+
+describe('rommene på hver side av riften', () => {
+  it.each(['verksted', 'studio'])('modellen kan leses og henger sammen (%s)', (navn) => {
+    const nett = les(navn);
     const antall = nett.punkter.length / 3;
     expect(antall).toBeGreaterThan(10_000);
     expect(nett.atlas.length).toBe(antall * 2);
@@ -24,48 +28,44 @@ describe('studioet bak riften', () => {
     let storst = 0;
     for (const i of nett.trekanter) storst = Math.max(storst, i);
     expect(storst).toBe(antall - 1);
-    // the fixed room, the left screen and the right screen
-    expect([...new Set(nett.grupper)].sort()).toEqual([0, 1, 2]);
-    // nothing stands between the visitor and the screen, except the edge of what is below it
-    for (let i = 0; i < antall; i++) {
-      const [x, y, z] = [0, 1, 2].map((a) => (nett.punkter[i * 3 + a] as number) / 4000) as [
-        number,
-        number,
-        number,
-      ];
-      if (Math.abs(x) < 0.3 && Math.abs(z) < 0.29 && nett.grupper[i] === 0)
-        expect(y > 0.19 || y < -3.8).toBe(true);
-    }
+    // the studio has side screens that move closer on a narrow page
+    expect([...new Set(nett.grupper)].sort()).toEqual(navn === 'studio' ? [0, 1, 2] : [0]);
   });
 
-  it('er liten nok til å hentes mens noen leser', () => {
-    expect(existsSync(fil('rom.webp'))).toBe(true);
-    expect(statSync(fil('rom.bin')).size + statSync(fil('rom.webp')).size).toBeLessThan(900_000);
+  it('er små nok til å hentes mens noen leser', () => {
+    const sum = ['verksted.bin', 'verksted.webp', 'studio.bin', 'studio.webp'].reduce(
+      (n, f) => n + statSync(fil(f)).size,
+      0,
+    );
+    expect(sum).toBeLessThan(1_500_000);
   });
 
-  it.each(flater)('skjermen på pulten ligger nøyaktig der siden er ($bredde×$hoyde)', (f) => {
-    const m = meter(f);
-    expect(f.bredde / m).toBeLessThanOrEqual(SKJERM.bredde + 1e-9);
-    expect(f.hoyde / m).toBeLessThanOrEqual(SKJERM.hoyde + 1e-9);
-    for (const t of [0.55, 0.7, 0.85, 1]) {
-      const k = kamera(t, f);
-      const rom = romkamera(k, f) as Tall16;
-      const side = sidematrise(k, f, 'studio').slice(9, -1).split(',').map(Number) as Tall16;
-      for (const sx of [-0.5, 0.5])
-        for (const sy of [-0.5, 0.5]) {
-          // the same corner: CSS pixels with y down, and metres with z up
-          const [px, py] = [sx * f.bredde, sy * f.hoyde];
-          const [rx, rz] = [px / m, -py / m];
-          const w = rom[3] * rx + rom[11] * rz + rom[15];
-          const v = side[3] * px + side[7] * py + side[15];
-          expect(w).toBeCloseTo(v * brennvidde(f), 0);
-          const paaSkjerm = [
-            (side[0] * px + side[4] * py + side[12]) / v,
-            (side[1] * px + side[5] * py + side[13]) / v,
-          ] as const;
-          expect(((rom[0] * rx + rom[8] * rz + rom[12]) / w) * f.bredde * 0.5).toBeCloseTo(paaSkjerm[0], 0);
-          expect(((rom[1] * rx + rom[9] * rz + rom[13]) / w) * -f.hoyde * 0.5).toBeCloseTo(paaSkjerm[1], 0);
-        }
-    }
-  });
+  it.each(flater.flatMap((f) => (['print', 'studio'] as const).map((side) => ({ ...f, side }))))(
+    'skjermen på pulten ligger nøyaktig der siden er ($side, $bredde×$hoyde)',
+    ({ side, ...f }) => {
+      const m = meter(f);
+      expect(f.bredde / m).toBeLessThanOrEqual(SKJERM.bredde + 1e-9);
+      expect(f.hoyde / m).toBeLessThanOrEqual(SKJERM.hoyde + 1e-9);
+      for (const t of side === 'print' ? [0, 0.1, 0.2, 0.25] : [0.7, 0.8, 0.9, 1]) {
+        const k = kamera(t, f);
+        const rom = romkamera(k, f, side) as Tall16;
+        const s = sidematrise(k, f, side).slice(9, -1).split(',').map(Number) as Tall16;
+        for (const sx of [-0.5, 0.5])
+          for (const sy of [-0.5, 0.5]) {
+            // the same corner: CSS pixels with y down, and metres with z up
+            const [px, py] = [sx * f.bredde, sy * f.hoyde];
+            const [rx, rz] = [px / m, -py / m];
+            const w = rom[3] * rx + rom[11] * rz + rom[15];
+            const v = s[3] * px + s[7] * py + s[15];
+            expect(w).toBeCloseTo(v * brennvidde(f), 0);
+            const paaSkjerm = [
+              (s[0] * px + s[4] * py + s[12]) / v,
+              (s[1] * px + s[5] * py + s[13]) / v,
+            ] as const;
+            expect(((rom[0] * rx + rom[8] * rz + rom[12]) / w) * f.bredde * 0.5).toBeCloseTo(paaSkjerm[0], 0);
+            expect(((rom[1] * rx + rom[9] * rz + rom[13]) / w) * -f.hoyde * 0.5).toBeCloseTo(paaSkjerm[1], 0);
+          }
+      }
+    },
+  );
 });

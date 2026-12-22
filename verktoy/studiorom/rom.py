@@ -392,7 +392,7 @@ def printer(S, c):
         dreid((sx, y, z + h + 0.115), pr, S[f], 26, 2.0, 'x')
 
 
-def rom(skjermbilder):
+def studio(skjermbilder):
     S = stoff()
     BLADER.clear()
     BLADER.update(blad=[], blad2=[])
@@ -423,10 +423,10 @@ def rom(skjermbilder):
         boks((x0 - 0.02, (w0 + w1) / 2, z), (0.08, w1 - w0, 0.05), S['svart'], 0.8, uten=('-x',))
     # dusk and snowy spruces outside
     u = 3.0
-    o = nett('ute', [(x0 - u, -5.4, -1.5), (x0 - u, 4.2, -1.5), (x0 - u, 4.2, 3.3), (x0 - u, -5.4, 3.3)], [(0, 1, 2, 3)],
+    o = nett('ute', [(x0 - u, -9.4, -1.6), (x0 - u, 4.2, -1.6), (x0 - u, 4.2, 3.8), (x0 - u, -9.4, 3.8)], [(0, 1, 2, 3)],
              mat('ute', (0, 0, 0), noder=bilde(skjermbilder[2], 1.25)), 0.9)
     l = o.data.uv_layers.new(name='bilde')
-    for i, k in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
+    for i, k in enumerate([(0, 0), (1.3, 0), (1.3, 1), (0, 1)]):
         l.data[i].uv = k
 
     # the desk along the back, and the drawers with the oak top
@@ -536,17 +536,49 @@ def rom(skjermbilder):
     plante(S, (-1.22, -1.35, GULV + 0.42), 0.15, 0.24, 110, 0.20)
     boks((-1.22, -1.35, GULV + 0.21), (0.42, 0.42, 0.42), S['bord'], 0.8)
 
-    # what the rift shows on the way in: shelves on the wall behind the visitor
-    for z in (-0.15, 0.35, 0.85):
-        boks((0.6, y0 + 0.14, z), (2.6, 0.26, 0.03), S['bord'], 0.8)
-        x = -0.6
-        while x < 1.8:
-            b, h = random.uniform(0.03, 0.07), random.uniform(0.2, 0.33)
-            if random.random() < 0.7:
-                boks((x + b / 2, y0 + 0.14, z + 0.015 + h / 2), (b * 0.9, 0.2, h), S[random.choice(['gra', 'svart', 'hvit', 'f_or', 'f_bla'])], 0.6)
+    # behind the visitor, seen as the camera comes in and turns: sofa, shelves, prints, a floor lamp
+    sofa = mat('sofa', (0.11, 0.15, 0.17), 0.95)
+    boks((0.15, y0 + 0.52, GULV + 0.25), (2.0, 0.86, 0.26), sofa, 1.0, kant=0.04)
+    boks((0.15, y0 + 0.18, GULV + 0.56), (2.0, 0.22, 0.52), sofa, 1.0, kant=0.06)
+    for v in (-1, 1):
+        boks((0.15 + v * 0.93, y0 + 0.50, GULV + 0.42), (0.18, 0.84, 0.36), sofa, 1.0, kant=0.05)
+        boks((0.15 + v * 0.42, y0 + 0.60, GULV + 0.42), (0.80, 0.68, 0.14), sofa, 1.0, kant=0.045)
+    boks((-0.42, y0 + 0.36, GULV + 0.62), (0.42, 0.14, 0.40), mat('pute', (0.62, 0.24, 0.07), 0.9), 1.2, (0.25, 0, 0.12), kant=0.05)
+    boks((0.72, y0 + 0.36, GULV + 0.61), (0.40, 0.13, 0.38), mat('pute2', (0.55, 0.50, 0.44), 0.9), 1.2, (0.25, 0, -0.16), kant=0.05)
+    boks((0.1, y0 + 1.75, GULV + 0.006), (2.5, 1.5, 0.012), mat('rye', (0.36, 0.31, 0.27), 1.0), 0.5)
+    for z in (0.10, 0.50, 0.90):
+        boks((1.35, y0 + 0.14, z), (1.7, 0.26, 0.03), S['bord'], 1.0)
+        boks((1.35, y0 + 0.03, z - 0.02), (1.6, 0.012, 0.010), S['led'], 0.3)
+        x = 0.55
+        while x < 2.05:
+            b, h = random.uniform(0.028, 0.06), random.uniform(0.19, 0.30)
+            if random.random() < 0.72:
+                boks((x + b / 2, y0 + 0.14, z + 0.015 + h / 2), (b * 0.9, 0.2, h), S[random.choice(['gra', 'svart', 'hvit', 'f_or', 'f_bla'])], 0.9)
             x += b
-    hus((-0.85, y0 + 0.15, 0.365), (0.2, 0.14, 0.09), S['hvit'], 2.8, 1.5)
-    boks((0.6, y0 + 0.02, 1.12), (2.6, 0.02, 0.012), S['led'], 0.3)
+    plante(S, (2.10, y0 + 0.15, 0.515), 0.07, 0.11, 40, 0.12)
+    hus((0.62, y0 + 0.16, 0.915), (0.2, 0.14, 0.09), S['hvit'], 3.0, 1.6)
+    # two framed prints: a house plan and a sun over a hill
+    for x, k in ((-0.98, 0), (-0.32, 1)):
+        boks((x, y0 + 0.02, 0.42), (0.52, 0.035, 0.70), S['svart'], 1.2, kant=0.003)
+        boks((x, y0 + 0.041, 0.42), (0.47, 0.006, 0.65), S['papir'], 1.6)
+        if k:
+            dreid((x, y0 + 0.044, 0.50), [(0.13, 0), (0.13, 0.002)], S['f_or'], 32, 2.0, 'y')
+            boks((x, y0 + 0.049, 0.22), (0.47, 0.004, 0.24), S['f_bla'], 1.6)
+        else:
+            for a, b in (((-0.16, 0.20), (0.16, 0.20)), ((0.16, 0.20), (0.16, 0.45)), ((0.16, 0.45), (0, 0.62)), ((0, 0.62), (-0.16, 0.45)),
+                         ((-0.16, 0.45), (-0.16, 0.20)), ((-0.16, 0.45), (0.16, 0.45)), ((-0.04, 0.20), (-0.04, 0.34)), ((-0.04, 0.34), (0.05, 0.34)), ((0.05, 0.34), (0.05, 0.20))):
+                stang((x + a[0], y0 + 0.048, a[1]), (x + b[0], y0 + 0.048, b[1]), 0.004, S['blekk'], 4, 1.0)
+    lx, ly = -1.28, y0 + 0.62
+    dreid((lx, ly, GULV), [(0.14, 0), (0.14, 0.02), (0.012, 0.022), (0.012, 1.42)], S['svart'], 20, 0.8)
+    dreid((lx, ly, GULV + 1.36), [(0.19, 0), (0.13, 0.26)], mat('skjermlampe', (1.0, 0.70, 0.42), glod=5.0), 28, 1.0)
+    for z, e in ((GULV + 1.25, 5), (GULV + 1.72, 5)):
+        l = D.lights.new('gulvlampe', 'POINT')
+        l.energy = e
+        l.color = (1, 0.70, 0.42)
+        l.shadow_soft_size = 0.1
+        o = D.objects.new('gulvlampe', l)
+        o.location = (lx, ly, z)
+        C.scene.collection.objects.link(o)
     lover_ferdig(S)
 
     # invisible lamps

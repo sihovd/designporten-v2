@@ -11,8 +11,8 @@
  * z = 0 and Studio in z = −tykkelse. Pure arithmetic, no DOM.
  */
 
-/** The whole sequence, in milliseconds (Sivert, 2026-12-22: faster than three seconds). */
-export const VARIGHET = 2200;
+/** The whole sequence, in milliseconds (Sivert, 2026-12-22: a calmer turn, and more of the room). */
+export const VARIGHET = 4000;
 
 /** How much the tear leans; the camera rolls the same amount on its way through. */
 export const HELNING = 0.24;
@@ -95,66 +95,89 @@ export function kamera(t: number, flate: Flate): Kamera {
   const f = brennvidde(flate);
   const T = tykkelse(flate);
   const bred = flate.bredde > flate.hoyde;
-  // furthest out in the studio: about 2.5 m from the screen
-  const ute = bred ? 5.8 : 4.8;
+  // furthest out: about 1 m from Print's screen and 2.4 m from Studio's
+  const uteP = bred ? 2.3 : 2.5;
+  const uteS = bred ? 5.6 : 4.8;
+  const pkt = (...p: [number, number][]) => flyt(p, t);
   return {
-    x: flyt(
-      [
-        [0, 0],
-        [0.16, -f * 0.26],
-        [0.34, 0],
-        [0.42, 0],
-        [0.68, -f * (bred ? 1.3 : 1.0)],
-        [1, 0],
-      ],
-      t,
+    x: pkt(
+      [0, 0],
+      [0.14, -f * 0.22],
+      [0.3, 0],
+      [0.4, 0],
+      [0.68, -f * (bred ? 1.25 : 0.95)],
+      [0.78, -f * (bred ? 1.2 : 0.9)],
+      [1, 0],
     ),
-    y: flyt(
-      [
-        [0, 0],
-        [0.17, -f * 0.05],
-        [0.38, 0],
-        [0.68, -f * 0.36],
-        [1, 0],
-      ],
-      t,
+    y: pkt([0, 0], [0.14, -f * 0.12], [0.31, 0], [0.4, 0], [0.7, -f * 0.36], [0.78, -f * 0.34], [1, 0]),
+    z: pkt(
+      [0, f],
+      [0.15, f * uteP],
+      [0.2, f * uteP * 0.92],
+      [0.33, 0],
+      [0.39, -T - f * 0.35],
+      [0.64, -T - f * uteS],
+      [0.79, -T - f * uteS * 0.97],
+      [1, -T - f],
     ),
-    z: flyt(
-      [
-        [0, f],
-        [0.16, f * 0.86],
-        [0.29, f * 0.09],
-        [0.38, -T * 0.5],
-        [0.47, -T - f * 0.3],
-        [0.67, -T - f * ute],
-        [0.74, -T - f * ute * 0.985],
-        [1, -T - f],
-      ],
-      t,
+    // one calm half turn: it begins in the rift and goes on through the studio
+    sving: -pkt(
+      [0, 0],
+      [0.14, 0.1],
+      [0.32, 0.22],
+      [0.54, Math.PI * 0.6],
+      [0.7, Math.PI - 0.24],
+      [0.8, Math.PI - 0.17],
+      [1, Math.PI],
     ),
-    sving: -flyt(
-      [
-        [0, 0],
-        [0.16, 0.2],
-        [0.28, 0.27],
-        [0.38, Math.PI / 2],
-        [0.48, Math.PI - 0.32],
-        [0.66, Math.PI - (bred ? 0.2 : 0.24)],
-        [1, Math.PI],
-      ],
-      t,
-    ),
-    rull: flyt(
-      [
-        [0, 0],
-        [0.32, HELNING],
-        [0.6, 0],
-        [1, 0],
-      ],
-      t,
-    ),
+    rull: pkt([0, 0], [0.31, HELNING], [0.5, 0], [1, 0]),
   };
 }
+
+/** When the page gives way: three jerks. Each lets one pulse of light out. */
+export const RYKK = [0.05, 0.125, 0.2] as const;
+/** The scrap of the page tears loose at the second one. */
+export const FLIK_LOS = RYKK[1];
+
+const mykt = (a: number, b: number, t: number) => {
+  const s = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return s * s * (3 - 2 * s);
+};
+
+export interface Revne {
+  /** How much of its height the tear has run, 0 to 1. */
+  lengde: number;
+  /** Opening at Print's face and at Studio's, 0 to 1. */
+  bredde: readonly [number, number];
+  /** 1 until that face is printed shut again. */
+  apen: readonly [number, number];
+}
+
+/** The tear at time t: it opens bit by bit, and is wide open before the camera is there. */
+export function revne(t: number): Revne {
+  const rykk = (vekter: readonly [number, number, number], u: number) =>
+    vekter.reduce((sum, v, i) => sum + v * mykt(RYKK[i] as number, (RYKK[i] as number) + 0.022, u), 0);
+  const vidde = (u: number) => rykk([0.04, 0.24, 0.16], u) + 0.56 * mykt(0.21, 0.34, u);
+  const apen = [1 - mykt(0.66, 0.82, t), 1 - mykt(0.79, 0.95, t)] as const;
+  return {
+    lengde: rykk([0.42, 0.4, 0.18], t),
+    bredde: [vidde(t) * apen[0], vidde(t - 0.015) * apen[1]],
+    apen,
+  };
+}
+
+/** Steady light through the tear, 0 to 1. */
+export const skinn = (t: number) => mykt(0.04, 0.1, t) * (1 - mykt(0.74, 0.92, t));
+
+/** How far the workshop's lamps go down while the light comes through the page, 0 to 1. */
+export const dempet = (t: number) => mykt(0.02, 0.1, t) * (1 - mykt(0.7, 0.9, t));
+
+/**
+ * The pulses of light, 0 to 1. Three in all, and never more: WCAG 2.3.1 allows
+ * at most three flashes within a second.
+ */
+export const puls = (t: number) =>
+  RYKK.reduce((sum, r) => sum + mykt(r - 0.004, r + 0.012, t) * (1 - mykt(r + 0.014, r + 0.052, t)), 0);
 
 export function rotasjon({ sving, rull }: Kamera): Rotasjon {
   const c = Math.cos(sving);

@@ -158,24 +158,28 @@ This is the way from Studio to Print, for back and forward, and the fallback for
 
 ## The rift
 
-Print → Studio goes through a rift (Sivert, 2026-12-22), 2.2 seconds in all. Print is the front of a thick block of printed layers and Studio is its back. On the far side the block is the middle screen on a desk in a design studio, built after a picture Sivert sent.
+Print → Studio goes through a rift (Sivert, 2026-12-22), 4 seconds in all, between two different rooms. The Print page is the screen on a bench in a bright print workshop. The Studio page is the middle screen on a desk in a design studio, built after a picture Sivert sent. The tear goes in through one screen and out through the other.
 
 | Time | What happens |
 |---|---|
-| 0–0.4 s | The camera drifts aside, so the page shows itself as a block, and a crack runs down it |
-| 0.4–0.7 s | The crack opens layer by layer; the studio shows through it |
-| 0.7–1.05 s | The camera turns the whole way round while it is between the walls |
-| 1.05–1.6 s | It backs out through the screen and sees the studio: slat wall with light, three screens, lamp, plants, 3D printer, snow outside |
-| 1.6–2.2 s | It moves in again while the rift is printed shut, and the Studio page fills the view |
+| 0–0.6 s | The camera draws back, the page turns out to be a screen in the workshop, and the lamps go down |
+| 0.2–0.9 s | The page tears in three jerks. Each lets a pulse of light out, and at the second a scrap of the page comes loose and dangles by a thread |
+| 0.9–1.5 s | The camera goes in between the printed layers and out into the studio |
+| 1.4–2.8 s | It turns calmly half way round inside the studio: sofa and shelves, the window with snow outside, the desk |
+| 2.8–3.2 s | The whole studio, with the Studio page on the middle screen |
+| 3.2–4 s | It moves in while the tear is printed shut, and the page fills the view |
 
-The turn never changes direction, and every movement is averaged over a short window, so nothing starts or stops abruptly.
+The turn never changes direction and never goes faster than half a turn a second. Every movement is averaged over a short window, so nothing starts or stops abruptly.
 
-- `src/scripts/rift/bane.ts` is the camera path and the two page matrices (pure, unit tested), `tegner.ts` the WebGL program that draws the tear and Print's room, `rom.ts` the studio, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
-- **The studio** is a real 3D model with its light baked into one picture (`src/assets/rift/`), so the phone only has to look colours up. Source and how to make it again: `verktoy/studiorom/`. On a narrow page the side screens move closer to the middle one.
-- `forvarm.ts` fetches the model (about 0.7 MB) on the Print pages when they are idle; not with data saving, on slow lines or with reduced motion. If it is not there within a second, the short transition is used.
+**The flashes are safe.** WCAG 2.3.1 allows at most three flashes within any second, so there are three in the whole sequence. Beams that sweep slowly do the rest. Do not add pulses; the unit test counts them.
+
+- `src/scripts/rift/bane.ts` is the camera path, the tear and the light over time, and the two page matrices (pure, unit tested). `tegner.ts` is the WebGL program that draws the tear and its light, `rom.ts` the two rooms, `flik.ts` the scrap, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
+- **The rooms** are real 3D models with their light baked into one picture each (`src/assets/rift/`), so the phone only has to look colours up. Source and how to make them again: `verktoy/studiorom/`. On a narrow page the studio's side screens move closer to the middle one.
+- **The scrap** shows the real page. `utsnitt.ts` draws that bit again just before the browser leaves Print and hands it over in `sessionStorage`. Without it the rift is shown without a scrap.
+- `forvarm.ts` fetches the models (about 1.1 MB) on the Print pages when they are idle; not with data saving, on slow lines or with reduced motion. If they are not there within a second, the short transition is used.
 - It runs on the browser's own cross-document page transition, so the two pages are the real ones, and the navigation is not held back: the Studio page loads first and then the sequence plays. `Side.astro` holds the Print picture until the script is there, at most 1.5 s.
 - **Any press, key or scroll skips it.** Back and forward use the short transition. Reduced motion changes the page at once.
-- Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 5.5 seconds the page is shown regardless.
+- Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 6 seconds the page is shown regardless.
 - An exception to the 900 ms limit for page transitions, and to D-3 (the rooms are decoration), both on Sivert's explicit wish and only here.
 
 ## Design tokens
