@@ -149,10 +149,38 @@ Nothing depends on hover, so touch gets the same content. There is no permanent 
 
 Print ⇄ Studio uses the browser's cross-document View Transition (already on for the site) as a progressive enhancement; without support the page simply changes. The navigation is never held back.
 
+This is the way for back and forward, from Studio into Skaperverkstedet, and the fallback for the rift below.
+
 - 0–150 ms: the switch marker slides to the chosen area.
 - Then one shape, named `dp-portal`, travels between the two pages (≤ 780 ms): from a ring at the switch it grows into the portal motif on Studio while the rest of the page crossfades. Going to Print it closes back into the switch. Back and forward in the browser run the same thing.
 - It starts and ends in a portal motif when one is in view (any element marked `data-portal`), otherwise in the switch. **Print's hero picture is not marked yet:** it is changed in the CMS, so where the portal is in the picture is not known to the code. When Sivert confirms the picture, mark its portal with `data-portal` and the transition will start there.
 - Reduced motion: no transition animation.
+
+## The rift
+
+Print ⇄ Studio goes through a rift (Sivert, 2026-12-22), 4 seconds each way, between two different rooms. The Print page is the screen on a bench in a bright print workshop. The Studio page is the middle screen on a desk in a design studio, built after a picture Sivert sent. The tear goes in through one screen and out through the other. The way back is the same journey between the same rooms, started from the Studio page; the table describes the way to Studio.
+
+| Time | What happens |
+|---|---|
+| 0–0.6 s | The camera draws back, the page turns out to be a screen in the workshop, and the lamps go down |
+| 0.2–0.9 s | The page tears in three jerks. Each lets a pulse of light out, and at the second a scrap of the page comes loose and dangles by a thread |
+| 0.9–1.5 s | The camera goes in between the printed layers and out into the studio |
+| 1.4–2.8 s | It turns calmly half way round inside the studio: sofa and shelves, the window with snow outside, the desk. On the way back: shelves of filament, the wall with the window, two large printers and parcels to be sent, the bench |
+| 2.8–3.2 s | The whole studio, with the Studio page on the middle screen |
+| 3.2–4 s | It moves in while the tear is printed shut, and the page fills the view |
+
+The turn never changes direction and never goes faster than half a turn a second. Every movement is averaged over a short window, so nothing starts or stops abruptly.
+
+**The flashes are safe.** WCAG 2.3.1 allows at most three flashes within any second, so there are three in the whole sequence. Beams that sweep slowly do the rest. Do not add pulses; the unit test counts them.
+
+- `src/scripts/rift/bane.ts` is the camera path, the tear and the light over time, and the two page matrices (pure, unit tested). `tegner.ts` is the WebGL program that draws the tear and its light, `rom.ts` the two rooms, `flik.ts` the scrap, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange, with each colour on its own area's side. In the code the page that is left is `fra` and the one that is opened is `til`.
+- **The rooms** are real 3D models with their light baked into one picture each (`src/assets/rift/`), so the phone only has to look colours up. Source and how to make them again: `verktoy/studiorom/`. On a narrow page the studio's side screens move closer to the middle one.
+- **The scrap** shows the real page. `utsnitt.ts` draws that bit again just before the browser leaves the page and hands it over in `sessionStorage`. Without it the rift is shown without a scrap.
+- `forvarm.ts` is on every page: it starts `start.ts` when the rift is to be played, and otherwise fetches the player and the models (about 1.4 MB) when the page is idle; not with data saving, on slow lines or with reduced motion. If they are not there within a second, the short transition is used.
+- It runs on the browser's own cross-document page transition, so the two pages are the real ones, and the navigation is not held back: the new page loads first and then the sequence plays. `Side.astro` decides when the rift is used and holds the picture of the old page until the script is there, at most 1.5 s.
+- **Any press, key or scroll skips it.** Back and forward, and Studio to Skaperverkstedet, use the short transition. Reduced motion changes the page at once.
+- Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 6 seconds the page is shown regardless.
+- An exception to the 900 ms limit for page transitions, and to D-3 (the rooms are decoration), both on Sivert's explicit wish and only here.
 
 ## Design tokens
 

@@ -4,6 +4,7 @@ import { nettsti, testmiljo } from '@/lib/nettsti';
 import '@/styles/base.css';
 import '@/styles/bevegelse.css';
 import Header from '@/components/Header.astro';
+import Rift from '@/components/studio/Rift.astro';
 import Footer from '@/components/Footer.astro';
 import ForesporselModal from '@/components/showroom/skjema/ForesporselModal.astro';
 import { standardDelingsbilde } from '@/lib/ressurser';
@@ -91,16 +92,65 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
         merket = feste;
         vt.finished.then(rydd, rydd);
       };
+      // Print ⇄ Studio through the rift (docs/design/studio.md, «The rift»), except with
+      // back and forward, with reduced motion and into the workshop, which has its own.
+      const gjennomRift = function (aktivering) {
+        return (
+          aktivering.navigationType !== 'traverse' &&
+          new URL(aktivering.entry.url).pathname.indexOf(verkstedSti) !== 0 &&
+          'animate' in Element.prototype &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+      };
+      // Holds the picture of the old page and makes the canvas; src/scripts/rift/start.ts plays it.
+      const forberedRift = function (vt) {
+        const lerret = document.createElement('canvas');
+        lerret.className = 'rift-lerret';
+        lerret.setAttribute('aria-hidden', 'true');
+        document.documentElement.append(lerret);
+        vt.types.add('rift');
+        const avbryt = function () {
+          vt.types.delete('rift');
+          vt.types.add('omrade');
+          lerret.remove();
+          delete window.dpRift;
+        };
+        window.dpRift = { overgang: vt, lerret: lerret, avbryt: avbryt };
+        // a script that never arrives must not hold the page
+        setTimeout(function () {
+          if (window.dpRift && !window.dpRift.startet) avbryt();
+        }, 1500);
+        // any press, key or scroll skips it, from the first moment
+        const hopp = function () {
+          vt.skipTransition();
+        };
+        const hendelser = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+        hendelser.forEach(function (h) {
+          window.addEventListener(h, hopp, { passive: true });
+        });
+        const ferdig = function () {
+          hendelser.forEach(function (h) {
+            window.removeEventListener(h, hopp);
+          });
+          lerret.remove();
+          delete window.dpRift;
+        };
+        vt.finished.then(ferdig, ferdig);
+      };
       window.addEventListener('pageswap', function (e) {
         if (!e.viewTransition || !e.activation || !e.activation.entry) return;
         const til = new URL(e.activation.entry.url).pathname;
-        if (omradeAv(til) !== omradeAv(location.pathname)) merk(e.viewTransition, false);
+        if (omradeAv(til) === omradeAv(location.pathname)) return;
+        if (gjennomRift(e.activation)) window.dispatchEvent(new Event('dp:rift'));
+        else merk(e.viewTransition, false);
       });
       window.addEventListener('pageshow', rydd);
       window.addEventListener('pagereveal', function (e) {
         const fra = window.navigation && navigation.activation && navigation.activation.from;
         if (!e.viewTransition || !fra) return;
-        if (omradeAv(new URL(fra.url).pathname) !== omradeAv(location.pathname)) merk(e.viewTransition, true);
+        if (omradeAv(new URL(fra.url).pathname) === omradeAv(location.pathname)) return;
+        if (e.viewTransition.types && gjennomRift(navigation.activation)) forberedRift(e.viewTransition);
+        else merk(e.viewTransition, true);
       });
       // The portal: showroom → Skaperverksted gets its own page transition.
       window.addEventListener('pagereveal', function (e) {
@@ -124,6 +174,7 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
     </main>
     <Footer />
     <ForesporselModal />
+    <Rift />
     <script>
       import { startAvsloringer } from '@/scripts/avslor';
       import { startRulling } from '@/scripts/rulle';

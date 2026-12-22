@@ -71,3 +71,6 @@ php/api/cms/konfig.php
 php/api/konto/konfig.php
 php/api/cms/data/*
 !php/api/cms/data/.htaccess
+
+# Python
+__pycache__/
