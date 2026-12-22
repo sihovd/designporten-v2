@@ -89,7 +89,7 @@ Part of the [master specification](../../DESIGNPORTEN_MASTER.md). Covers motion 
 
 - Between showroom pages: the outgoing page fades and lifts slightly (≈220 ms), the incoming content enters in a short stagger (≈60 ms per block). Implemented with the View Transitions API where supported; plain navigation elsewhere.
 - **Showroom → Skaperverksted («the portal»):** the one transition allowed to be theatrical. The warm showroom surface gives way to the graphite workshop and the measurement grid draws in from the centre. ≤700 ms, skipped under reduced motion. Implemented as a cross-document view transition of type `portal`: the workshop opens from a centre slit (clip-path, 640 ms) while the showroom page recedes; the hub's grid then draws in from the centre. On the homepage the portal section itself scales a graphite surface out to full width as it scrolls in, so the visitor enters the workshop before clicking.
-- **Print → Studio («the rift»):** 1.8 seconds, skippable, see [studio.md](studio.md#the-rift).
+- **Print → Studio («the rift»):** 2.2 seconds, skippable, see [studio.md](studio.md#the-rift).
 - The thin line that slid down on page change is removed (Sivert, 2026-09-03).
 
 ## Scroll reveals

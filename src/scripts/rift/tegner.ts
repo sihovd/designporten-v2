@@ -1,10 +1,11 @@
 /**
  * Draws the rift on one transparent canvas that lies above the two pages: the
- * tear with its printed layers, and the lit room the block stands in. Where
- * a page itself is in view the canvas is clear, so the browser shows the real
- * page there. One triangle, one short program, no library.
+ * tear with its printed layers, the lit room the Print page stands in, and the
+ * studio on the other side (rom.ts). Where a page itself is in view the canvas
+ * is clear, so the browser shows the real page there. No library.
  */
 import { brennvidde, HELNING, rotasjon, tykkelse, type Flate, type Kamera } from './bane';
+import { lagRom, ROMPROGRAM, type Romdata } from './rom';
 
 const HJORNER = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 
@@ -16,7 +17,8 @@ uniform float uF, uT, uTid;
 uniform vec3 uKam;
 uniform mat3 uRot;     // camera to world
 uniform vec2 uVist;    // whether the browser shows Print and Studio itself
-const float LAG = 40.;
+uniform sampler2D uRom;  // the studio, already drawn for this camera (rom.ts)
+const float LAG = 40.;   // printed layers through the block
 
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 // straight pieces between random points: torn, not wavy
@@ -33,7 +35,7 @@ float hull(vec2 p,float k){
   float L=uFlate.y*.47*mykt(-.01,.13,uTid+.03-.05*k);
   float apen=mykt(.07+.06*k,.33+.05*k,uTid);
   float lukk=mykt(.62+.13*k,.79+.14*k,uTid);
-  float a=(m*.004+m*.30*apen*apen*(1.-.45*sin(3.1416*k)))*(1.-lukk);
+  float a=(m*.004+m*.30*apen*apen*(1.-.22*sin(3.1416*k)))*(1.-lukk);
   float x=q.y/m;
   float midt=m*(.050*bol(x*4.+3.,1.)+.014*rev(x*17.,5.)+.014*sin(k*5.+x*4.));
   float u=q.y/max(L,1.);
@@ -56,7 +58,7 @@ vec3 lagfarge(float k){
   return mix(c,papir,mykt(.90,1.,k));
 }
 
-// ---- The room both pages stand in: floor, walls, lamps and printed things ----
+// ---- The room the Print page stands in: floor, walls, lamps and printed things ----
 vec4 kulested(int i){   // position and size, in eye distances
   if(i==0) return vec4( .50, .12,  .42,.125);
   if(i==1) return vec4(-.62,-.30,  .30,.100);
@@ -193,12 +195,12 @@ void main(){
   float igjen=1.;    // light still travelling
   float side=0.;     // how much of the real page shows
   bool ned=d.z<0.;
-  float forH=1e4;    // the tear in the layer just passed
-    float m=min(uFlate.x,uFlate.y);
+  float m=min(uFlate.x,uFlate.y);
   float lys=mykt(.0,.10,uTid)*(1.-mykt(.88,.985,uTid));
 
   Treff ting=Treff(99.,vec3(0.),vec3(0.),0.,0.);
-  gjenstander(o,e,ting);
+  bool bak=uKam.z<-uT*.5;                // which side the light comes from: Print's room or the studio
+  if(!bak) gjenstander(o,e,ting);
   float stopp=ting.t*uF/lengde;          // nearest thing, on the block's scale
 
   // does the ray meet the block at all?
@@ -206,54 +208,73 @@ void main(){
   vec3 bi=1./d, ba=bi*bo, bb=abs(bi)*bh;
   float inn=max(max(-ba.x-bb.x,-ba.y-bb.y),-ba.z-bb.z), ut=min(min(-ba.x+bb.x,-ba.y+bb.y),-ba.z+bb.z);
 
-  if(inn<ut&&ut>0.&&abs(d.z)>1e-4) for(int i=0;i<int(LAG);i++){
-    float k=float(i)/(LAG-1.);
-    if(!ned) k=1.-k;
-    float t=(-uT*k-uKam.z)/d.z;
-    if(t<=.004) continue;
-    if(t>stopp) break;
-    vec2 p=uKam.xy+d.xy*t;
-    float px=t/uPt;   // one canvas pixel at that distance
-    float dekkR=clamp(.5+ramme(p)/px,0.,1.);
-    if(dekkR<=0.) { forH=1e4; continue; }
-    float h=hull(p,k);
-    float dekk=dekkR*clamp(.5-h/px,0.,1.);
-    // light leaking out along the edge
-    float glo=exp(-abs(h)/(m*(.006+.02*lys)))*lys;
-    if(i==0){       // the page itself
-      float skygge=.34*exp(-max(-h,0.)/(m*.05))*lys*mykt(.10,.30,uTid);
-      skygge=max(skygge,.55*(1.-abs(uRot[2].z)));  // a page seen from the side is darker
-      float gl=glo*.8;
-      float vist=ned?uVist.x:uVist.y;
-      farge+=igjen*dekk*(vec3(1.,.66,.30)*gl+(1.-vist)*(1.-skygge)*(1.-gl)*vec3(.97,.955,.93));
-      side+=igjen*dekk*(1.-skygge)*(1.-gl)*vist;
-      igjen*=1.-dekk;
-    } else if(dekk>0.){
-      vec3 c=lagfarge(k), n;
-      float skygge;
-      if(forH>9e3){            // the outside of the block
-        n=abs(p.x)*uFlate.y>abs(p.y)*uFlate.x?vec3(sign(p.x),0.,0.):vec3(0.,sign(p.y),0.);
-        skygge=.95;
-      } else {                 // a wall in the tear, turned towards its opening
-        float el=m*.012;
-        vec2 g=vec2(hull(p+vec2(el,0.),k)-h,hull(p+vec2(0.,el),k)-h)/el;
-        n=normalize(vec3(g,ned?.42:-.42));
-        skygge=mix(.45,1.,clamp(forH/(m*.022),0.,1.));
+  if(inn<ut&&ut>0.&&inn<stopp){
+    float t0=(ned?-uKam.z:-uT-uKam.z)/d.z;       // the page on this side
+    bool inne=uKam.z<0.&&uKam.z>-uT;             // the camera is between the walls
+    float t=inne?0.:inn, slutt=min(ut,stopp);
+    bool vegg=true;                              // may still meet a wall
+    if(!inne&&t0>0.&&t0<=stopp){
+      vec2 p=uKam.xy+d.xy*t0;
+      float px=t0/uPt;                           // one canvas pixel at that distance
+      float dekkR=clamp(.5+ramme(p)/px,0.,1.);
+      if(dekkR>0.){
+        float h=hull(p,ned?0.:1.);
+        float dekk=dekkR*clamp(.5-h/px,0.,1.);
+        // light leaking out along the edge
+        float gl=.8*exp(-abs(h)/(m*(.006+.02*lys)))*lys;
+        float skygge=.34*exp(-max(-h,0.)/(m*.05))*lys*mykt(.10,.30,uTid);
+        skygge=max(skygge,.55*(1.-abs(uRot[2].z)));  // a page seen from the side is darker
+        float vist=ned?uVist.x:uVist.y;
+        farge+=igjen*dekk*(vec3(1.,.66,.30)*gl+(1.-vist)*(1.-skygge)*(1.-gl)*vec3(.97,.955,.93));
+        side+=igjen*dekk*(1.-skygge)*(1.-gl)*vist;
+        igjen*=1.-dekk;
+        t=t0;
       }
-      vec3 P=vec3(p,-uT*k);
-      vec3 l1=normalize(vec3((ned?-.45:.55)*uF,-.55*uF,(ned?.55:-1.35)*uF)-P);   // key light, from one side
-      vec3 l2=normalize(vec3(.1*uF,.1*uF,ned?-1.6*uF:.8*uF)-P);        // glow from the far end
-      float dyp=ned?k:1.-k;
-      vec3 q=c*(.40+1.05*max(dot(n,l1),0.)*mix(1.,.62,dyp)+vec3(1.,.74,.52)*.60*max(dot(n,l2),0.))*skygge;
-      q+=pow(max(dot(reflect(e,n),l1),0.),22.)*.30*skygge;
-      q+=vec3(1.,.50,.18)*glo*.10;
-      farge+=igjen*dekk*q;
-      igjen*=1.-dekk;
     }
-    forH=h;
-    if(igjen<.01) break;
+    bool ytre=!inne&&ramme(uKam.xy+d.xy*(t+.001))<.5;   // came in through the outside
+    // from the studio the block is a flat screen: its depth is only seen through the tear
+    if(igjen>.01&&t<slutt&&!(ytre&&uKam.z<-uT*.5)){
+      // walk along the ray until it meets the wall, or leaves by the other side
+      float rundt=max(length(d.xy),1.), k=0., h=0.;
+      vec3 p=vec3(0.);
+      vegg=false;
+      for(int i=0;i<56;i++){
+        p=uKam+d*t;
+        if(t>=slutt){ if(!ytre) bak=ned; break; }
+        k=clamp(-p.z/uT,0.,1.);
+        h=hull(p.xy,k);
+        if(h<.25||i==55){ vegg=true; break; }
+        t+=max(h*.55/lengde*max(1.,.55*lengde/rundt),.0006);
+      }
+      if(vegg){
+        vec3 n;
+        float dyp=ned?k:1.-k;
+        float skygge=1.;
+        if(ytre) n=abs(p.x)*uFlate.y>abs(p.y)*uFlate.x?vec3(sign(p.x),0.,0.):vec3(0.,sign(p.y),0.);
+        else {
+          float el=m*.010;
+          vec2 g=vec2(hull(p.xy+vec2(el,0.),k)-h,hull(p.xy+vec2(0.,el),k)-h)/el;
+          float gz=(hull(p.xy,k)-hull(p.xy,k+.02))/(.02*uT);
+          n=normalize(vec3(g,gz));
+          skygge=.62+.38*mykt(0.,.10,min(k,1.-k)+.04);
+        }
+        // the printed layers: a groove between each, gone when too fine to see
+        float bred=t/uPt*LAG/uT;
+        float rille=sin(k*LAG*6.2832)*(1.-mykt(.25,.7,bred));
+        n=normalize(n+vec3(0.,0.,.55*rille));
+        skygge*=1.-.22*max(-cos(k*LAG*6.2832),0.)*(1.-mykt(.25,.7,bred));
+        vec3 c=lagfarge(floor(k*LAG+.5)/LAG);
+        vec3 l1=normalize(vec3((p.z>-uT*.5?-.45:.55)*uF,-.55*uF,(p.z>-uT*.5?.75:-1.55)*uF)-p);
+        vec3 l2=normalize(vec3(uKam.x,uKam.y-.12*uF,uKam.z)-p);         // a lamp by the camera
+        vec3 q=c*(.40+.66*max(dot(n,l1),0.)+vec3(1.,.90,.80)*.55*max(dot(n,l2),0.))*skygge;
+        q+=pow(max(dot(reflect(e,n),l2),0.),24.)*.22*skygge;
+        q+=vec3(1.,.50,.18)*.10*exp(-min(k,1.-k)*30.)*lys;
+        farge+=igjen*q;
+        igjen=0.;
+      }
+    }
   }
-  if(igjen>.005) farge+=igjen*rom(o,e,ting);
+  if(igjen>.005) farge+=igjen*(bak?texture2D(uRom,gl_FragCoord.xy/(uFlate*uPt)).rgb:rom(o,e,ting));
   gl_FragColor=vec4(min(farge,vec3(1.)),clamp(1.-side,0.,1.));
 }`;
 
@@ -265,21 +286,14 @@ export interface Tegner {
   frigi(): void;
 }
 
-/** null when the browser cannot draw this on a graphics card (or `tving` is off). */
-export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | null {
-  const gl = lerret.getContext('webgl', {
-    alpha: true,
-    premultipliedAlpha: true,
-    antialias: false,
-    depth: false,
-    powerPreference: 'high-performance',
-    failIfMajorPerformanceCaveat: !tving,
-  });
-  if (!gl) return null;
+function lagProgram(
+  gl: WebGL2RenderingContext,
+  [hjorner, piksel]: readonly [string, string],
+): WebGLProgram | null {
   const program = gl.createProgram();
   for (const [type, kode] of [
-    [gl.VERTEX_SHADER, HJORNER],
-    [gl.FRAGMENT_SHADER, PIKSEL],
+    [gl.VERTEX_SHADER, hjorner],
+    [gl.FRAGMENT_SHADER, piksel],
   ] as const) {
     const sh = gl.createShader(type);
     if (!sh) return null;
@@ -288,20 +302,37 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
     gl.attachShader(program, sh);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (import.meta.env?.DEV || tving)
-      console.warn(
-        'Rift:',
-        gl.getAttachedShaders(program)?.map((s) => gl.getShaderInfoLog(s)),
-      );
-    return null;
-  }
-  gl.useProgram(program);
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  if (import.meta.env?.DEV)
+    console.warn(
+      'Rift:',
+      gl.getAttachedShaders(program)?.map((s) => gl.getShaderInfoLog(s)),
+    );
+  return null;
+}
+
+/** null when the browser cannot draw this on a graphics card (`tving`: draw it anyway, for tests). */
+export function lagTegner(lerret: HTMLCanvasElement, data: Romdata, tving = false): Tegner | null {
+  const gl = lerret.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    powerPreference: 'high-performance',
+    failIfMajorPerformanceCaveat: !tving,
+  });
+  if (!gl) return null;
+  const program = lagProgram(gl, [HJORNER, PIKSEL]);
+  const romprogram = lagProgram(gl, ROMPROGRAM);
+  if (!program || !romprogram) return null;
+  const rom = lagRom(gl, data, romprogram);
+  const trekant = gl.createVertexArray();
+  gl.bindVertexArray(trekant);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.bindAttribLocation(program, 0, 'p');
-  gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
+  const hjorne = gl.getAttribLocation(program, 'p');
+  gl.enableVertexAttribArray(hjorne);
+  gl.vertexAttribPointer(hjorne, 2, gl.FLOAT, false, 0, 0);
   const u = (navn: string) => gl.getUniformLocation(program, navn);
   const sted = {
     flate: u('uFlate'),
@@ -312,6 +343,7 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
     vist: u('uVist'),
     kam: u('uKam'),
     rot: u('uRot'),
+    rom: u('uRom'),
   };
   let tetthet = 1;
 
@@ -324,7 +356,11 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
         lerret.width = b;
         lerret.height = h;
       }
+      rom.tegn(k, flate, b, h);
+      gl.useProgram(program);
+      gl.bindVertexArray(trekant);
       gl.viewport(0, 0, b, h);
+      gl.uniform1i(sted.rom, 0);
       gl.uniform2f(sted.flate, flate.bredde, flate.hoyde);
       gl.uniform1f(sted.pt, tetthet);
       gl.uniform1f(sted.f, brennvidde(flate));

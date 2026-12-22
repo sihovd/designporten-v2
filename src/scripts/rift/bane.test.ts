@@ -35,15 +35,30 @@ describe('riftens kamerabane', () => {
     }
   });
 
-  it.each(skjermer)('går rett gjennom blokken, aldri tilbake inn i den ($bredde×$hoyde)', (f) => {
+  it.each(skjermer)('går rett gjennom blokken og aldri inn i den igjen ($bredde×$hoyde)', (f) => {
     let forrige = Infinity;
-    for (let t = 0.16; t <= 0.8; t += 0.005) {
+    for (let t = 0; t <= 0.66; t += 0.005) {
       const { z } = kamera(t, f);
       expect(z).toBeLessThanOrEqual(forrige + 1e-6);
       forrige = z;
     }
-    for (let t = 0.6; t <= 1; t += 0.005) {
-      expect(kamera(t, f).z).toBeLessThan(-tykkelse(f) - brennvidde(f) * 0.2);
+    for (let t = 0.55; t <= 1; t += 0.005) {
+      expect(kamera(t, f).z).toBeLessThan(-tykkelse(f) - brennvidde(f) * 0.6);
+    }
+  });
+
+  it.each(skjermer)('snur seg inne i riften, og aldri tilbake ($bredde×$hoyde)', (f) => {
+    let forrige = 0;
+    for (let t = 0; t <= 1; t += 0.005) {
+      const { sving, z, x } = kamera(t, f);
+      expect(sving).toBeLessThanOrEqual(forrige + 1e-9);
+      forrige = sving;
+      // side on to the pages only between the walls, and in the middle of the opening
+      if (Math.abs(sving + Math.PI / 2) < 0.6) {
+        expect(z).toBeLessThan(brennvidde(f) * 0.05);
+        expect(z).toBeGreaterThan(-tykkelse(f) - brennvidde(f) * 0.05);
+        expect(Math.abs(x)).toBeLessThan(brennvidde(f) * 0.08);
+      }
     }
   });
 
@@ -57,7 +72,7 @@ describe('riftens kamerabane', () => {
           for (const y of [-0.5, 0.5]) expect(treff(m, x * f.bredde, y * f.hoyde).w).toBeGreaterThan(0);
       }
       // the last part of the turn always shows the real Studio page, not blank paper
-      if (t > 0.69) expect(synlig(k, f, 'studio')).toBe(true);
+      if (t > 0.55) expect(synlig(k, f, 'studio')).toBe(true);
     }
   });
 
@@ -69,8 +84,8 @@ describe('riftens kamerabane', () => {
 
   it('snur en halv omgang og er vannrett i begge ender', () => {
     const f = { bredde: 390, hoyde: 844 };
-    expect(kamera(0, f).sving).toBe(0);
-    expect(kamera(1, f).sving).toBeCloseTo(Math.PI, 6);
+    expect(kamera(0, f).sving).toBeCloseTo(0, 6);
+    expect(kamera(1, f).sving).toBeCloseTo(-Math.PI, 6);
     expect(kamera(0, f).rull).toBe(0);
     expect(kamera(1, f).rull).toBeCloseTo(0, 6);
     const r = rotasjon(kamera(0.6, f));

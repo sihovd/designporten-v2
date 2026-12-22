@@ -5,6 +5,7 @@ import '@/styles/base.css';
 import '@/styles/bevegelse.css';
 import Header from '@/components/Header.astro';
 import Rift from '@/components/studio/Rift.astro';
+import RiftForvarm from '@/components/studio/RiftForvarm.astro';
 import Footer from '@/components/Footer.astro';
 import ForesporselModal from '@/components/showroom/skjema/ForesporselModal.astro';
 import { standardDelingsbilde } from '@/lib/ressurser';
@@ -163,7 +164,7 @@ const bilde = new URL(delingsbilde ?? standardDelingsbilde.src, Astro.site).href
     </main>
     <Footer />
     <ForesporselModal />
-    {omrade === 'studio' && <Rift />}
+    {omrade === 'studio' ? <Rift /> : <RiftForvarm />}
     <script>
       import { startAvsloringer } from '@/scripts/avslor';
       import { startRulling } from '@/scripts/rulle';

@@ -12,7 +12,7 @@
  */
 
 /** The whole sequence, in milliseconds (Sivert, 2026-12-22: faster than three seconds). */
-export const VARIGHET = 1800;
+export const VARIGHET = 2200;
 
 /** How much the tear leans; the camera rolls the same amount on its way through. */
 export const HELNING = 0.24;
@@ -26,7 +26,7 @@ export interface Kamera {
   x: number;
   y: number;
   z: number;
-  /** Turn about the vertical axis, 0 towards Print and π towards Studio. */
+  /** Turn about the vertical axis, 0 towards Print and −π towards Studio. */
   sving: number;
   rull: number;
 }
@@ -37,11 +37,6 @@ export type Rotasjon = readonly [number, number, number, number, number, number,
 /** Eye distance that shows a page at its natural size; short, so the depth is strong. */
 export const brennvidde = ({ bredde, hoyde }: Flate) => Math.max(bredde, hoyde) * 0.72;
 export const tykkelse = (f: Flate) => brennvidde(f) * 0.42;
-
-export function mykt(fra: number, til: number, t: number): number {
-  const x = Math.min(1, Math.max(0, (t - fra) / (til - fra)));
-  return x * x * x * (x * (x * 6 - 15) + 10);
-}
 
 /** Smooth curve through the points without overshoot (monotone cubic, Fritsch–Carlson). */
 export function kurve(punkter: readonly (readonly [number, number])[], t: number): number {
@@ -72,56 +67,92 @@ export function kurve(punkter: readonly (readonly [number, number])[], t: number
   );
 }
 
-/** The camera at time t, 0–1. */
+/**
+ * The same curve with every change of speed rounded off: held still for a moment
+ * at both ends and averaged over a sliding window, so it starts and stops softly
+ * and still begins and ends exactly on its points.
+ */
+const VINDU = 0.07;
+const PROVER = 8;
+export function flyt(punkter: readonly (readonly [number, number])[], t: number): number {
+  let sum = 0;
+  let vekt = 0;
+  for (let i = -PROVER; i <= PROVER; i++) {
+    const v = 1 + Math.cos((Math.PI * i) / (PROVER + 1));
+    const u = t + (VINDU * i) / PROVER;
+    sum += v * kurve(punkter, (u - VINDU) / (1 - 2 * VINDU));
+    vekt += v;
+  }
+  return sum / vekt;
+}
+
+/**
+ * The camera at time t, 0–1: one unbroken movement. It drifts forward and a little
+ * to the side, turns the whole way round while it is between the walls, backs
+ * out into the studio, and lets Studio come up and fill the view. The turn never changes direction.
+ */
 export function kamera(t: number, flate: Flate): Kamera {
   const f = brennvidde(flate);
   const T = tykkelse(flate);
-  // a wide page is stepped round less, so all of it stays in front of the camera
-  const ut = flate.bredde > flate.hoyde ? 0.34 : 0.62;
-  // steps aside to show that the page is a block in a room, and again on the other side
-  const x = kurve(
-    [
-      [0, 0],
-      [0.17, f * 0.42],
-      [0.38, 0],
-      [0.5, 0],
-      [0.72, f * ut],
-      [1, 0],
-    ],
-    t,
-  );
-  const y = kurve(
-    [
-      [0, 0],
-      [0.17, -f * 0.08],
-      [0.38, 0],
-      [0.5, 0],
-      [0.72, -f * 0.12],
-      [1, 0],
-    ],
-    t,
-  );
-  const z = kurve(
-    [
-      [0, f],
-      [0.15, f * 1.12],
-      [0.33, f * 0.26],
-      [0.49, -T * 1.02],
-      [0.68, -T - f * 0.92],
-      [0.84, -T - f * 1.1],
-      [1, -T - f],
-    ],
-    t,
-  );
-  // looks at the block, except on the way through, where it looks straight ahead
-  const motBlokken = Math.atan2(x, z + T / 2);
-  const snudd = mykt(0.41, 0.74, t);
+  const bred = flate.bredde > flate.hoyde;
+  // furthest out in the studio: about 2.5 m from the screen
+  const ute = bred ? 5.8 : 4.8;
   return {
-    x,
-    y,
-    z,
-    sving: t < 0.4 ? motBlokken * (1 - mykt(0.2, 0.36, t)) : motBlokken * snudd,
-    rull: HELNING * mykt(0.14, 0.35, t) * (1 - mykt(0.46, 0.72, t)),
+    x: flyt(
+      [
+        [0, 0],
+        [0.16, -f * 0.26],
+        [0.34, 0],
+        [0.42, 0],
+        [0.68, -f * (bred ? 1.3 : 1.0)],
+        [1, 0],
+      ],
+      t,
+    ),
+    y: flyt(
+      [
+        [0, 0],
+        [0.17, -f * 0.05],
+        [0.38, 0],
+        [0.68, -f * 0.36],
+        [1, 0],
+      ],
+      t,
+    ),
+    z: flyt(
+      [
+        [0, f],
+        [0.16, f * 0.86],
+        [0.29, f * 0.09],
+        [0.38, -T * 0.5],
+        [0.47, -T - f * 0.3],
+        [0.67, -T - f * ute],
+        [0.74, -T - f * ute * 0.985],
+        [1, -T - f],
+      ],
+      t,
+    ),
+    sving: -flyt(
+      [
+        [0, 0],
+        [0.16, 0.2],
+        [0.28, 0.27],
+        [0.38, Math.PI / 2],
+        [0.48, Math.PI - 0.32],
+        [0.66, Math.PI - (bred ? 0.2 : 0.24)],
+        [1, Math.PI],
+      ],
+      t,
+    ),
+    rull: flyt(
+      [
+        [0, 0],
+        [0.32, HELNING],
+        [0.6, 0],
+        [1, 0],
+      ],
+      t,
+    ),
   };
 }
 
@@ -158,10 +189,10 @@ export function sidematrise(k: Kamera, flate: Flate, side: 'print' | 'studio'): 
  */
 export function synlig(k: Kamera, flate: Flate, side: 'print' | 'studio'): boolean {
   const n = brennvidde(flate) * 0.03;
-  if (side === 'print') return k.z > n;
-  const dybde = -tykkelse(flate) - k.z;
+  const dybde = side === 'print' ? k.z : -tykkelse(flate) - k.z;
   if (dybde < n) return false;
-  // depth of the page's nearest and farthest vertical edge in front of the camera
-  const kant = (x: number) => (x - k.x) * Math.sin(k.sving) - dybde * Math.cos(k.sving);
+  // depth of the page's two vertical edges in front of the camera
+  const fram = side === 'print' ? Math.cos(k.sving) : -Math.cos(k.sving);
+  const kant = (x: number) => (x - k.x) * Math.sin(k.sving) + dybde * fram;
   return Math.min(kant(-flate.bredde / 2), kant(flate.bredde / 2)) > n;
 }

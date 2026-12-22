@@ -158,23 +158,25 @@ This is the way from Studio to Print, for back and forward, and the fallback for
 
 ## The rift
 
-Print → Studio goes through a rift (Sivert, 2026-12-22), 1.8 seconds in all. Print is the front of a thick block of printed layers and Studio is its back. The block stands in a real 3D room.
+Print → Studio goes through a rift (Sivert, 2026-12-22), 2.2 seconds in all. Print is the front of a thick block of printed layers and Studio is its back. On the far side the block is the middle screen on a desk in a design studio, built after a picture Sivert sent.
 
 | Time | What happens |
 |---|---|
-| 0–0.3 s | The camera steps back and aside, so the page shows itself as a block in the room, and a crack runs down it |
-| 0.3–0.6 s | The crack opens layer by layer while the camera leans over and dives in |
-| 0.6–0.9 s | Between the walls and out into the room |
-| 0.9–1.3 s | The camera swings round, past the printed things, and sees the back of the block: Studio |
-| 1.1–1.8 s | The rift is printed shut and the page settles in its place |
+| 0–0.4 s | The camera drifts aside, so the page shows itself as a block, and a crack runs down it |
+| 0.4–0.7 s | The crack opens layer by layer; the studio shows through it |
+| 0.7–1.05 s | The camera turns the whole way round while it is between the walls |
+| 1.05–1.6 s | It backs out through the screen and sees the studio: slat wall with light, three screens, lamp, plants, 3D printer, snow outside |
+| 1.6–2.2 s | It moves in again while the rift is printed shut, and the Studio page fills the view |
 
-Depth comes from what the camera passes: a short lens, a tiled floor that mirrors, walls with lamps, printed balls and boxes in front of and behind the block, one key light with soft shadows, and haze.
+The turn never changes direction, and every movement is averaged over a short window, so nothing starts or stops abruptly.
 
-- `src/scripts/rift/bane.ts` is the camera path and the two page matrices (pure, unit tested), `tegner.ts` the one WebGL program that draws the tear and the room (ray traced from a handful of balls and boxes), `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
+- `src/scripts/rift/bane.ts` is the camera path and the two page matrices (pure, unit tested), `tegner.ts` the WebGL program that draws the tear and Print's room, `rom.ts` the studio, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
+- **The studio** is a real 3D model with its light baked into one picture (`src/assets/rift/`), so the phone only has to look colours up. Source and how to make it again: `verktoy/studiorom/`. On a narrow page the side screens move closer to the middle one.
+- `forvarm.ts` fetches the model (about half a megabyte) on the Print pages when they are idle; not with data saving, on slow lines or with reduced motion. If it is not there within a second, the short transition is used.
 - It runs on the browser's own cross-document page transition, so the two pages are the real ones, and the navigation is not held back: the Studio page loads first and then the sequence plays. `Side.astro` holds the Print picture until the script is there, at most 1.5 s.
 - **Any press, key or scroll skips it.** Back and forward use the short transition. Reduced motion changes the page at once.
-- Without cross-document transitions the page simply changes; without WebGL the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 4.5 seconds the page is shown regardless.
-- An exception to the 900 ms limit for page transitions, and to D-3 (the room is decoration), both on Sivert's explicit wish and only here.
+- Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 5.5 seconds the page is shown regardless.
+- An exception to the 900 ms limit for page transitions, and to D-3 (the rooms are decoration), both on Sivert's explicit wish and only here.
 
 ## Design tokens
 
