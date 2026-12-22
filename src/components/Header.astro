@@ -189,11 +189,16 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     for (const a of valg) {
       a.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        // the rift takes a picture of this page, so there the marker is in place at once
+        if (a.dataset.omradeLenke === 'studio') bytte.classList.add('hd__omrade--straks');
         legg(a);
       });
     }
     // Back from the browser's page cache: show the page's own area again.
-    window.addEventListener('pageshow', (e) => e.persisted && hvil());
+    window.addEventListener('pageshow', (e) => {
+      bytte.classList.remove('hd__omrade--straks');
+      if (e.persisted) hvil();
+    });
     window.addEventListener('resize', hvil);
     document.fonts?.ready.then(hvil);
   }
@@ -394,6 +399,11 @@ const meny = omrade === 'studio' ? studiomeny : hovedmeny;
     transition:
       transform 150ms var(--ease-ut),
       width 150ms var(--ease-ut);
+  }
+
+  .hd__omrade--straks a,
+  .hd__omrade--straks .hd__omrademarkor {
+    transition: none;
   }
 
   .hd__omrade--markor .hd__omrademarkor {

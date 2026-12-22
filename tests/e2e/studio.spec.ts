@@ -56,6 +56,42 @@ test.describe('Designporten Studio', () => {
     await expect(page.locator('.i-overgang')).toHaveCount(0);
   });
 
+  test('riften fra Print til Studio kan hoppes over og etterlater ingenting', async ({ page }) => {
+    await page.goto('/');
+    const omrade = page.getByRole('navigation', { name: 'Område', exact: true });
+    await omrade.getByRole('link', { name: 'Studio' }).click();
+    await expect(page).toHaveURL(/\/studio\/$/);
+    await expect(page.locator('html > .rift-lerret')).toHaveCount(1);
+    await page.keyboard.press('Shift');
+    await expect(page.locator('.rift-lerret')).toHaveCount(0, { timeout: 1500 });
+    expect(await page.evaluate(() => 'dpRift' in window)).toBe(false);
+    // the page itself works straight away
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // back and forward never replay it
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/studio\/$/);
+    await expect(page.locator('.rift-lerret')).toHaveCount(0);
+  });
+
+  test('med redusert bevegelse byttes siden uten rift', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('.rift-lerret')) sessionStorage.setItem('rift', 'ja');
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto('/');
+    await page
+      .getByRole('navigation', { name: 'Område', exact: true })
+      .getByRole('link', { name: 'Studio' })
+      .click();
+    await expect(page).toHaveURL(/\/studio\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('rift'))).toBeNull();
+  });
+
   test('byttet kan brukes med tastatur og tåler dobbeltklikk', async ({ page, isMobile }) => {
     await page.goto('/studio/');
     const studio = page.getByRole('navigation', { name: 'Område', exact: true });

@@ -149,10 +149,30 @@ Nothing depends on hover, so touch gets the same content. There is no permanent 
 
 Print ⇄ Studio uses the browser's cross-document View Transition (already on for the site) as a progressive enhancement; without support the page simply changes. The navigation is never held back.
 
+This is the way from Studio to Print, for back and forward, and the fallback for the rift below.
+
 - 0–150 ms: the switch marker slides to the chosen area.
 - Then one shape, named `dp-portal`, travels between the two pages (≤ 780 ms): from a ring at the switch it grows into the portal motif on Studio while the rest of the page crossfades. Going to Print it closes back into the switch. Back and forward in the browser run the same thing.
 - It starts and ends in a portal motif when one is in view (any element marked `data-portal`), otherwise in the switch. **Print's hero picture is not marked yet:** it is changed in the CMS, so where the portal is in the picture is not known to the code. When Sivert confirms the picture, mark its portal with `data-portal` and the transition will start there.
 - Reduced motion: no transition animation.
+
+## The rift
+
+Print → Studio goes through a rift (Sivert, 2026-12-22), three seconds in all. Print is the front of a thick block of printed layers and Studio is its back.
+
+| Time | What happens |
+|---|---|
+| 0–0.4 s | A thin crack with warm light runs down the Print page |
+| 0.4–1.1 s | It opens layer by layer while the camera leans over and moves in |
+| 1.1–1.6 s | The camera slips between the walls, slowest here |
+| 1.4–2.7 s | It comes out in a dark room, turns half way round and sees the back of the block: Studio |
+| 2.0–2.9 s | The rift is printed shut, layer by layer, and the page settles in its place |
+
+- `src/scripts/rift/bane.ts` is the camera path and the two page matrices (pure, unit tested), `tegner.ts` the one WebGL program that draws the tear and the room, `start.ts` the playing. No library. The colours through the block are Print's purple, blue and Studio's orange.
+- It runs on the browser's own cross-document page transition, so the two pages are the real ones, and the navigation is not held back: the Studio page loads first and then the sequence plays. `Side.astro` holds the Print picture until the script is there, at most 1.5 s.
+- **Any press, key or scroll skips it.** Back and forward use the short transition. Reduced motion changes the page at once.
+- Without cross-document transitions the page simply changes; without WebGL the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after six seconds the page is shown regardless.
+- An exception to the 900 ms limit for page transitions, and to D-3 (the room and its level lines are decoration), both on Sivert's explicit wish and only here.
 
 ## Design tokens
 

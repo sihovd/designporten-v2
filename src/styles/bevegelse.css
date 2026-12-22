@@ -160,6 +160,64 @@ html:active-view-transition-type(omrade)::view-transition-new(root) {
   }
 }
 
+/*
+ * Print → Studio through the rift (docs/design/studio.md, «The rift»), 3 s.
+ * src/scripts/rift/start.ts moves the two page pictures and draws the tear on
+ * a canvas above them; until it starts, the Print page simply stands still.
+ */
+.rift-lerret {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  view-transition-name: dp-rift;
+}
+
+html:active-view-transition-type(rift)::view-transition {
+  background: #0e0c14;
+}
+
+html:active-view-transition-type(rift)::view-transition-old(root),
+html:active-view-transition-type(rift)::view-transition-new(root) {
+  animation: rift-vent 3s paused both;
+  mix-blend-mode: normal;
+  transform-origin: 50% 50%;
+}
+
+html:active-view-transition-type(rift)::view-transition-new(root) {
+  animation-name: rift-skjult;
+}
+
+html:active-view-transition-type(rift)::view-transition-group(dp-rift) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  animation: none;
+}
+
+html:active-view-transition-type(rift)::view-transition-new(dp-rift) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  animation: none;
+}
+
+@keyframes rift-vent {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rift-skjult {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
