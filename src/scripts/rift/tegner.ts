@@ -1,6 +1,6 @@
 /**
  * Draws the rift on one transparent canvas that lies above the two pages: the
- * tear with its printed layers, the room behind the page and the light. Where
+ * tear with its printed layers, and the lit room the block stands in. Where
  * a page itself is in view the canvas is clear, so the browser shows the real
  * page there. One triangle, one short program, no library.
  */
@@ -12,13 +12,13 @@ const PIKSEL = `
 precision highp float;
 uniform vec2 uFlate;   // the page, CSS pixels
 uniform float uPt;     // canvas pixels per CSS pixel
-uniform float uF, uT, uTid, uFart;
+uniform float uF, uT, uTid;
 uniform vec3 uKam;
 uniform mat3 uRot;     // camera to world
-const float LAG = 36.;
+uniform vec2 uVist;    // whether the browser shows Print and Studio itself
+const float LAG = 40.;
 
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
-float hash2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 // straight pieces between random points: torn, not wavy
 float rev(float x,float fro){ float i=floor(x); return mix(hash(i+fro),hash(i+1.+fro),x-i)*2.-1.; }
 // the same, rounded
@@ -30,9 +30,9 @@ float hull(vec2 p,float k){
   float c=cos(${HELNING.toFixed(4)}), s=sin(${HELNING.toFixed(4)});
   vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);
   float m=min(uFlate.x,uFlate.y);
-  float L=uFlate.y*.47*mykt(-.01,.15,uTid+.03-.05*k);
-  float apen=mykt(.08+.07*k,.37+.05*k,uTid);
-  float lukk=mykt(.66+.14*k,.82+.13*k,uTid);
+  float L=uFlate.y*.47*mykt(-.01,.13,uTid+.03-.05*k);
+  float apen=mykt(.07+.06*k,.33+.05*k,uTid);
+  float lukk=mykt(.62+.13*k,.79+.14*k,uTid);
   float a=(m*.004+m*.30*apen*apen*(1.-.45*sin(3.1416*k)))*(1.-lukk);
   float x=q.y/m;
   float midt=m*(.050*bol(x*4.+3.,1.)+.014*rev(x*17.,5.)+.014*sin(k*5.+x*4.));
@@ -56,99 +56,210 @@ vec3 lagfarge(float k){
   return mix(c,papir,mykt(.90,1.,k));
 }
 
-vec3 rom(vec3 d){
-  float a=atan(d.x,-d.z);          // 0 straight through, ±pi back towards the block
-  float h=d.y;
-  float mot=.5+.5*cos(a);
-  vec3 c=mix(vec3(.055,.045,.085),vec3(.090,.060,.075),mot);
-  // the light on the other side, and a cooler one behind the turn
-  c+=vec3(1.,.48,.16)*.80*exp(-a*a*4.5-h*h*9.)*(1.-.75*mykt(.52,.72,uTid));
-  float b=abs(a)-1.75;
-  c+=vec3(.40,.18,.95)*.55*exp(-b*b*2.4-h*h*4.5);
-  float e=abs(a)-3.1416;
-  c+=vec3(.12,.50,.72)*.30*exp(-e*e*1.6-h*h*3.);
-  // level lines, the layers of everything not printed yet
-  float n=h*13.+1.5*sin(a*2.+.6)+.9*sin(a*5.-h*3.)+.5*sin(a*9.+h*7.+2.);
-  float fl=abs(fract(n)-.5);
-  float br=.035+.05*uFart;
-  float linje=smoothstep(br,0.,fl)*(.35+.65*hash(floor(n+.5)));
-  c+=linje*mix(vec3(1.,.62,.32),vec3(.55,.42,1.),mykt(.5,1.7,abs(a)))*.42*exp(-h*h*2.5);
-  // dust, drawn out along the turn
-  for(int i=0;i<3;i++){
-    float fi=float(i);
-    float n=26.+fi*17.;
-    vec2 g=vec2(a*n/(1.+uFart*(2.2+fi)),h*n+fi*7.3);
-    vec2 id=floor(g), r=fract(g)-.5;
-    float t=hash2(id+fi*19.);
-    vec2 o=vec2(hash2(id+3.1),hash2(id+8.7))-.5;
-    float st=.05+.06*hash2(id+5.);
-    float l=length((r-o*.7)*vec2(1.,1.));
-    c+=mix(vec3(1.,.72,.45),vec3(.72,.66,1.),hash2(id+1.7))*step(.80,t)*smoothstep(st,0.,l)*(.9-.2*fi);
+// ---- The room both pages stand in: floor, walls, lamps and printed things ----
+vec4 kulested(int i){   // position and size, in eye distances
+  if(i==0) return vec4( .50, .12,  .42,.125);
+  if(i==1) return vec4(-.62,-.30,  .30,.100);
+  if(i==2) return vec4(-.46, .16, -.98,.170);
+  if(i==3) return vec4( .60,-.24, -1.02,.120);
+  if(i==4) return vec4( .16, .30, -1.55,.150);
+  return vec4(-.20,-.36,-1.70,.110);
+}
+// further out on a wide page, so nothing stands in front of it at the start and the end
+vec4 kule(int i){ vec4 k=kulested(i); k.x*=uFlate.x>uFlate.y?1.4:1.; return k; }
+vec4 kasse(int i){  // standing boxes: centre x, z, half width, height
+  if(i==0) return vec4(-.95,-1.35,.15,.62);
+  if(i==1) return vec4( .98,-1.55,.17,.95);
+  if(i==2) return vec4( .92,  .10,.13,.50);
+  return vec4(-1.02, .20,.16,.85);
+}
+vec3 merkefarge(int i){
+  float m=mod(float(i),3.);
+  return m<.5?vec3(1.,.44,.10):m<1.5?vec3(.50,.20,.98):vec3(.10,.62,.86);
+}
+float gulvhoyde(){ return uFlate.y*.5/uF; }
+
+struct Treff{ float t; vec3 n; vec3 c; float glod; float blank; };
+
+void gjenstander(vec3 o,vec3 d,inout Treff h){
+  for(int i=0;i<6;i++){
+    vec4 k=kule(i); vec3 q=o-k.xyz;
+    float b=dot(q,d), e=b*b-dot(q,q)+k.w*k.w;
+    if(e>0.){ float t=-b-sqrt(e); if(t>.002&&t<h.t){
+      vec3 n=(q+d*t)/k.w;
+      // printed: fine rings round the ball
+      float r=n.y*22.; n=normalize(n+vec3(0.,.34*sin(r*3.1416),0.));
+      h=Treff(t,n,merkefarge(i),0.,1.);
+    } }
   }
-  return c;
+  float g=gulvhoyde();
+  for(int i=0;i<4;i++){
+    vec4 k=kasse(i);
+    vec3 c=vec3(k.x,g-k.w*.5,k.y), s=vec3(k.z,k.w*.5,k.z);
+    vec3 m=1./d, a=m*(o-c), b=abs(m)*s, t1=-a-b, t2=-a+b;
+    float tn=max(max(t1.x,t1.y),t1.z), tf=min(min(t2.x,t2.y),t2.z);
+    if(tn<tf&&tn>.002&&tn<h.t){
+      vec3 n=-sign(d)*step(t1.yzx,t1.xyz)*step(t1.zxy,t1.xyz);
+      float y=(o+d*tn).y;
+      n=normalize(n+vec3(0.,.30*sin(y*140.),0.)*(1.-abs(n.y)));
+      h=Treff(tn,n,mix(merkefarge(i+1),vec3(.9,.87,.84),.25),0.,.4);
+    }
+  }
+}
+
+void skall(vec3 o,vec3 d,inout Treff h){
+  float g=gulvhoyde();
+  vec3 lo=vec3(-1.55,-g-1.05,-2.55), hi=vec3(1.55,g,1.75);
+  vec3 t3=(mix(lo,hi,step(0.,d))-o)/d;
+  float t=min(t3.x,min(t3.y,t3.z));
+  if(t>=h.t) return;
+  vec3 p=o+d*t, n=vec3(0.), c; vec2 u; float glod=0.;
+  if(t==t3.y){
+    n.y=-sign(d.y); u=p.xz;
+    if(d.y>0.){                                   // floor: tiles
+      vec2 r=abs(fract(u*4.)-.5);
+      float bredd=.012+t*.008;
+      float f=smoothstep(.5-bredd,.5,max(r.x,r.y));
+      c=mix(mix(vec3(.30,.26,.38),vec3(.235,.20,.31),mod(floor(u.x*4.)+floor(u.y*4.),2.)),vec3(.62,.50,.80),f*.7);
+    } else {                                      // ceiling: long lamps
+      c=vec3(.10,.09,.14);
+      glod=smoothstep(.09,.07,abs(abs(u.x)-.62))*smoothstep(.40,.38,abs(fract(u.y*1.1)-.5));
+    }
+  } else {
+    if(t==t3.x){ n.x=-sign(d.x); u=p.zy; } else { n.z=-sign(d.z); u=p.xy; }
+    float r=abs(fract(u.x*2.4)-.5);
+    c=mix(vec3(.36,.28,.50),vec3(.17,.12,.26),smoothstep(.46,.49,r));
+    c*=.72+.28*sin(u.y*120.)*exp(-t*1.2);          // printed layers in the wall
+    glod=.8*smoothstep(.035,.02,abs(abs(fract(u.x*1.2+.25)-.5)))*step(-g*.9,u.y)*step(u.y,g*.55);
+    c+=vec3(.5,.36,.5)*exp(-abs(abs(fract(u.x*1.2+.25)-.5))*9.)*smoothstep(1.3,.2,abs(u.y+g*.2)/g);
+  }
+  h=Treff(t,n,c,glod,0.);
+}
+
+const vec3 LAMPE=vec3(.35,-1.15,-1.05);
+vec3 lyssett(vec3 p,vec3 d,Treff h){
+  float g=gulvhoyde();
+  vec3 l=LAMPE-p; float av=length(l); l/=av;
+  float diff=max(dot(h.n,l),0.);
+  // soft shadows from the balls, and from the block
+  float sky=1.;
+  for(int i=0;i<6;i++){
+    vec4 k=kule(i); vec3 q=k.xyz-p; float b=dot(q,l);
+    if(b>k.w*.9) sky*=mix(.25,1.,smoothstep(k.w*.75,k.w*1.5,length(q-l*b)));
+  }
+  vec3 T=vec3(uFlate*.5/uF,uT/uF*.5);
+  vec3 q=abs(p-vec3(0.,0.,-T.z))-T;
+  float naer=length(max(q,0.));
+  sky*=mix(.45,1.,smoothstep(0.,.22,naer));
+  // dark where things meet the floor
+  float bunn=mix(.55,1.,smoothstep(0.,.16,abs(g-p.y)+step(.9,abs(h.n.y))));
+  if(h.n.y<-.9) for(int i=0;i<4;i++){
+    vec4 k=kasse(i); vec2 e=abs(p.xz-k.xy)-k.z;
+    bunn*=mix(.35,1.,smoothstep(0.,.16,length(max(e,0.))));
+  }
+  float glans=pow(max(dot(reflect(d,h.n),l),0.),28.);
+  vec3 c=h.c*(vec3(.62,.57,.74)*(.70-.30*h.n.y)+vec3(1.75,1.58,1.42)*diff*sky/(.55+av*av*.55))*bunn;
+  c+=vec3(1.,.92,.85)*glans*.5*sky*h.blank;
+  // light falling out of the tear on both sides
+  float apen=mykt(.08,.3,uTid)*(1.-mykt(.7,.92,uTid));
+  c+=h.c*vec3(1.,.50,.18)*apen*.9*exp(-dot(p.xy,p.xy)*1.2)*exp(-max(naer,0.)*1.8);
+  return c+h.glod*vec3(1.,.93,.86);
+}
+vec3 taake(vec3 c,float t){ return mix(vec3(.26,.18,.38),c,exp(-t*.22)); }
+
+// The room along a ray; hull distance in t. The floor mirrors what stands on it.
+vec3 rom(vec3 o,vec3 d,Treff h){
+  if(h.t>90.) skall(o,d,h);
+  vec3 p=o+d*h.t;
+  vec3 c=lyssett(p,d,h);
+  if(h.n.y<-.9&&abs(p.y-gulvhoyde())<.002){
+    vec3 r=reflect(d,vec3(0.,-1.,0.));
+    Treff s=Treff(99.,vec3(0.),vec3(0.),0.,0.);
+    vec3 op=p-vec3(0.,.001,0.);
+    gjenstander(op,r,s); if(s.t>90.) skall(op,r,s);
+    float fr=.16+.5*pow(1.-abs(d.y),4.);
+    c=mix(c,taake(lyssett(op+r*s.t,r,s),s.t),fr);
+  }
+  return taake(c,h.t);
 }
 
 void main(){
   vec2 s=vec2(gl_FragCoord.x/uPt-uFlate.x*.5,uFlate.y*.5-gl_FragCoord.y/uPt);
   vec3 d=uRot*vec3(s,-uF);
+  d+=2e-3*step(abs(d),vec3(1e-3));       // never exactly along an axis: 1/d is used below
   float lengde=length(d);
+  vec3 o=uKam/uF, e=d/lengde;            // the room is measured in eye distances
   vec3 farge=vec3(0.);
   float igjen=1.;    // light still travelling
   float side=0.;     // how much of the real page shows
-  float ned=d.z<0.?1.:0.;
+  bool ned=d.z<0.;
   float forH=1e4;    // the tear in the layer just passed
-  bool inne=false;   // the ray has entered the block
-  float m=min(uFlate.x,uFlate.y);
-  float lys=mykt(.0,.10,uTid)*(1.-mykt(.90,.985,uTid));
+    float m=min(uFlate.x,uFlate.y);
+  float lys=mykt(.0,.10,uTid)*(1.-mykt(.88,.985,uTid));
 
-  if(abs(d.z)>1e-4) for(int i=0;i<int(LAG);i++){
+  Treff ting=Treff(99.,vec3(0.),vec3(0.),0.,0.);
+  gjenstander(o,e,ting);
+  float stopp=ting.t*uF/lengde;          // nearest thing, on the block's scale
+
+  // does the ray meet the block at all?
+  vec3 bh=vec3(uFlate*.5+2.,uT*.5+1.), bo=uKam+vec3(0.,0.,uT*.5);
+  vec3 bi=1./d, ba=bi*bo, bb=abs(bi)*bh;
+  float inn=max(max(-ba.x-bb.x,-ba.y-bb.y),-ba.z-bb.z), ut=min(min(-ba.x+bb.x,-ba.y+bb.y),-ba.z+bb.z);
+
+  if(inn<ut&&ut>0.&&abs(d.z)>1e-4) for(int i=0;i<int(LAG);i++){
     float k=float(i)/(LAG-1.);
-    if(ned<.5) k=1.-k;
+    if(!ned) k=1.-k;
     float t=(-uT*k-uKam.z)/d.z;
-    if(t<=.004) { continue; }
+    if(t<=.004) continue;
+    if(t>stopp) break;
     vec2 p=uKam.xy+d.xy*t;
     float px=t/uPt;   // one canvas pixel at that distance
-    float r=ramme(p);
-    float dekkR=clamp(.5+r/px,0.,1.);
+    float dekkR=clamp(.5+ramme(p)/px,0.,1.);
     if(dekkR<=0.) { forH=1e4; continue; }
     float h=hull(p,k);
     float dekk=dekkR*clamp(.5-h/px,0.,1.);
-    bool forside=i==0;   // the page itself
     // light leaking out along the edge
     float glo=exp(-abs(h)/(m*(.006+.02*lys)))*lys;
-    if(forside){
-      float skygge=.34*exp(-max(-h,0.)/(m*.05))*lys*mykt(.10,.34,uTid);
-      float vri=1.-abs(uRot[2].z);  // a page seen from the side is darker
-      skygge=max(skygge,.42*vri);
+    if(i==0){       // the page itself
+      float skygge=.34*exp(-max(-h,0.)/(m*.05))*lys*mykt(.10,.30,uTid);
+      skygge=max(skygge,.55*(1.-abs(uRot[2].z)));  // a page seen from the side is darker
       float gl=glo*.8;
-      farge+=igjen*dekk*vec3(1.,.66,.30)*gl;
-      side+=igjen*dekk*(1.-skygge)*(1.-gl);
+      float vist=ned?uVist.x:uVist.y;
+      farge+=igjen*dekk*(vec3(1.,.66,.30)*gl+(1.-vist)*(1.-skygge)*(1.-gl)*vec3(.97,.955,.93));
+      side+=igjen*dekk*(1.-skygge)*(1.-gl)*vist;
       igjen*=1.-dekk;
-      inne=true;
     } else if(dekk>0.){
-      vec3 c=lagfarge(k);
-      float ao;
-      if(forH>9e3||!inne) ao=.62;             // the side of the block
-      else ao=mix(.26,1.08,clamp(forH/(m*.045),0.,1.));
-      float kant=exp(-abs(h)/(m*.004+px*1.2));
-      c=c*ao*(.62+.38*exp(-t*lengde/uF*.35))+kant*.30*(c+.25);
-      c+=vec3(1.,.50,.18)*glo*.22;
-      farge+=igjen*dekk*c;
+      vec3 c=lagfarge(k), n;
+      float skygge;
+      if(forH>9e3){            // the outside of the block
+        n=abs(p.x)*uFlate.y>abs(p.y)*uFlate.x?vec3(sign(p.x),0.,0.):vec3(0.,sign(p.y),0.);
+        skygge=.95;
+      } else {                 // a wall in the tear, turned towards its opening
+        float el=m*.012;
+        vec2 g=vec2(hull(p+vec2(el,0.),k)-h,hull(p+vec2(0.,el),k)-h)/el;
+        n=normalize(vec3(g,ned?.42:-.42));
+        skygge=mix(.45,1.,clamp(forH/(m*.022),0.,1.));
+      }
+      vec3 P=vec3(p,-uT*k);
+      vec3 l1=normalize(vec3((ned?-.45:.55)*uF,-.55*uF,(ned?.55:-1.35)*uF)-P);   // key light, from one side
+      vec3 l2=normalize(vec3(.1*uF,.1*uF,ned?-1.6*uF:.8*uF)-P);        // glow from the far end
+      float dyp=ned?k:1.-k;
+      vec3 q=c*(.40+1.05*max(dot(n,l1),0.)*mix(1.,.62,dyp)+vec3(1.,.74,.52)*.60*max(dot(n,l2),0.))*skygge;
+      q+=pow(max(dot(reflect(e,n),l1),0.),22.)*.30*skygge;
+      q+=vec3(1.,.50,.18)*glo*.10;
+      farge+=igjen*dekk*q;
       igjen*=1.-dekk;
     }
     forH=h;
     if(igjen<.01) break;
   }
-  if(igjen>.005){
-    vec3 c=rom(d/lengde);
-    farge+=igjen*c;
-  }
-  float a=1.-side;
-  gl_FragColor=vec4(min(farge,vec3(1.)),clamp(a,0.,1.));
+  if(igjen>.005) farge+=igjen*rom(o,e,ting);
+  gl_FragColor=vec4(min(farge,vec3(1.)),clamp(1.-side,0.,1.));
 }`;
 
 export interface Tegner {
-  tegn(k: Kamera, flate: Flate, t: number, fart: number): void;
+  /** `vist`: whether the browser shows Print and Studio itself; otherwise blank paper is drawn. */
+  tegn(k: Kamera, flate: Flate, t: number, vist: readonly [boolean, boolean]): void;
   /** Canvas pixels per CSS pixel; lowered when the phone cannot keep up. */
   settTetthet(tetthet: number): void;
   frigi(): void;
@@ -198,7 +309,7 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
     f: u('uF'),
     T: u('uT'),
     tid: u('uTid'),
-    fart: u('uFart'),
+    vist: u('uVist'),
     kam: u('uKam'),
     rot: u('uRot'),
   };
@@ -206,7 +317,7 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
 
   return {
     settTetthet: (v) => (tetthet = v),
-    tegn(k, flate, t, fart) {
+    tegn(k, flate, t, vist) {
       const b = Math.round(flate.bredde * tetthet);
       const h = Math.round(flate.hoyde * tetthet);
       if (lerret.width !== b || lerret.height !== h) {
@@ -219,7 +330,7 @@ export function lagTegner(lerret: HTMLCanvasElement, tving = false): Tegner | nu
       gl.uniform1f(sted.f, brennvidde(flate));
       gl.uniform1f(sted.T, tykkelse(flate));
       gl.uniform1f(sted.tid, t);
-      gl.uniform1f(sted.fart, fart);
+      gl.uniform2f(sted.vist, vist[0] ? 1 : 0, vist[1] ? 1 : 0);
       gl.uniform3f(sted.kam, k.x, k.y, k.z);
       // rows of world→camera are the columns of camera→world
       gl.uniformMatrix3fv(sted.rot, false, rotasjon(k));

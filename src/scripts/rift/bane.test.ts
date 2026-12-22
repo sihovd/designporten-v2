@@ -37,33 +37,33 @@ describe('riftens kamerabane', () => {
 
   it.each(skjermer)('går rett gjennom blokken, aldri tilbake inn i den ($bredde×$hoyde)', (f) => {
     let forrige = Infinity;
-    for (let t = 0; t <= 0.7; t += 0.005) {
+    for (let t = 0.16; t <= 0.8; t += 0.005) {
       const { z } = kamera(t, f);
       expect(z).toBeLessThanOrEqual(forrige + 1e-6);
       forrige = z;
     }
-    for (let t = 0.62; t <= 1; t += 0.005) {
+    for (let t = 0.6; t <= 1; t += 0.005) {
       expect(kamera(t, f).z).toBeLessThan(-tykkelse(f) - brennvidde(f) * 0.2);
     }
   });
 
-  it.each(skjermer)('Studio er aldri skjult mens den er i bildet ($bredde×$hoyde)', (f) => {
-    for (let t = 0.54; t <= 1; t += 0.004) {
+  it.each(skjermer)('ingen del av en side som vises ligger bak kameraet ($bredde×$hoyde)', (f) => {
+    for (let t = 0; t <= 1; t += 0.004) {
       const k = kamera(t, f);
-      if (k.z > -tykkelse(f)) continue; // still between the walls
-      const m = tall(sidematrise(k, f, 'studio'));
-      const vises = synlig(k, f, 'studio');
-      for (let x = -0.5; x <= 0.5; x += 0.05) {
-        for (let y = -0.5; y <= 0.5; y += 0.1) {
-          const p = treff(m, x * f.bredde, y * f.hoyde);
-          // whatever is drawn is in front of the camera …
-          if (vises) expect(p.w).toBeGreaterThan(0);
-          // … and whatever would be seen is drawn
-          // (just outside the opening only the opening itself is in view)
-          else if (p.w > 0 && Math.abs(p.x) < f.bredde / 2 && Math.abs(p.y) < f.hoyde / 2)
-            expect(Math.hypot(x * f.bredde, y * f.hoyde)).toBeLessThan(0.2 * Math.min(f.bredde, f.hoyde));
-        }
+      for (const side of ['print', 'studio'] as const) {
+        if (!synlig(k, f, side)) continue;
+        const m = tall(sidematrise(k, f, side));
+        for (const x of [-0.5, 0.5])
+          for (const y of [-0.5, 0.5]) expect(treff(m, x * f.bredde, y * f.hoyde).w).toBeGreaterThan(0);
       }
+      // the last part of the turn always shows the real Studio page, not blank paper
+      if (t > 0.69) expect(synlig(k, f, 'studio')).toBe(true);
+    }
+  });
+
+  it.each(skjermer)('svinger jevnt, uten rykk ($bredde×$hoyde)', (f) => {
+    for (let t = 0; t < 1; t += 0.005) {
+      expect(Math.abs(kamera(t + 0.005, f).sving - kamera(t, f).sving)).toBeLessThan(0.12);
     }
   });
 

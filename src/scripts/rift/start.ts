@@ -2,7 +2,7 @@
  * Plays the rift on the browser's own page transition from Print to Studio
  * (docs/design/studio.md, «The rift»). Side.astro has already put the canvas in
  * the new page and is holding the picture of the Print page; this module moves
- * the two page pictures and draws the tear, three seconds, then leaves nothing
+ * the two page pictures and draws the tear and the room, 1.8 seconds, then leaves nothing
  * behind. Any press, key or scroll goes straight to the page.
  */
 import { kamera, sidematrise, synlig, VARIGHET, type Flate } from './bane';
@@ -23,8 +23,8 @@ declare global {
 }
 
 /** Most canvas pixels per CSS pixel, and the least it is lowered to on a slow phone. */
-const TETTHET = 1.5;
-const MINST = 0.6;
+const TETTHET = 1.35;
+const MINST = 0.5;
 
 const rot = document.documentElement;
 const bilde = (navn: string) => `::view-transition-${navn}`;
@@ -75,24 +75,24 @@ async function spill(rift: Rift): Promise<void> {
     sist = naa;
     forste ||= naa;
     // far too slow (no graphics card): show the page instead
-    if (naa - forste > VARIGHET * 2) return hopp();
+    if (naa - forste > VARIGHET * 2.5) return hopp();
     // a hitch while the page loads must not make the camera jump
     tid += Math.min(gikk, 50);
-    if (gikk > 26 && ++trege % 4 === 0 && tetthet > MINST) {
-      tetthet = Math.max(MINST, tetthet * 0.75);
+    // too slow: fewer pixels, at once when it is far off
+    if (gikk > 26 && tetthet > MINST && (++trege % 4 === 0 || (gikk > 45 && trege % 2 === 0))) {
+      tetthet = Math.max(MINST, tetthet * (gikk > 45 ? 0.6 : 0.75));
       tegner.settTetthet(tetthet);
     }
     const t = Math.min(1, tid / VARIGHET);
     const k = kamera(t, flate);
+    const vist = [synlig(k, flate, 'print'), synlig(k, flate, 'studio')] as const;
     for (const { side, effekt } of sider) {
-      const vises = synlig(k, flate, side);
+      const vises = vist[side === 'print' ? 0 : 1];
       const transform = vises ? sidematrise(k, flate, side) : 'none';
       const n = { transform, opacity: vises ? 1 : 0 };
       effekt.setKeyframes([n, n]);
     }
-    const fart =
-      (kamera(Math.min(1, t + 0.01), flate).sving - kamera(Math.max(0, t - 0.01), flate).sving) * 5;
-    tegner.tegn(k, flate, t, fart);
+    tegner.tegn(k, flate, t, vist);
     if (t < 1) ramme = requestAnimationFrame(steg);
     else for (const { animasjon } of sider) animasjon.cancel();
     if (t >= 1) hopp();

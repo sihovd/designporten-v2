@@ -11,8 +11,8 @@
  * z = 0 and Studio in z = −tykkelse. Pure arithmetic, no DOM.
  */
 
-/** The whole sequence, in milliseconds (Sivert, 2026-12-22: three seconds). */
-export const VARIGHET = 3000;
+/** The whole sequence, in milliseconds (Sivert, 2026-12-22: faster than three seconds). */
+export const VARIGHET = 1800;
 
 /** How much the tear leans; the camera rolls the same amount on its way through. */
 export const HELNING = 0.24;
@@ -34,9 +34,9 @@ export interface Kamera {
 /** 3×3 rotation, row by row, from world to camera. */
 export type Rotasjon = readonly [number, number, number, number, number, number, number, number, number];
 
-/** Eye distance that shows a page at its natural size. */
-export const brennvidde = ({ bredde, hoyde }: Flate) => Math.max(bredde, hoyde) * 1.05;
-export const tykkelse = (f: Flate) => brennvidde(f) * 0.48;
+/** Eye distance that shows a page at its natural size; short, so the depth is strong. */
+export const brennvidde = ({ bredde, hoyde }: Flate) => Math.max(bredde, hoyde) * 0.72;
+export const tykkelse = (f: Flate) => brennvidde(f) * 0.42;
 
 export function mykt(fra: number, til: number, t: number): number {
   const x = Math.min(1, Math.max(0, (t - fra) / (til - fra)));
@@ -76,27 +76,52 @@ export function kurve(punkter: readonly (readonly [number, number])[], t: number
 export function kamera(t: number, flate: Flate): Kamera {
   const f = brennvidde(flate);
   const T = tykkelse(flate);
+  // a wide page is stepped round less, so all of it stays in front of the camera
+  const ut = flate.bredde > flate.hoyde ? 0.34 : 0.62;
+  // steps aside to show that the page is a block in a room, and again on the other side
+  const x = kurve(
+    [
+      [0, 0],
+      [0.17, f * 0.42],
+      [0.38, 0],
+      [0.5, 0],
+      [0.72, f * ut],
+      [1, 0],
+    ],
+    t,
+  );
+  const y = kurve(
+    [
+      [0, 0],
+      [0.17, -f * 0.08],
+      [0.38, 0],
+      [0.5, 0],
+      [0.72, -f * 0.12],
+      [1, 0],
+    ],
+    t,
+  );
+  const z = kurve(
+    [
+      [0, f],
+      [0.15, f * 1.12],
+      [0.33, f * 0.26],
+      [0.49, -T * 1.02],
+      [0.68, -T - f * 0.92],
+      [0.84, -T - f * 1.1],
+      [1, -T - f],
+    ],
+    t,
+  );
+  // looks at the block, except on the way through, where it looks straight ahead
+  const motBlokken = Math.atan2(x, z + T / 2);
+  const snudd = mykt(0.41, 0.74, t);
   return {
-    // swings a little out while turning, like someone stepping round a door
-    x: flate.bredde * 0.1 * Math.sin(Math.PI * mykt(0.48, 1, t)),
-    y: 0,
-    z: kurve(
-      [
-        [0, f],
-        [0.1, f * 0.985],
-        [0.29, f * 0.36],
-        // slowest between the walls
-        [0.4, f * 0.02],
-        [0.53, -T * 0.86],
-        [0.61, -T - f * 0.42],
-        [0.72, -T - f * 0.96],
-        [0.84, -T - f * 1.03],
-        [1, -T - f],
-      ],
-      t,
-    ),
-    sving: Math.PI * mykt(0.44, 0.9, t),
-    rull: HELNING * mykt(0.12, 0.38, t) * (1 - mykt(0.46, 0.8, t)),
+    x,
+    y,
+    z,
+    sving: t < 0.4 ? motBlokken * (1 - mykt(0.2, 0.36, t)) : motBlokken * snudd,
+    rull: HELNING * mykt(0.14, 0.35, t) * (1 - mykt(0.46, 0.72, t)),
   };
 }
 
