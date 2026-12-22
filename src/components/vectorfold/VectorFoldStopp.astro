@@ -1,0 +1,30 @@
+---
+/**
+ * One stop in VectorFold (docs/design/studio.md, «VectorFold»): the text that stands beside the
+ * four pictures. The content is the slot: a heading (h3), text and at most one link with the
+ * class `vf__knapp`.
+ */
+interface Props {
+  nr: number;
+  antall: number;
+  /** Up to four pictures (addresses). A picture that is missing is drawn as a labelled placeholder in 3D. */
+  bilder?: string[];
+}
+
+const { nr, antall, bilder = [] } = Astro.props;
+const to = (n: number) => String(n).padStart(2, '0');
+---
+
+<article class="vf__punkt" data-vf-punkt data-vf-bilder={bilder.length ? JSON.stringify(bilder) : undefined}>
+  <p class="vf__nr" aria-hidden="true">
+    {to(nr)} / {to(antall)}
+  </p>
+  <slot />
+  {bilder.length > 0 && (
+    <div class="vf__bilder" aria-hidden="true">
+      {bilder.slice(0, 4).map((src) => (
+        <img src={src} alt="" loading="lazy" decoding="async" width="768" height="768" />
+      ))}
+    </div>
+  )}
+</article>

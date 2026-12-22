@@ -1,0 +1,456 @@
+---
+/**
+ * VectorFold (docs/design/studio.md, «VectorFold»): the portfolio as one connected ribbon mesh in
+ * 3D, built backwards from the «dp» mark. The ribbon glides in from the side, stops at four
+ * pictures at a time with their text beside them, and gathers into the logo at the end.
+ *
+ * The stops are the slot (VectorFoldStopp). In the HTML they are an ordinary list of texts, which
+ * is what shows without JavaScript and without WebGL 2. src/scripts/vectorfold/start.ts loads the
+ * 3D journey when the section comes near the screen and sets `er-3d` on the root.
+ */
+import { logo } from '@/lib/ressurser';
+
+interface Props {
+  /** Name of the section, read by screen readers. */
+  navn: string;
+  /** Under the logo at the end: a sentence and a link. */
+  oppfordring: string;
+  lenketekst: string;
+  lenke: string;
+  /** Name of the row of stop buttons, and the words before a stop's name on each button. */
+  stoppnavn: string;
+  gaTil: string;
+  /** Written on a picture that is not there yet. */
+  plassholder: string;
+  /** Extra attributes for the two texts under the logo (inline editing). */
+  oppfordringAttr?: Record<string, string>;
+  lenketekstAttr?: Record<string, string>;
+}
+
+const p = Astro.props;
+---
+
+<div
+  class="vf"
+  role="group"
+  aria-label={p.navn}
+  data-vectorfold
+  data-vf-ga-til={p.gaTil}
+  data-vf-plassholder={p.plassholder}
+>
+  <div class="vf__morkt" aria-hidden="true" data-vf-morkt></div>
+  <div class="vf__reise" data-vf-reise>
+    <div class="vf__scene" data-vf-scene>
+      <canvas aria-hidden="true"></canvas>
+      <div class="vf__tekst" data-vf-vindu>
+        <div class="vf__rulle" data-vf-rulle>
+          <slot />
+        </div>
+      </div>
+      <div class="vf__klipp">
+        <div class="vf__finale" data-vf-finale>
+          <img class="vf__lmerke" data-vf-lmerke src={logo.src} alt="Designporten" />
+          <img class="vf__lord" data-vf-lord src={logo.src} alt="" />
+          <p class="vf__oppfordring" data-vf-oppfordring>
+            <span {...p.oppfordringAttr}>{p.oppfordring}</span>
+            <a href={p.lenke}>
+              <span {...p.lenketekstAttr}>{p.lenketekst}</span>
+            </a>
+          </p>
+        </div>
+      </div>
+      <nav class="vf__prikker" aria-label={p.stoppnavn} data-vf-prikker></nav>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { startVectorFold } from '@/scripts/vectorfold/start';
+  startVectorFold();
+</script>
+
+<style is:global>
+  /* ---- ordinary content: what the section is without 3D ---- */
+  .vf {
+    --vf-bg: var(--verksted);
+    --vf-fg: #f6f3ee;
+    --vf-dempet: #b9b4c2;
+    --vf-oransje: var(--studio-oransje);
+    position: relative;
+  }
+
+  .vf__morkt,
+  .vf__klipp,
+  .vf__prikker,
+  .vf canvas {
+    display: none;
+  }
+
+  .vf__tekst {
+    width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+
+  .vf__rulle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 0 var(--r-6);
+  }
+
+  .vf__punkt {
+    display: grid;
+    gap: var(--r-2);
+    align-content: start;
+    justify-items: start;
+    padding-block: var(--r-5);
+    border-top: 1px solid var(--linje);
+  }
+
+  .vf__nr {
+    margin: 0;
+    color: var(--studio-knapp);
+    font-size: var(--fs-etikett);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vf__punkt h3 {
+    font-size: clamp(1.6rem, 1rem + 2vw, 2.7rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .vf__punkt p,
+  .vf__punkt li {
+    max-width: 32ch;
+    color: var(--fg-dempet);
+    line-height: 1.55;
+  }
+
+  .vf__punkt ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vf__knapp {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mal-beroring);
+    margin-top: var(--r-2);
+    padding: 0 var(--r-4);
+    border-radius: 999px;
+    background: var(--vf-oransje);
+    color: var(--studio-blekk);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .vf__knapp:hover {
+    filter: brightness(1.08);
+  }
+
+  .vf__bilder {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-2);
+    width: min(100%, 22rem);
+    margin-top: var(--r-3);
+  }
+
+  .vf__bilder img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-liten, 6px);
+  }
+
+  /* ---- with 3D: a tall section, and one screen that stays in place while the page scrolls through it ---- */
+  .vf.er-3d .vf__morkt {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    background: var(--vf-bg);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .vf.er-3d .vf__reise {
+    position: relative;
+    height: 930vh;
+  }
+
+  .vf.er-3d .vf__scene {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    color: var(--vf-fg);
+  }
+
+  .vf.er-3d canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .vf.er-3d .vf__tekst {
+    position: absolute;
+    top: 50%;
+    left: 53%;
+    width: 38%;
+    height: 64vh;
+    margin: 0;
+    overflow: hidden;
+    transform: translateY(-50%);
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .vf.er-3d .vf__rulle {
+    display: block;
+    will-change: translate;
+  }
+
+  .vf.er-3d .vf__punkt {
+    padding: 60px 12px 60px 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .vf.er-3d .vf__punkt.er-fremme {
+    pointer-events: auto;
+  }
+
+  .vf.er-3d .vf__nr {
+    color: var(--vf-oransje);
+  }
+
+  .vf.er-3d .vf__punkt h3 {
+    color: var(--vf-fg);
+  }
+
+  .vf.er-3d .vf__punkt p,
+  .vf.er-3d .vf__punkt li {
+    color: var(--vf-dempet);
+    font-size: 1.05rem;
+  }
+
+  .vf.er-3d .vf__bilder {
+    display: none;
+  }
+
+  .vf.er-3d .vf__knapp:focus-visible,
+  .vf.er-3d .vf__oppfordring a:focus-visible,
+  .vf.er-3d .vf__prikker button:focus-visible {
+    outline: 2px solid var(--vf-oransje);
+    outline-offset: 3px;
+  }
+
+  .vf.er-3d .vf__klipp {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .vf__finale {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+  }
+
+  .vf__finale img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: auto;
+    opacity: 0;
+  }
+
+  .vf__lmerke {
+    clip-path: inset(0 0 35.5% 0);
+  }
+
+  .vf__lord {
+    clip-path: inset(64.5% 0 0 0);
+  }
+
+  .vf__oppfordring {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: max-content;
+    max-width: 92vw;
+    margin: 0;
+    padding-top: clamp(18px, 3.4vh, 36px);
+    transform: translateX(-50%);
+    color: var(--vf-fg);
+    font-size: clamp(1.25rem, 0.9rem + 1.5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-align: center;
+    opacity: 0;
+  }
+
+  .vf__oppfordring a {
+    display: block;
+    color: var(--vf-oransje);
+  }
+
+  .vf__oppfordring.er-fremme a {
+    pointer-events: auto;
+  }
+
+  .vf.er-3d .vf__prikker {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
+
+  .vf__prikker button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .vf__prikker button::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--vf-fg);
+    opacity: 0.32;
+    transition:
+      opacity 0.25s,
+      scale 0.25s,
+      background-color 0.25s;
+  }
+
+  .vf__prikker button:hover::before {
+    opacity: 0.7;
+  }
+
+  .vf__prikker button[aria-current]::before {
+    background: var(--vf-oransje);
+    opacity: 1;
+    scale: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vf__prikker button::before {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .vf.er-3d .vf__tekst {
+      left: 55%;
+      width: 41%;
+      height: 62vh;
+    }
+
+    .vf.er-3d .vf__punkt {
+      padding: 40px 0;
+      hyphens: auto;
+      overflow-wrap: break-word;
+    }
+
+    .vf.er-3d .vf__nr {
+      font-size: 0.7rem;
+    }
+
+    .vf.er-3d .vf__punkt h3 {
+      overflow-wrap: anywhere;
+      font-size: 1.22rem;
+      line-height: 1.1;
+    }
+
+    .vf.er-3d .vf__punkt p,
+    .vf.er-3d .vf__punkt li {
+      max-width: none;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .vf.er-3d .vf__knapp {
+      min-height: 2.25rem;
+      padding: 0 13px;
+      font-size: 0.8rem;
+    }
+
+    .vf.er-3d .vf__prikker {
+      top: auto;
+      right: auto;
+      bottom: 6px;
+      left: 50%;
+      flex-direction: row;
+      transform: translateX(-50%);
+    }
+
+    .vf.er-3d .vf__prikker button {
+      width: 30px;
+      height: 44px;
+    }
+  }
+
+  @media (min-width: 600px) and (max-width: 899px) {
+    .vf.er-3d .vf__punkt h3 {
+      font-size: 1.7rem;
+    }
+
+    .vf.er-3d .vf__punkt p,
+    .vf.er-3d .vf__punkt li {
+      font-size: 1rem;
+    }
+
+    .vf.er-3d .vf__knapp {
+      min-height: 2.75rem;
+      padding: 0 18px;
+      font-size: 0.9rem;
+    }
+  }
+
+  /* Touch: the browser stops the page at every stop, but only while the section is on the screen. */
+  .vf__snapp {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+    scroll-snap-align: start;
+  }
+
+  .vf__snapp--stopp {
+    scroll-snap-stop: always;
+  }
+
+  html.vf-snapp {
+    scroll-padding-top: 0;
+    scroll-snap-type: y mandatory;
+  }
+</style>
