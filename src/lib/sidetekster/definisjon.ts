@@ -268,6 +268,14 @@ export const sider = {
         merknad: avsnitt('Tekst under prosjektene som ikke er klare'),
         lenke: linje('Lenke til alle prosjekter'),
       }),
+      vectorfold: gruppe('Porteføljen i 3D (VectorFold)', {
+        navn: linje('Navn på porteføljen', 'Leses opp av skjermlesere.'),
+        oppfordring: linje('Setning under logoen til slutt'),
+        lenke: linje('Lenke under logoen (går til kontaktskjemaet)'),
+        stoppnavn: linje('Navn på raden med stoppknapper', 'Leses opp av skjermlesere.'),
+        gaTil: linje('Ordene foran navnet på hver stoppknapp', 'Leses opp av skjermlesere.'),
+        plassholder: linje('Står på bilder som ikke er lagt inn ennå'),
+      }),
       arbeider: {
         type: 'liste',
         etikett: 'Arbeider som kan åpnes',

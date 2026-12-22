@@ -12,3 +12,5 @@ playwright-report/
 src/content/**/*.json
 # Egen, frittstående app (studio-reise/README.md)
 studio-reise/
+# Generert nettdata for VectorFold (docs/design/studio.md), én linje
+src/lib/vectorfold/nett.json

@@ -15,6 +15,8 @@ import Linjer from '@/components/studio/Linjer.astro';
 import Tilbud from '@/components/studio/Tilbud.astro';
 import Kalkulator from '@/components/studio/Kalkulator.astro';
 import Kapittel from '@/components/studio/Kapittel.astro';
+import VectorFold from '@/components/vectorfold/VectorFold.astro';
+import VectorFoldStopp from '@/components/vectorfold/VectorFoldStopp.astro';
 import Foresporsel from '@/components/showroom/skjema/Foresporsel.astro';
 import { nettsti } from '@/lib/nettsti';
 import { sidetekst } from '@/lib/sidetekster';
@@ -24,6 +26,7 @@ const ankre = ['webdesign', 'programvare', 'interaktiv-3d', 'automatisering', 'i
 const scener = ankre.map((anker, i) => ({ anker, nr: i + 1, sti: `scener.${i}` }));
 const prosjekter = Array.from({ length: t.antall('prosjektliste') }, (_, i) => i);
 // Earlier work that can be opened today; the links are fixed, the words are page texts.
+// They are the stops in the portfolio (VectorFold), with the projects on the way as the last stop.
 const arbeidslenker = [
   '/skaperverksted/signgen/',
   '/skaperverksted/vectorium/',
@@ -158,35 +161,45 @@ const kapitler = [
     <Tilbud />
 
     <section class="st__prosjekter" id="arbeider" aria-labelledby="st-prosjekter">
-      <Kapittel nr={4} sti="prosjekter.etikett" />
-      <h2 id="st-prosjekter" class="st__h2" {...t.r('prosjekter.tittel')}>
-        {t('prosjekter.tittel')}
-      </h2>
-      <ul class="st__arbeider">
+      <div class="st__prosjekthode">
+        <Kapittel nr={4} sti="prosjekter.etikett" />
+        <h2 id="st-prosjekter" class="st__h2" {...t.r('prosjekter.tittel')}>
+          {t('prosjekter.tittel')}
+        </h2>
+      </div>
+      <VectorFold
+        navn={t('vectorfold.navn')}
+        oppfordring={t('vectorfold.oppfordring')}
+        lenketekst={t('vectorfold.lenke')}
+        lenke="#kontakt"
+        stoppnavn={t('vectorfold.stoppnavn')}
+        gaTil={t('vectorfold.gaTil')}
+        plassholder={t('vectorfold.plassholder')}
+        oppfordringAttr={t.r('vectorfold.oppfordring')}
+        lenketekstAttr={t.r('vectorfold.lenke')}
+      >
         {arbeider.map((a, i) => (
-          <li class="avslor" style={`--i: ${i % 2}`}>
+          <VectorFoldStopp nr={i + 1} antall={arbeider.length + 1}>
             <h3 {...t.r(`${a.sti}.navn`)}>{t(`${a.sti}.navn`)}</h3>
             <p {...t.r(`${a.sti}.tekst`, 'avsnitt')}>{t(`${a.sti}.tekst`)}</p>
-            <a class="st__lenke" href={a.href}>
+            <a class="vf__knapp" href={a.href}>
               <span {...t.r(`${a.sti}.lenke`)}>{t(`${a.sti}.lenke`)}</span>
             </a>
-          </li>
+          </VectorFoldStopp>
         ))}
-      </ul>
-      <h3 class="etikett st__pavei" {...t.r('prosjekter.paVei')}>
-        {t('prosjekter.paVei')}
-      </h3>
-      <ul class="st__navn">
-        {prosjekter.map((i) => (
-          <li {...t.r(`prosjektliste.${i}.navn`)}>{t(`prosjektliste.${i}.navn`)}</li>
-        ))}
-      </ul>
-      <p class="st__merknad" {...t.r('prosjekter.merknad', 'avsnitt')}>
-        {t('prosjekter.merknad')}
-      </p>
-      <a class="st__lenke" href={nettsti('/studio/prosjekter/')}>
-        <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
-      </a>
+        <VectorFoldStopp nr={arbeider.length + 1} antall={arbeider.length + 1}>
+          <h3 {...t.r('prosjekter.paVei')}>{t('prosjekter.paVei')}</h3>
+          <ul>
+            {prosjekter.map((i) => (
+              <li {...t.r(`prosjektliste.${i}.navn`)}>{t(`prosjektliste.${i}.navn`)}</li>
+            ))}
+          </ul>
+          <p {...t.r('prosjekter.merknad', 'avsnitt')}>{t('prosjekter.merknad')}</p>
+          <a class="vf__knapp" href={nettsti('/studio/prosjekter/')}>
+            <span {...t.r('prosjekter.lenke')}>{t('prosjekter.lenke')}</span>
+          </a>
+        </VectorFoldStopp>
+      </VectorFold>
     </section>
 
     <Kalkulator meldingsfelt="#studio-skjema-beskrivelse" />
@@ -233,7 +246,7 @@ const kapitler = [
 
   /* Narrow screens: picture and text follow each other down the page. */
   .st__del,
-  .st__prosjekter {
+  .st__prosjekthode {
     width: min(var(--innhold-maks), 100% - 2 * var(--gutter));
     margin-inline: auto;
   }
@@ -441,67 +454,23 @@ const kapitler = [
     display: none;
   }
 
+  /* The portfolio: the heading in the page's column, then VectorFold from edge to edge. */
   .st__prosjekter {
+    padding-bottom: var(--st-luft);
+  }
+
+  .st__prosjekthode {
     display: grid;
     gap: var(--r-4);
     justify-items: start;
-    padding-block: var(--st-luft);
+    padding-block: var(--st-luft) var(--r-4);
     border-top: 1px solid var(--linje);
   }
 
-  .st__arbeider {
-    display: grid;
-    gap: 0 var(--st-luft);
-    width: 100%;
-    margin: var(--r-3) 0 var(--r-5);
-    padding: 0;
-    list-style: none;
-  }
-
-  .st__arbeider li {
-    display: grid;
-    gap: var(--r-2);
-    align-content: start;
-    justify-items: start;
-    padding-block: var(--r-5);
-    border-top: 1px solid var(--linje);
-  }
-
-  .st__arbeider h3 {
-    font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3.25rem);
-    font-weight: 300;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-  }
-
-  .st__arbeider p {
-    max-width: 30rem;
-    color: var(--fg-dempet);
-    line-height: 1.6;
-  }
-
-  .st__navn {
-    display: grid;
-    width: 100%;
-    margin: var(--r-3) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .st__navn li {
-    padding-block: var(--r-3);
-    border-bottom: 1px solid var(--linje);
-    color: var(--fg-dempet);
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    font-weight: 300;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-  }
-
-  .st__merknad {
-    max-width: 34rem;
-    color: var(--fg-dempet);
+  /* While the portfolio has turned the page dark, the chapter rail and counter step aside. */
+  :global(html.vf-mork) .st__skinne,
+  :global(html.vf-mork) .st__teller {
+    visibility: hidden;
   }
 
   .st__lenke {
@@ -551,15 +520,6 @@ const kapitler = [
     .st__del--kontakt > .st__motiv {
       position: sticky;
       top: calc(var(--header-h) + var(--r-6));
-    }
-
-    .st__arbeider {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .st__navn {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: var(--r-5);
     }
 
     .st__teller {

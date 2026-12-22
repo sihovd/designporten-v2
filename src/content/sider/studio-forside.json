@@ -101,6 +101,14 @@
     "merknad": "Beskrivelser og bilder legges inn når prosjektene er klare til å vises.",
     "lenke": "Alle prosjekter"
   },
+  "vectorfold": {
+    "navn": "Portefølje",
+    "oppfordring": "La oss inspirere deg.",
+    "lenke": "Ta kontakt.",
+    "stoppnavn": "Stopp i porteføljen",
+    "gaTil": "Gå til",
+    "plassholder": "Plassholder"
+  },
   "arbeider": [
     {
       "navn": "Sign Forge",

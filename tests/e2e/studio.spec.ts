@@ -625,3 +625,77 @@ test.describe('Studio-forsiden: kapitler og tråd', () => {
     await rolig.close();
   });
 });
+
+test.describe('Studio-forsiden: porteføljen (VectorFold)', () => {
+  const NAVN = ['Sign Forge', 'Vectorium', 'Form Forge', 'Designporten.no', 'På vei'];
+
+  test('uten 3D er porteføljen vanlig innhold: fem stopp med tekst og lenker som finnes', async ({
+    page,
+    request,
+  }) => {
+    // the test machine has no graphics card, so the page keeps the ordinary content
+    await page.goto('/studio/');
+    const vf = page.locator('[data-vectorfold]');
+    await vf.scrollIntoViewIfNeeded();
+    await expect(vf).not.toHaveClass(/er-3d/);
+    const stopp = vf.locator('[data-vf-punkt]');
+    await expect(stopp).toHaveCount(5);
+    for (const [i, navn] of NAVN.entries()) {
+      await expect(stopp.nth(i).getByRole('heading', { level: 3 })).toHaveText(navn);
+      await expect(stopp.nth(i).getByRole('link')).toBeVisible();
+    }
+    for (const href of await stopp.locator('a').evaluateAll((a) => a.map((x) => x.getAttribute('href')!))) {
+      expect((await request.get(href)).status(), href).toBe(200);
+    }
+    await expect(vf.locator('canvas')).toBeHidden();
+    await expect(vf.getByText('Plassholder')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveClass(/vf-/);
+    expect(await utenOverflyt(page)).toBe(true);
+  });
+
+  test('med 3D står ett stopp fram om gangen, knappene går til stoppene, og logoen til slutt lenker til kontaktskjemaet', async ({
+    browser,
+  }) => {
+    // reduced motion: the journey rests only at the stops, so the test does not wait for movement
+    const kontekst = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await kontekst.newPage();
+    const feil: string[] = [];
+    page.on('pageerror', (e) => feil.push(String(e)));
+    await page.goto('/studio/?vectorfold=3d');
+    await page.locator('#arbeider').scrollIntoViewIfNeeded();
+    const vf = page.locator('[data-vectorfold]');
+    await expect(vf).toHaveClass(/er-3d/, { timeout: 20_000 });
+    const knapper = vf.getByRole('navigation', { name: 'Stopp i porteføljen' }).getByRole('button');
+    await expect(knapper).toHaveCount(6);
+
+    for (const i of [2, 0, 4]) {
+      await knapper.nth(i).click();
+      await expect(vf).toHaveAttribute('data-vf-steg', String(i));
+      await expect(knapper.nth(i)).toHaveAttribute('aria-current', 'true');
+      await expect(knapper.and(vf.locator('[aria-current]'))).toHaveCount(1);
+      // the stop's own text is the only one that can be read and used
+      const stopp = vf.locator('[data-vf-punkt]');
+      await expect(stopp.nth(i)).toHaveClass(/er-fremme/);
+      await expect(vf.locator('[data-vf-punkt].er-fremme')).toHaveCount(1);
+      await expect(stopp.nth(i).getByRole('heading', { level: 3 })).toHaveText(NAVN[i]!);
+      await expect(stopp.nth(i).getByRole('link')).toBeInViewport();
+    }
+    // the page is dark while the portfolio fills the screen
+    await expect(page.locator('html')).toHaveClass(/vf-mork/);
+    expect(await utenOverflyt(page)).toBe(true);
+
+    await vf.getByRole('button', { name: 'Gå til Designporten', exact: true }).click();
+    await expect(vf).toHaveAttribute('data-vf-steg', '5');
+    await expect(vf.getByRole('img', { name: 'Designporten' })).toBeInViewport();
+    await expect(vf.locator('[data-vf-punkt].er-fremme')).toHaveCount(0);
+    const kontakt = vf.getByRole('link', { name: 'Ta kontakt.' });
+    await expect(kontakt).toBeInViewport();
+    await kontakt.click();
+    await expect(page).toHaveURL(/#kontakt$/);
+    await expect(page.locator('#kontakt')).toBeInViewport();
+    await expect(page.locator('html')).not.toHaveClass(/vf-mork/);
+    expect(await utenOverflyt(page)).toBe(true);
+    expect(feil).toEqual([]);
+    await kontekst.close();
+  });
+});

@@ -117,7 +117,7 @@ Sivert, 2026-12-08: the page must go through what he can offer. Section `#tilbud
 3. **Reklame som engasjerer**: points to the page's own motif.
 4. **Nettside med CMS og CRM**: points to Designporten Print, which runs on the same CMS. CRM is an offer only; no CRM is built (see the Studio plan).
 
-Section `#arbeider` shows earlier work that exists and can be opened (Sign Forge, Vectorium, Form Forge, Designporten.no) and lists coming projects by name only. All words are page texts (`studio-forside.json`).
+Section `#arbeider` shows earlier work that exists and can be opened (Sign Forge, Vectorium, Form Forge, Designporten.no) and lists coming projects by name only. All words are page texts (`studio-forside.json`). Since 2026-12-22 the section is the portfolio in 3D, see [VectorFold](#vectorfold).
 
 ## The calculator
 
@@ -181,6 +181,31 @@ The turn never changes direction and never goes faster than half a turn a second
 - **Any press, key or scroll skips it.** Back and forward, and Studio to Skaperverkstedet, use the short transition. Reduced motion changes the page at once.
 - Without cross-document transitions the page simply changes; without WebGL 2 the short crossfade is used. On a slow device the canvas is drawn at a lower resolution, and after 6 seconds the page is shown regardless.
 - An exception to the 900 ms limit for page transitions, and to D-3 (the rooms are decoration), both on Sivert's explicit wish and only here.
+
+## VectorFold
+
+The portfolio in chapter 04 (`#arbeider`). Sivert's direction (spec «VectorFold Engine» 2026-12-09, a standalone demo through nineteen rounds 2026-12-09 to 2026-12-15, and 2026-12-22: VectorFold is the showcase, the portfolio, of his work as a graphic designer and web designer; Designporten itself is the 3D shop).
+
+**What it is.** One connected mesh of 109 faces, built backwards from the «dp» mark (`public/brand/designporten-merke.svg`). Every point has one place in the logo and one on a stretched ribbon. The same faces are there the whole way, shared edges keep their end points, and nothing detaches. The ribbon glides in from the side like a dragon, thin end first, and moves through a fixed track in front of a camera that stands still. It stops five times; each stop is four square faces that carry pictures, with the stop's text beside them on the right. After the last stop the mesh gathers into the mark, the real vector logo (`public/brand/designporten-logo.svg`) is laid exactly over it, and a sentence with a link to the contact form fades in under it.
+
+**Content.** The five stops are the four works that can be opened today plus «På vei» (the names of coming projects); the same page texts as before (`arbeider`, `prosjekter`, `prosjektliste` in `studio-forside.json`), so nothing is said twice. The words under the logo and the names read by screen readers are the group `vectorfold`. Each stop can take up to four pictures (`bilder` on `VectorFoldStopp`). A picture that is not given is drawn as a square marked «Plassholder»; none of the works has pictures yet.
+
+**Behaviour.**
+
+- The page's own scroll drives everything, both ways. No scroll is taken over. The section is tall (about 9 screens) and one screen stays in place while the page moves through it.
+- The background stands still and changes colour: a fixed dark layer (`#141317`) fades in as the section enters and out as it leaves. `html.vf-mork` is set while it is dark; the chapter rail and counter step aside then.
+- Mouse and trackpad: a stop rests for the first half of its stretch, then changes to the next. The picture follows the scroll through a soft spring.
+- Touch: the browser's scroll snap stops the page at every stop, so one swipe is one stop. The snap is on only while the section fills the screen (`html.vf-snapp`, from a third of the way in to a third of the way out); the rest of the page scrolls freely. A link to another place on the page lets go of the snap until that scroll is over.
+- The pointer, or a finger resting on the screen, makes the mesh swell where it is.
+- Depth blur in front of and behind the pictures, distance haze, and a few dust particles with a fixed seed.
+- Reduced motion: the journey rests only at a stop, the ribbon does not sway and does not react to the pointer.
+- Row of six buttons (five stops and the logo): shows where you are and goes straight there. Text of a stop that is not showing cannot be clicked; a link reached with the keyboard brings its stop forward.
+
+**Without 3D.** The stops are an ordinary list in the HTML: number, heading, text, link, and the pictures when there are any. That is what shows without JavaScript, without WebGL 2 and on a machine that would draw the 3D with the processor alone (no graphics card). `?vectorfold=3d` in the address starts the 3D anyway, for testing.
+
+**Code.** `src/components/vectorfold/VectorFold.astro` and `VectorFoldStopp.astro` (markup and all styles, classes `vf…`), `src/scripts/vectorfold/start.ts` (decides and loads), `motor.ts` (the journey), `reise.ts` (scroll position to stop, pure and unit tested), `src/lib/vectorfold/nett.json` (the mesh: `flater`, `hengsler`, `ytter`, `stopp`; generated outside the repository from the mark). Three.js, already a dependency, and the mesh are loaded only when the section comes near the screen (about 200 kB gzip), never in the page's first load. The module knows nothing about the Studio page and can be placed on another page.
+
+**Not verified.** Real phones and Safari/iOS (developed in headless Chromium with a processor-drawn renderer), frame rate on real graphics cards, and screen readers.
 
 ## Design tokens
 
