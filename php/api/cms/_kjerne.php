@@ -73,17 +73,20 @@ function cms_db(): PDO
     if ($db instanceof PDO) return $db;
     $k = cms_konfig();
     if ($k === null) throw new CmsFeil('CMS-et er ikke satt opp på denne serveren.', 503);
-    $db = new PDO((string) $k['dsn'], $k['bruker'] ?? null, $k['passord'] ?? null, [
+    $ny = new PDO((string) $k['dsn'], $k['bruker'] ?? null, $k['passord'] ?? null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
+        // The site's forms wait for this too (_crm.php): a database host that does not
+        // answer must not hold a visitor for a minute before the e-mail route takes over.
+        PDO::ATTR_TIMEOUT => 10,
     ]);
-    if (cms_driver($db) === 'sqlite') {
-        $db->exec('PRAGMA busy_timeout = 5000');
-        $db->exec('PRAGMA journal_mode = WAL');
+    if (cms_driver($ny) === 'sqlite') {
+        $ny->exec('PRAGMA busy_timeout = 5000');
+        $ny->exec('PRAGMA journal_mode = WAL');
     }
-    cms_migrer($db);
-    return $db;
+    cms_migrer($ny);
+    return $db = $ny;
 }
 
 function cms_driver(PDO $db): string
@@ -179,22 +182,124 @@ function cms_migreringer(): array
             ){TABELL}',
             'CREATE INDEX cms_ordrer_levering ON cms_ordrer (levering)',
         ],
+        // Customers and enquiries (_crm.php, docs/crm.md). Addresses are compared byte by
+        // byte ({BINAER}), so «kåre@» and «kare@» never become the same customer.
+        5 => [
+            'CREATE TABLE cms_kontakter (
+                id {ID}, epost_norm VARCHAR(191) {BINAER} NOT NULL UNIQUE, navn VARCHAR(200) NOT NULL,
+                telefon VARCHAR(64) NULL, kundetype VARCHAR(16) NULL, firma VARCHAR(200) NULL,
+                orgnr VARCHAR(16) NULL, notat TEXT NULL,
+                opprettet VARCHAR(32) NOT NULL, endret VARCHAR(32) NOT NULL, anonymisert VARCHAR(32) NULL
+            ){TABELL}',
+            'CREATE TABLE cms_henvendelser (
+                id {ID}, referanse VARCHAR(32) NOT NULL UNIQUE, kontakt_id INTEGER NOT NULL,
+                omrade VARCHAR(16) NOT NULL, kilde VARCHAR(24) NOT NULL, kategori VARCHAR(191) NULL,
+                status VARCHAR(24) NOT NULL, tildelt INTEGER NULL, emne VARCHAR(255) NOT NULL,
+                melding TEXT NOT NULL, data {DOKUMENT} NOT NULL, vedlegg_navn {DOKUMENT} NOT NULL,
+                idempotens CHAR(64) NULL UNIQUE, varslet INTEGER NOT NULL DEFAULT 0,
+                opprettet VARCHAR(32) NOT NULL, endret VARCHAR(32) NOT NULL
+            ){TABELL}',
+            'CREATE INDEX cms_henvendelser_kontakt ON cms_henvendelser (kontakt_id)',
+            'CREATE INDEX cms_henvendelser_status ON cms_henvendelser (status)',
+            'CREATE TABLE cms_henvendelse_logg (
+                id {ID}, henvendelse_id INTEGER NOT NULL, type VARCHAR(16) NOT NULL,
+                tekst TEXT NOT NULL, aktor_id INTEGER NULL, opprettet VARCHAR(32) NOT NULL
+            ){TABELL}',
+            'CREATE INDEX cms_henvendelse_logg_id ON cms_henvendelse_logg (henvendelse_id)',
+        ],
     ];
 }
 
+/**
+ * Runs the steps this database does not have yet. A visitor's form can be the
+ * first request after an upload, so two requests may start at the same time:
+ * one of them holds a lock while it works. MySQL saves every CREATE by itself,
+ * so a step that was cut off half way is completed on the next request instead
+ * of failing on the tables it already made.
+ */
 function cms_migrer(PDO $db): void
 {
     $sqlite = cms_driver($db) === 'sqlite';
     $tabell = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    $id = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    $plass = [
+        '{ID}' => $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY',
+        '{TABELL}' => $tabell,
+        '{DOKUMENT}' => $sqlite ? 'TEXT' : 'LONGTEXT',
+        '{BINAER}' => $sqlite ? '' : 'CHARACTER SET utf8mb4 COLLATE utf8mb4_bin',
+    ];
     $db->exec("CREATE TABLE IF NOT EXISTS cms_migrering (versjon INTEGER NOT NULL PRIMARY KEY, kjort VARCHAR(32) NOT NULL)$tabell");
-    $kjort = (int) $db->query('SELECT COALESCE(MAX(versjon), 0) FROM cms_migrering')->fetchColumn();
-    foreach (cms_migreringer() as $versjon => $setninger) {
-        if ($versjon <= $kjort) continue;
-        foreach ($setninger as $sql) {
-            $db->exec(str_replace(['{ID}', '{TABELL}', '{DOKUMENT}'], [$id, $tabell, $sqlite ? 'TEXT' : 'LONGTEXT'], $sql));
+    $kjort = fn(): int => (int) $db->query('SELECT COALESCE(MAX(versjon), 0) FROM cms_migrering')->fetchColumn();
+    $steg = cms_migreringer();
+    if ($kjort() >= max(array_keys($steg))) return;
+
+    $laas = cms_migreringslaas($db);
+    try {
+        $fra = $kjort();
+        foreach ($steg as $versjon => $setninger) {
+            if ($versjon <= $fra) continue;
+            foreach ($setninger as $sql) cms_migrer_setning($db, strtr($sql, $plass));
+            cms_migrer_setning($db, 'INSERT INTO cms_migrering (versjon, kjort) VALUES (' . (int) $versjon . ", '" . cms_na() . "')");
         }
-        $db->prepare('INSERT INTO cms_migrering (versjon, kjort) VALUES (?, ?)')->execute([$versjon, cms_na()]);
+        if ($sqlite) $db->exec('COMMIT');
+    } catch (Throwable $e) {
+        if ($sqlite) $db->exec('ROLLBACK');
+        throw $e;
+    } finally {
+        if ($laas !== null) $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$laas]);
+    }
+}
+
+/** One request at a time: SQLite's write lock, or a named lock for this database on MySQL (its name is returned). */
+function cms_migreringslaas(PDO $db): ?string
+{
+    if (cms_driver($db) === 'sqlite') {
+        $db->exec('BEGIN IMMEDIATE');
+        return null;
+    }
+    try {
+        $navn = 'dp_cms_' . substr(hash('sha256', (string) $db->query('SELECT DATABASE()')->fetchColumn()), 0, 32);
+        $s = $db->prepare('SELECT GET_LOCK(?, 15)');
+        $s->execute([$navn]);
+        return (int) $s->fetchColumn() === 1 ? $navn : null;
+    } catch (PDOException $e) {
+        // No named locks on this server: every statement below can still be run twice.
+        error_log('Designporten CMS: migrering uten lås (' . $e->getCode() . ')');
+        return null;
+    }
+}
+
+/** Runs one statement; a table, column, index or step that is already there counts as done. */
+function cms_migrer_setning(PDO $db, string $sql): void
+{
+    try {
+        $db->exec($sql);
+    } catch (PDOException $e) {
+        // MySQL: table 1050, column 1060, index 1061, primary key 1062. SQLite only has the text.
+        $finnes = cms_driver($db) === 'sqlite'
+            ? (bool) preg_match('/already exists|duplicate column name/i', $e->getMessage())
+            : in_array((int) ($e->errorInfo[1] ?? 0), [1050, 1060, 1061, 1062], true);
+        if (!$finnes) throw $e;
+    }
+}
+
+/**
+ * Runs `$arbeid` in one transaction. SQLite takes the write lock at once
+ * (BEGIN IMMEDIATE), so two requests never both read before either writes.
+ */
+function cms_transaksjon(callable $arbeid): mixed
+{
+    $db = cms_db();
+    $sqlite = cms_driver($db) === 'sqlite';
+    $sqlite ? $db->exec('BEGIN IMMEDIATE') : $db->beginTransaction();
+    try {
+        $svar = $arbeid();
+        $sqlite ? $db->exec('COMMIT') : $db->commit();
+        return $svar;
+    } catch (Throwable $e) {
+        // After a MySQL deadlock the transaction is already gone.
+        if ($sqlite) $db->exec('ROLLBACK');
+        elseif ($db->inTransaction()) $db->rollBack();
+        throw $e;
     }
 }
 
@@ -372,6 +477,12 @@ function cms_offentlig_bruker(array $b): array
     ];
 }
 
+/** Ties a sign-in to the password it was made with, so a new password ends the others. */
+function cms_passordmerke(string $hash): string
+{
+    return substr(hash('sha256', $hash), 0, 24);
+}
+
 /** Who is calling: an agent by API key, a person by session, or nobody. */
 function cms_aktor(): ?array
 {
@@ -391,7 +502,7 @@ function cms_aktor(): ?array
     $id = (int) ($_SESSION['bruker'] ?? 0);
     if (!$id) return null;
     $b = cms_en("SELECT * FROM cms_brukere WHERE id = ? AND aktiv = 1 AND rolle <> 'agent'", [$id]);
-    if (!$b) {
+    if (!$b || !hash_equals(cms_passordmerke((string) $b['passord_hash']), (string) ($_SESSION['passordmerke'] ?? ''))) {
         unset($_SESSION['bruker']);
         return null;
     }
@@ -435,3 +546,4 @@ function cms_krev(string $rett): array
 
 require_once __DIR__ . '/_medier.php';
 require_once __DIR__ . '/_handel.php';
+require_once __DIR__ . '/_crm.php';

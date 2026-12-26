@@ -19,7 +19,7 @@ Same domain and same database server to start with. Same domain is **not** isola
 
 ## Contracts
 
-- **Account → other parts on the server:** `php/api/konto/_grensesnitt.php` with `konto_innlogget()`, `konto_har_tilgang()`, `konto_har_funksjon()`, `konto_versjon()` (contract version 2). Nothing else of the account module is used from outside it.
+- **Account → other parts on the server:** `php/api/konto/_grensesnitt.php` with `konto_innlogget()`, `konto_har_tilgang()`, `konto_har_funksjon()`, `konto_versjon()` and, since contract version 3, `konto_medlem_etter_epost()` (a read-only lookup for the CRM, [`docs/crm.md`](../crm.md); the CMS only asks for its administrators). Nothing else of the account module is used from outside it.
 - **Account → CMS:** only for admin actions, through `_admin.php` (a signed-in CMS administrator). The accounts run with the CMS switched off or not installed.
 - **Browser → account:** `api/konto/?r=…` (see `docs/konto.md`).
 

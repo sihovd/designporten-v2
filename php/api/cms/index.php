@@ -16,14 +16,16 @@
  *   GET  forslag             proposals (editors: all, agents: their own)
  *   POST behandle            approve or reject a proposal
  *   GET  brukere / POST bruker / POST ny-nokkel / POST passord
+ *   POST nytt-passord        a forgotten admin password, with a code from konfig.php
  *   GET  logg                audit log
  *   GET  eksport / POST import   backup and restore of all content
  *   GET  medier              the media library (with where each picture is used)
  *   POST last-opp            upload one picture (multipart, field «fil»)
  *   POST medium              change a picture's name, alt text, labels, or archive it
- *   GET  drift               what this server supports (admin), no secrets
+ *   GET  drift / POST epost-test   what this server supports, and whether its e-mail arrives (admin), no secrets
  *   GET  butikk / POST butikk-produkt / POST butikk-innstillinger   the shop and every product (admin, _handel.php)
  *   GET  ordrer / POST ordre / POST ordre-varsle                     paid orders (admin)
+ *   GET  henvendelser / henvendelse / kunder / kunde / crm-…, POST henvendelse-… / kunde-…   the CRM (admin, _crm.php)
  *
  * See docs/cms/README.md.
  */
@@ -190,6 +192,7 @@ function cms_logg_inn(array $b): array
     cms_okt();
     session_regenerate_id(true);
     $_SESSION['bruker'] = (int) $b['id'];
+    $_SESSION['passordmerke'] = cms_passordmerke((string) $b['passord_hash']);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     cms_kjor('UPDATE cms_brukere SET sist_inne = ? WHERE id = ?', [cms_na(), $b['id']]);
     cms_merke(true);
@@ -259,9 +262,33 @@ try {
             throw new CmsFeil('Feil e-post eller passord.', 401);
         }
         if (password_needs_rehash((string) $b['passord_hash'], PASSWORD_DEFAULT)) {
-            cms_kjor('UPDATE cms_brukere SET passord_hash = ? WHERE id = ?', [password_hash((string) $kropp['passord'], PASSWORD_DEFAULT), $b['id']]);
+            $b['passord_hash'] = password_hash((string) $kropp['passord'], PASSWORD_DEFAULT);
+            cms_kjor('UPDATE cms_brukere SET passord_hash = ? WHERE id = ?', [$b['passord_hash'], $b['id']]);
         }
         cms_logg(cms_offentlig_bruker($b), 'logginn', $epost, null, null);
+        cms_svar(cms_logg_inn($b));
+    }
+
+    // The way back in for an administrator who has forgotten the password. Closed until
+    // someone with access to the server's files adds a code to konfig.php.
+    if ($r === 'nytt-passord') {
+        cms_metode('POST');
+        $kropp = cms_kropp();
+        $kode = (string) (cms_konfig()['nytt_passord_kode'] ?? '');
+        cms_begrens('nytt-passord:' . cms_ip(), CMS_INNLOGGING_FORSOK, CMS_INNLOGGING_VINDU);
+        cms_registrer_forsok('nytt-passord:' . cms_ip());
+        if (strlen($kode) < 16) throw new CmsFeil('Legg inn en kode på minst 16 tegn i konfig.php først.', 403);
+        if (!hash_equals($kode, (string) ($kropp['kode'] ?? ''))) {
+            cms_logg(null, 'bruker.nytt-passord', null, null, null, 'avvist');
+            throw new CmsFeil('Feil kode.', 403);
+        }
+        $epost = mb_strtolower(trim((string) ($kropp['epost'] ?? '')));
+        $b = cms_en("SELECT * FROM cms_brukere WHERE epost = ? AND rolle = 'admin' AND aktiv = 1", [$epost]);
+        if (!$b) throw new CmsFeil('Ingen administrator har denne e-postadressen.', 404);
+        cms_passord_ok((string) ($kropp['passord'] ?? ''));
+        $b['passord_hash'] = password_hash((string) $kropp['passord'], PASSWORD_DEFAULT);
+        cms_kjor('UPDATE cms_brukere SET passord_hash = ? WHERE id = ?', [$b['passord_hash'], $b['id']]);
+        cms_logg(cms_offentlig_bruker($b), 'bruker.nytt-passord', $b['navn'], null, null);
         cms_svar(cms_logg_inn($b));
     }
 
@@ -523,7 +550,10 @@ try {
         $b = cms_en('SELECT * FROM cms_brukere WHERE id = ?', [$aktor['id']]);
         if (!password_verify((string) ($kropp['gammelt'] ?? ''), (string) $b['passord_hash'])) throw new CmsFeil('Det nåværende passordet er feil.', 403);
         cms_passord_ok((string) ($kropp['nytt'] ?? ''));
-        cms_kjor('UPDATE cms_brukere SET passord_hash = ? WHERE id = ?', [password_hash((string) $kropp['nytt'], PASSWORD_DEFAULT), $aktor['id']]);
+        $ny = password_hash((string) $kropp['nytt'], PASSWORD_DEFAULT);
+        cms_kjor('UPDATE cms_brukere SET passord_hash = ? WHERE id = ?', [$ny, $aktor['id']]);
+        // This sign-in goes on; every other one ends (cms_aktor).
+        $_SESSION['passordmerke'] = cms_passordmerke($ny);
         cms_logg($aktor, 'bruker.passord', $aktor['navn'], null, null);
         cms_svar(['ok' => true]);
     }
@@ -603,6 +633,7 @@ try {
 
     cms_studio_rute($r);
     cms_handel_rute($r);
+    cms_crm_rute($r);
 
     if ($r === 'drift') {
         cms_krev('drift');
@@ -612,7 +643,7 @@ try {
     if ($r === 'eksport') {
         $aktor = cms_krev('sikkerhetskopi');
         $data = ['format' => 'designporten-cms', 'versjon' => 1, 'laget' => cms_na(), 'tabeller' => []];
-        foreach ([...CMS_TABELLER, 'cms_medier', 'cms_brukere', 'cms_innlegg', 'cms_innlegg_revisjoner', 'cms_butikk', 'cms_ordrer'] as $t) $data['tabeller'][$t] = cms_alle("SELECT * FROM $t ORDER BY id");
+        foreach ([...CMS_TABELLER, 'cms_medier', 'cms_brukere', 'cms_innlegg', 'cms_innlegg_revisjoner', 'cms_butikk', 'cms_ordrer', ...CMS_CRM_TABELLER] as $t) $data['tabeller'][$t] = cms_alle("SELECT * FROM $t ORDER BY id");
         cms_logg($aktor, 'sikkerhetskopi.eksport', null, null, null);
         header('Content-Disposition: attachment; filename="designporten-cms-' . gmdate('Ymd-His') . '.json"');
         cms_svar($data);
@@ -655,6 +686,7 @@ try {
             }
             cms_blogg_import($data['tabeller'], $antall);
             cms_handel_import($data['tabeller'], $antall);
+            cms_crm_import($data['tabeller'], $antall);
             $db->commit();
         } catch (Throwable $e) {
             $db->rollBack();

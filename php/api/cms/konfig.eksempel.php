@@ -8,4 +8,7 @@ return [
     'passord' => '',
     // A long random code (at least 16 characters). Needed once, to create the first admin at /cms/.
     'oppsettkode' => '',
+    // Only when an administrator has forgotten the password: a code of at least 16 characters
+    // here opens «Glemt passordet?» at /cms/. Remove the line again afterwards.
+    // 'nytt_passord_kode' => '',
 ];

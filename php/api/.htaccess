@@ -1,5 +1,5 @@
-# Only the two routes are public. The shared code and the e-mail settings
-# are included by them and never served.
-<FilesMatch "^(_felles|oppsett|bygg)\.php$">
+# Only the routes in the folders are public. The shared code (every file that
+# starts with «_») and the settings are included by them and never served.
+<FilesMatch "^_.*\.php$|^(?:oppsett|bygg)\.php$">
   Require all denied
 </FilesMatch>

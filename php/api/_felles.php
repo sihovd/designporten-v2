@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+const DP_NETTSTED = 'https://designporten.no';
 const DP_EPOST = '/^[^\s@]+@[^\s@]+\.[^\s@]+$/';
 const DP_MAKS_FILER = 8;
 const DP_MAKS_BYTE_PER_FIL = 18 * 1024 * 1024;
@@ -78,13 +79,24 @@ function dp_linje(string $v): string
 }
 
 /**
+ * An address on the site, for links in e-mails to Designporten. Never made
+ * from the Host header, which the sender of a request chooses.
+ */
+function dp_adresse(string $sti): string
+{
+    $bygg = is_file(__DIR__ . '/bygg.php') ? require __DIR__ . '/bygg.php' : ['base' => '/'];
+    return DP_NETTSTED . rtrim((string) $bygg['base'], '/') . '/' . ltrim($sti, '/');
+}
+
+/**
  * Sends one submission. $felter is a list of [label, value]; $vedlegg a list
- * of ['filnavn' => , 'type' => , 'innhold' => bytes].
+ * of ['filnavn' => , 'type' => , 'innhold' => bytes]. $ref: the reference the
+ * submission already has (the CRM stores it first); without it a new one is made.
  * Returns the reference, or null when the mail could not be handed over.
  */
-function dp_send(array $oppsett, string $emne, array $felter, string $svarTil, array $vedlegg): ?string
+function dp_send(array $oppsett, string $emne, array $felter, string $svarTil, array $vedlegg, ?string $ref = null): ?string
 {
-    $ref = dp_referanse();
+    $ref ??= dp_referanse();
     $tekst = $emne . "\nReferanse: " . $ref . "\n\n";
     foreach ($felter as [$navn, $verdi]) {
         $tekst .= $navn . ":\n" . ($verdi !== '' ? $verdi : '—') . "\n\n";

@@ -8,7 +8,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../_felles.php';
+require __DIR__ . '/../_henvendelse.php';
 
 // Kept in step with startpunkter.ts and tolk.ts by src/server/php.test.ts.
 const STARTPUNKTER = [
@@ -130,12 +130,6 @@ if (dp_tekst($_POST['nettside'] ?? '') !== '') {
     dp_videre(kvittering($type), []);
 }
 
-$oppsett = dp_oppsett();
-if ($oppsett === null) {
-    error_log('Designporten skjema: api/oppsett.php mangler eller er ufullstendig.');
-    avvis('Skjemaet er ikke koblet til e-post ennå. Prøv igjen senere.', [], $vilJson, $type, 503);
-}
-
 $vedlegg = array_map(
     fn($f) => ['filnavn' => $f['filnavn'], 'type' => $f['type'], 'innhold' => (string) file_get_contents($f['sti'])],
     $filer,
@@ -166,6 +160,10 @@ if ($type === 'ide') {
 } else {
     $felter[] = ['Melding', $beskrivelse];
 }
+$omrade = dp_tekst($_POST['omrade'] ?? '') === 'studio' ? 'studio' : 'print';
+if ($omrade === 'studio') {
+    $felter[] = ['Område', 'Designporten Studio'];
+}
 $felter[] = [$bedrift ? 'Kontaktperson' : 'Navn', $navn];
 $felter[] = ['E-post', $epost];
 $felter[] = ['Telefon', $telefon];
@@ -174,9 +172,25 @@ $felter[] = ['Vedlegg', implode(', ', array_column($vedlegg, 'filnavn'))];
 $emne = $type === 'kontakt'
     ? "Melding fra $navn"
     : ($bedrift ? "Ny bedriftsforespørsel fra $firma" : "Ny forespørsel fra $navn");
-$ref = dp_send($oppsett, $emne, $felter, $epost, $vedlegg);
-if ($ref === null) {
-    avvis('Meldingen kunne ikke sendes akkurat nå. Prøv igjen om litt.', [], $vilJson, $type, 503);
+try {
+    $ref = dp_henvendelse([
+        'omrade' => $omrade,
+        'kilde' => $type === 'ide' ? 'ide' : ($omrade === 'studio' ? 'studio-kontakt' : 'kontakt'),
+        'kategori' => dp_tekst($_POST['kategori'] ?? '', 400),
+        'avsender' => [
+            'navn' => $navn, 'epost' => $epost, 'telefon' => $telefon,
+            // Only the idea form asks for these.
+            'kundetype' => $type === 'ide' ? $kundetype : '',
+            'firma' => $bedrift ? $firma : '', 'orgnr' => $bedrift ? $orgnr : '',
+        ],
+        'emne' => $emne,
+        'melding' => $beskrivelse,
+        'felter' => $felter,
+        'vedlegg' => $vedlegg,
+        'nokkel' => dp_tekst($_POST['idem'] ?? '', 64),
+    ]);
+} catch (HenvendelseFeil $f) {
+    avvis($f->getMessage(), [], $vilJson, $type, $f->status);
 }
 
 if ($vilJson) {

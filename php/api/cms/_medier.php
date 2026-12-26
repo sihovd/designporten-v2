@@ -409,6 +409,17 @@ function cms_skriv_variant(GdImage $kilde, int $b, int $h, string $format, strin
 // ---------------------------------------------------------------- Server check («Drift»)
 
 /** What this host can do, without secrets (plan B-04). */
+/** Where the site's e-mail goes and comes from. For administrators: it shows the addresses. */
+function cms_epostoppsett(): array
+{
+    $o = dp_oppsett();
+    if ($o === null) return ['satt' => false];
+    $domene = (string) parse_url(DP_NETTSTED, PHP_URL_HOST);
+    // Gmail and others drop e-mail from an address this server does not send for.
+    $eget = str_ends_with(mb_strtolower((string) $o['fra']), '@' . $domene);
+    return ['satt' => true, 'til' => $o['til'], 'fra' => $o['fra'], 'egetDomene' => $eget, 'domene' => $domene];
+}
+
 function cms_drift(): array
 {
     $gd = function_exists('gd_info') ? gd_info() : [];
@@ -446,5 +457,6 @@ function cms_drift(): array
         'server' => preg_replace('~/[\d.]+.*$~', '', (string) ($_SERVER['SERVER_SOFTWARE'] ?? '')),
         'publisert' => is_file(cms_datamappe() . '/publisert.json'),
         'antallMedier' => (int) (cms_en('SELECT COUNT(*) AS n FROM cms_medier')['n'] ?? 0),
+        'epost' => cms_epostoppsett(),
     ];
 }

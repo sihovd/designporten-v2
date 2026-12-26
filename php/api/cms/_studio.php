@@ -155,7 +155,10 @@ function cms_studio_oversikt(int $dager, array $aktor): array
         'aktivitet' => array_map(fn($r) => ['dag' => $r['dag'], 'antall' => (int) $r['antall']], $aktiviteter),
         'hendelser' => array_map(fn($r) => ['id' => (int) $r['id'], 'handling' => $r['handling'], 'mal' => $r['mal'], 'tid' => $r['opprettet']], cms_alle('SELECT id, handling, mal, opprettet FROM cms_hendelser WHERE opprettet >= ? ORDER BY id DESC LIMIT 8', [$fra])),
         'teknisk' => cms_kan($aktor, 'drift') ? ['database' => true, 'publisert' => is_file(cms_datamappe() . '/publisert.json'), 'dataSkrivbar' => is_writable(cms_datamappe())] : null,
-        'tilkoblinger' => ['besok' => null, 'salg' => null, 'ordre' => null, 'betaling' => null, 'backupovervakning' => null]];
+        // Customers and sales are for administrators only, like the pages behind them.
+        'kunder' => cms_kan($aktor, 'crm') ? cms_crm_tall() : null,
+        'salg' => cms_kan($aktor, 'butikk') ? cms_ordre_tall($fra) : null,
+        'tilkoblinger' => ['besok' => null, 'backupovervakning' => null]];
 }
 
 function cms_studio_rute(string $r): void
@@ -165,6 +168,22 @@ function cms_studio_rute(string $r): void
         cms_skriv_publisert();
         cms_logg($aktor, 'drift.gjenbygg-visning', null, null, null);
         cms_svar(['ok' => true]);
+    }
+    if ($r === 'epost-test') {
+        cms_metode('POST'); $aktor = cms_krev('drift');
+        cms_begrens('epost-test:' . $aktor['id'], 5, 3600);
+        cms_registrer_forsok('epost-test:' . $aktor['id']);
+        $oppsett = dp_oppsett();
+        if ($oppsett === null) throw new CmsFeil('E-post er ikke satt opp. Filen api/oppsett.php mangler på serveren.', 503);
+        $ref = null;
+        try {
+            $ref = dp_send($oppsett, 'Test av e-post fra nettsiden', [['Om denne e-posten', 'Den er sendt fra «Drift og sikkerhet» i CMS-et. Når den kommer fram, kommer også varsler om henvendelser og ordrer fram.']], '', []);
+        } catch (Throwable $e) {
+            error_log('Designporten CMS: testmeldingen feilet: ' . $e->getMessage());
+        }
+        cms_logg($aktor, 'drift.epost-test', null, null, null, $ref === null ? 'feilet' : 'ok');
+        if ($ref === null) throw new CmsFeil('Serveren sendte ikke e-posten. Sjekk adressene i api/oppsett.php.', 502);
+        cms_svar(['til' => $oppsett['til'], 'referanse' => $ref]);
     }
     if ($r === 'oversikt') {
         cms_metode('GET'); $aktor = cms_krev('blogg');

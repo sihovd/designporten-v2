@@ -195,7 +195,7 @@ function cms_butikk_produkt(?array $bygget, mixed $d, array $ref): array
     if (!$fullt) {
         if ($bygget === null) throw new CmsFeil('Velg kategori.', 422);
         if (!empty($bygget['egenTekst'])) {
-            $ut['tilleggOre'] = cms_butikk_ore($d['tilleggOre'] ?? null, 'Tillegget for egen tekst', 100, CMS_MAKS_PRIS_ORE, true);
+            $ut['tilleggOre'] = cms_butikk_ore($d['tilleggOre'] ?? null, 'Tillegget for egen tekst', 0, CMS_MAKS_PRIS_ORE, true);
         }
         return $ut;
     }
@@ -245,8 +245,9 @@ function cms_butikk_produkt(?array $bygget, mixed $d, array $ref): array
     if ($tekst !== null) {
         $maks = $tekst['maksTegn'] ?? null;
         if (!is_array($tekst) || !is_int($maks) || $maks < 1 || $maks > 60) throw new CmsFeil('Egen tekst kan ha fra 1 til 60 tegn.', 422);
+        // 0 = the text is included in the price; null = the surcharge is not decided yet.
         $tekst = ['maksTegn' => $maks,
-            'tilleggOre' => cms_butikk_ore($tekst['tilleggOre'] ?? null, 'Tillegget for egen tekst', 100, CMS_MAKS_PRIS_ORE, true)];
+            'tilleggOre' => cms_butikk_ore($tekst['tilleggOre'] ?? null, 'Tillegget for egen tekst', 0, CMS_MAKS_PRIS_ORE, true)];
     }
     $ut['egenTekst'] = $tekst;
 
@@ -422,6 +423,14 @@ function cms_ordre_varslet(string $stripeOkt): void
     }
 }
 
+/** Card payments for the overview: number and sum since `$fra` without cancelled orders, and the orders that wait. */
+function cms_ordre_tall(string $fra): array
+{
+    $r = cms_en("SELECT COUNT(*) AS antall, SUM(total_ore) AS ore FROM cms_ordrer WHERE modus = 'live' AND levering <> 'kansellert' AND opprettet >= ?", [$fra]);
+    $nye = cms_en("SELECT COUNT(*) AS n FROM cms_ordrer WHERE levering = 'ny'");
+    return ['ordrer' => (int) $r['antall'], 'sumOre' => (int) $r['ore'], 'nye' => (int) $nye['n']];
+}
+
 function cms_ordre_ut(array $r): array
 {
     return [
@@ -515,7 +524,9 @@ function cms_handel_rute(string $r): void
         $sett['endret'] = cms_na();
         $deler = implode(', ', array_map(fn($x) => "$x = ?", array_keys($sett)));
         cms_kjor("UPDATE cms_ordrer SET $deler WHERE id = ?", [...array_values($sett), $rad['id']]);
-        cms_logg($aktor, 'ordre.endre', $rad['referanse'], array_intersect_key($rad, $sett), $sett);
+        // Editors can read the audit log: it gets the delivery status, never what the note says.
+        $endret = array_filter([$sett['levering'] ?? null, array_key_exists('notat', $sett) ? 'notat' : null]);
+        cms_logg($aktor, 'ordre.endre', $rad['referanse'], isset($sett['levering']) ? $rad['levering'] : null, implode(', ', $endret));
         cms_svar(['ordre' => cms_ordre_ut(cms_ordre_rad((int) $rad['id']))]);
     }
     if ($r === 'ordre-varsle') {

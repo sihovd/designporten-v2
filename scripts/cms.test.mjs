@@ -827,7 +827,8 @@ describe('CMS', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     assert.equal(oversikt.innlegg.totalt, 1);
     assert.equal(oversikt.innlegg.utkast, 1);
     assert.equal(oversikt.innlegg.publisert, 1);
-    assert.equal(oversikt.tilkoblinger.salg, null);
+    assert.deepEqual(oversikt.salg, { ordrer: 0, sumOre: 0, nye: 0 });
+    assert.deepEqual(oversikt.kunder, { nye: 0, apne: 0, ikkeVarslet: 0, forfalt: 0 });
     assert.equal(oversikt.tilkoblinger.besok, null);
     assert.equal((await admin.kall('oversikt', { sok: '&dager=123' })).status, 422);
     assert.equal((await redaktor.kall('oversikt')).data.oversikt.teknisk, null);
@@ -849,6 +850,77 @@ describe('CMS', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
       ).status,
       422,
     );
+  });
+
+  test('drift: e-postoppsettet vises for administratoren, og testmeldingen sier fra når den ikke kommer av gårde', async () => {
+    const drift = async (epost) =>
+      (await admin.kall('drift', { hoder: epost ? { 'X-DP-Test-Epost': epost } : {} })).data.drift.epost;
+    const test_ = (k, epost) =>
+      k.kall('epost-test', { metode: 'POST', kropp: {}, hoder: epost ? { 'X-DP-Test-Epost': epost } : {} });
+    assert.deepEqual(await drift(''), { satt: false });
+    assert.deepEqual(await drift('ok'), {
+      satt: true,
+      til: 'post@example.invalid',
+      fra: 'nettside@designporten.no',
+      egetDomene: true,
+      domene: 'designporten.no',
+    });
+    assert.equal((await test_(admin, '')).status, 503);
+    assert.equal((await test_(admin, 'feil')).status, 502);
+    const ok = await test_(admin, 'ok');
+    assert.equal(ok.status, 200);
+    assert.equal(ok.data.til, 'post@example.invalid');
+    assert.match(readFileSync(join(rot, 'epost', `${ok.data.referanse}.json`), 'utf8'), /Test av e-post/);
+    assert.equal((await test_(redaktor, 'ok')).status, 403);
+  });
+
+  test('glemt passord: krever en kode i konfig.php, og et nytt passord avslutter alle andre innlogginger', async () => {
+    const annen = klient();
+    const inn = (passord) =>
+      annen.kall('logginn', { metode: 'POST', kropp: { epost: 'eier@example.no', passord } });
+    assert.equal((await inn('et-langt-passord')).status, 200);
+    assert.equal((await annen.kall('meg')).status, 200);
+
+    const kropp = { kode: 'test-passordkode-1234', epost: 'Eier@example.no', passord: 'nytt-langt-passord' };
+    const glemt = (k, endring = {}, cms = 'kode') =>
+      k.kall('nytt-passord', {
+        metode: 'POST',
+        kropp: { ...kropp, ...endring },
+        hoder: { 'X-DP-Test-Cms': cms },
+      });
+    const k = klient();
+    // no code in konfig.php: closed, also for the setup code
+    assert.equal((await glemt(k, {}, '')).status, 403);
+    assert.equal((await glemt(k, { kode: 'test-oppsettkode-1234' })).status, 403);
+    assert.equal((await glemt(k, { kode: '' })).status, 403);
+    assert.equal((await glemt(k, { epost: 'red@example.no' })).status, 404);
+    assert.equal((await glemt(k, { passord: 'kort' })).status, 422);
+    assert.equal((await annen.kall('meg')).status, 200);
+
+    const ny = await glemt(k);
+    assert.equal(ny.status, 200);
+    assert.equal(ny.data.bruker.rolle, 'admin');
+    assert.equal((await k.kall('meg')).status, 200);
+    assert.equal((await annen.kall('meg')).status, 401);
+    assert.equal((await admin.kall('meg')).status, 401);
+    assert.equal((await inn('et-langt-passord')).status, 401);
+    const logg = (await k.kall('logg')).data.hendelser.filter((h) => h.handling === 'bruker.nytt-passord');
+    assert.deepEqual(logg.map((h) => h.resultat).sort(), ['avvist', 'avvist', 'ok']);
+
+    // changing it while signed in keeps that sign-in and ends the others
+    assert.equal((await inn('nytt-langt-passord')).status, 200);
+    const bytt = await annen.kall('passord', {
+      metode: 'POST',
+      kropp: { gammelt: 'nytt-langt-passord', nytt: 'et-langt-passord' },
+    });
+    assert.equal(bytt.status, 200);
+    assert.equal((await annen.kall('meg')).status, 200);
+    assert.equal((await k.kall('meg')).status, 401);
+    const igjen = await admin.kall('logginn', {
+      metode: 'POST',
+      kropp: { epost: 'eier@example.no', passord: 'et-langt-passord' },
+    });
+    assert.equal(igjen.status, 200);
   });
 
   test('innloggingen begrenses etter for mange feil', async () => {
@@ -1125,6 +1197,22 @@ describe('CMS', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     assert.equal(klientkatalog(await side('/utvalg/')).produkter.tre, undefined);
   });
 
+  test('butikk: tillegget for egen tekst kan være 0 (med i prisen), men ikke negativt eller i ører', async () => {
+    const lagre = async (tilleggOre) => {
+      const vase = (await admin.kall('butikk')).data.butikk.produkter.find((p) => p.id === 'vase');
+      const verdi = { ...vase.skjema, egenTekst: { maksTegn: 20, tilleggOre } };
+      return admin.kall('butikk-produkt', {
+        metode: 'POST',
+        kropp: { id: 'vase', versjon: vase.versjon, verdi },
+      });
+    };
+    assert.equal((await lagre(-100)).status, 422);
+    assert.equal((await lagre(50)).status, 422);
+    assert.equal((await lagre(0)).status, 200);
+    const lagret = JSON.parse(readFileSync(join(rot, 'api/cms/data/butikk.json'), 'utf8'));
+    assert.deepEqual(lagret.produkter.vase.egenTekst, { maksTegn: 20, tilleggOre: 0 });
+  });
+
   test('butikk: tilbakestilling gir nettsidebyggets verdier igjen, og et Studio-produkt slettes', async () => {
     const produkter = (await admin.kall('butikk')).data.butikk.produkter;
     const vase = produkter.find((p) => p.id === 'vase');
@@ -1232,6 +1320,10 @@ describe('CMS', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     assert.equal(endret.status, 200);
     assert.equal(endret.data.ordre.levering, 'sendt');
     assert.equal(endret.data.ordre.notat, 'Sendt med Posten');
+    // editors can read the audit log, so it never quotes the note
+    const logg = JSON.stringify((await redaktor.kall('logg')).data);
+    assert.match(logg, /ordre\.endre/);
+    assert.doesNotMatch(logg, /Sendt med Posten/);
     assert.equal(
       (await admin.kall('ordre', { metode: 'POST', kropp: { id: o.id, levering: 'betalt' } })).status,
       422,

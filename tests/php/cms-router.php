@@ -13,7 +13,30 @@ $konfig = [
 // The accounts always get their own settings (the same database here); the
 // legacy fallback to the CMS's settings is never used in tests.
 // DP_UTEN_CMS: no CMS at all. DP_UTEN_KONTO: no account settings (scripts/konto.test.mjs).
-if (!getenv('DP_UTEN_CMS')) define('DP_CMS_KONFIG', $konfig);
+// X-DP-Test-Cms: feil is a database that does not answer; kode adds the code for a forgotten password.
+$cmsTest = $_SERVER['HTTP_X_DP_TEST_CMS'] ?? '';
+if (!getenv('DP_UTEN_CMS') && $cmsTest !== 'av') {
+    define('DP_CMS_KONFIG', match ($cmsTest) {
+        'feil' => ['dsn' => 'sqlite:' . $rot . '/finnes-ikke/cms.sqlite'],
+        'kode' => $konfig + ['nytt_passord_kode' => 'test-passordkode-1234'],
+        default => $konfig,
+    });
+}
+// The forms' and the shop's e-mail is not set up unless X-DP-Test-Epost says so:
+// ok = captured in <rot>/epost/<reference>.json, feil = the server refuses it.
+$epostTest = $_SERVER['HTTP_X_DP_TEST_EPOST'] ?? '';
+define('DP_LOKAL_OPPSETT', $epostTest === '' ? null : ['til' => 'post@example.invalid', 'fra' => 'nettside@designporten.no']);
+function dp_testmail(string $ref, string $tekst, array $vedlegg): bool
+{
+    if (($_SERVER['HTTP_X_DP_TEST_EPOST'] ?? '') !== 'ok') return false;
+    $mappe = getenv('DP_CMS_ROT') . '/epost';
+    if (!is_dir($mappe)) mkdir($mappe);
+    return file_put_contents("$mappe/$ref.json", json_encode([
+        'tekst' => $tekst, 'vedlegg' => array_map(fn($v) => ['filnavn' => $v['filnavn'], 'innhold' => base64_encode($v['innhold'])], $vedlegg),
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) !== false;
+}
+// Every request comes from 127.0.0.1; X-DP-Test-Ip gives one its own address (rate limits).
+if (isset($_SERVER['HTTP_X_DP_TEST_IP'])) $_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_DP_TEST_IP'];
 if (!getenv('DP_UTEN_KONTO')) {
     // e-mail is captured in a folder outside the site (DP_KONTO_POST); without it, e-mail is not set up
     define('DP_KONTO_KONFIG', ['dsn' => $konfig['dsn'], 'bruker' => $konfig['bruker'], 'passord' => $konfig['passord']]
@@ -21,8 +44,8 @@ if (!getenv('DP_UTEN_KONTO')) {
         + ['offentlig_adresse' => 'http://127.0.0.1:' . $_SERVER['SERVER_PORT']]);
 }
 $sti = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
-// Stripe with a test key and a fake Stripe (tests/php/stripe-fake.php, never the real API); no
-// shop e-mail settings exist here. X-DP-Test-Stripe: av is a server without Stripe settings.
+// Stripe with a test key and a fake Stripe (tests/php/stripe-fake.php, never the real API).
+// X-DP-Test-Stripe: av is a server without Stripe settings.
 // Only the accounts and the webhook get Stripe settings; the shop's CMS routes stay as before.
 require_once __DIR__ . '/stripe-fake.php';
 if (in_array($sti, ['/api/konto/', '/api/stripe/webhook/'], true) && ($_SERVER['HTTP_X_DP_TEST_STRIPE'] ?? '') !== 'av') {
@@ -31,7 +54,7 @@ if (in_array($sti, ['/api/konto/', '/api/stripe/webhook/'], true) && ($_SERVER['
 }
 if ($sti === '/api/cms/') { require $rot . '/api/cms/index.php'; return; }
 if ($sti === '/api/konto/') { require $rot . '/api/konto/index.php'; return; }
-if ($sti === '/api/stripe/webhook/') { require $rot . '/api/stripe/webhook/index.php'; return; }
+if (in_array($sti, ['/api/stripe/webhook/', '/api/foresporsel/', '/api/bestilling/'], true)) { require $rot . $sti . 'index.php'; return; }
 if ($sti === '/blogg' || str_starts_with($sti, '/blogg/') || $sti === '/api/cms/blogg.php') { require $rot . '/api/cms/blogg.php'; return; }
 if ($sti === '/sitemap.xml') { $_GET['kart'] = '1'; require $rot . '/api/cms/blogg.php'; return; }
 // Like api/cms/.htaccess: the CMS's data and the product template are never served.

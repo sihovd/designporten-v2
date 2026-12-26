@@ -8,7 +8,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../_felles.php';
+require __DIR__ . '/../_henvendelse.php';
 require __DIR__ . '/../_butikk.php';
 
 const MAKS_BYTE = 4 * 1024 * 1024;
@@ -205,24 +205,31 @@ $sumtekst = implode("\n", array_filter([
     $design > 0 ? "$design design fra Skaperverksted, pris avtales" : null,
 ]));
 
-$oppsett = dp_oppsett();
-if ($oppsett === null) {
-    error_log('Designporten bestilling: api/oppsett.php mangler eller er ufullstendig.');
-    svar(['ok' => false, 'grunn' => 'Skjemaet er ikke koblet til e-post ennå. Prøv igjen senere.'], 503);
-}
-
 $navn = trim($b['navn']);
 $emne = "Bestillingsforespørsel fra $navn ($antall " . ($antall === 1 ? 'vare' : 'varer') . ')';
-$ref = dp_send($oppsett, $emne, [
-    ['Navn', $navn],
-    ['E-post', $epost],
-    ['Telefon', trim($telefon)],
-    ['Melding', trim($melding)],
-    ['Varer', implode("\n\n", $varelinjer)],
-    ['Sum', $sumtekst],
-    ['Betaling', 'Ingen betaling er tatt. Dette er en bestillingsforespørsel fra nettsiden.'],
-], $epost, $vedlegg);
-if ($ref === null) {
-    svar(['ok' => false, 'grunn' => 'Meldingen kunne ikke sendes akkurat nå. Prøv igjen om litt.'], 503);
+$varer = implode("\n\n", $varelinjer);
+try {
+    $ref = dp_henvendelse([
+        'omrade' => 'print',
+        'kilde' => 'bestilling',
+        'kategori' => '',
+        'avsender' => ['navn' => $navn, 'epost' => $epost, 'telefon' => trim($telefon), 'kundetype' => '', 'firma' => '', 'orgnr' => ''],
+        'emne' => $emne,
+        // What the CRM lists and searches: the customer's words and what they want to order.
+        'melding' => trim(trim($melding) . "\n\n" . $varer),
+        'felter' => [
+            ['Navn', $navn],
+            ['E-post', $epost],
+            ['Telefon', trim($telefon)],
+            ['Melding', trim($melding)],
+            ['Varer', $varer],
+            ['Sum', $sumtekst],
+            ['Betaling', 'Ingen betaling er tatt. Dette er en bestillingsforespørsel fra nettsiden.'],
+        ],
+        'vedlegg' => $vedlegg,
+        'nokkel' => dp_tekst($b['idem'] ?? '', 64),
+    ]);
+} catch (HenvendelseFeil $f) {
+    svar(['ok' => false, 'grunn' => $f->getMessage()], $f->status);
 }
 svar(['ok' => true, 'referanse' => $ref, 'kanal' => 'epost']);
