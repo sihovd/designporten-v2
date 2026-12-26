@@ -26,6 +26,7 @@ import { aktivLeverandor } from '@/lib/handel/leverandor';
 import { alleProdukter } from '@/lib/handel/overstyring';
 import { beregnPris } from '@/lib/handel/pris';
 import type { ProduktVisning } from '@/lib/handel/visning';
+import { nyNokkel } from '@/lib/skjema/nokkel';
 import { hentDesign } from '@/skaperverksted/core/lagring';
 import './handlekurv.css';
 
@@ -65,6 +66,7 @@ export default function Handlekurv({ produkter: bygget }: Props) {
       }) ?? null,
     [lagrede, produkter],
   );
+  const [idem] = useState(nyNokkel);
   const [sender, settSender] = useState(false);
   const [feil, settFeil] = useState<string | null>(null);
   const [feltfeil, settFeltfeil] = useState<Record<string, string>>({});
@@ -125,6 +127,7 @@ export default function Handlekurv({ produkter: bygget }: Props) {
       telefon: String(f.get('telefon') ?? ''),
       melding: String(f.get('melding') ?? ''),
       nettside: String(f.get('nettside') ?? ''),
+      idem,
       linjer: linjer.map((l) => ({
         produktId: l.produktId,
         navn: l.navn,

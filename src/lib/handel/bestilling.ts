@@ -39,6 +39,8 @@ export const bestillingSkjema = z.object({
   linjer: z.array(bestillingslinjeSkjema).min(1, 'Handlekurven er tom.').max(50),
   /** Honeypot. People never see or fill it. */
   nettside: z.string().max(0).default(''),
+  /** The same for every try with this cart (nyNokkel in src/lib/skjema/nokkel.ts). */
+  idem: z.string().max(64).optional(),
 });
 
 export type Bestilling = z.infer<typeof bestillingSkjema>;

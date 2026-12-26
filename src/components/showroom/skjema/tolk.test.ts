@@ -22,6 +22,16 @@ describe('tolkSkjema', () => {
     if (!r.ok) expect(Object.keys(r.feil).sort()).toEqual(['beskrivelse', 'epost', 'navn']);
   });
 
+  it('says when the message is about Studio', async () => {
+    const felt = async (omrade: string) => {
+      const r = await tolkSkjema(skjema({ ...gyldig, skjema: 'kontakt', omrade }));
+      if (!r.ok) throw new Error('forventet ok');
+      return Object.fromEntries(r.innsending.felter);
+    };
+    expect((await felt('studio'))['Område']).toBe('Designporten Studio');
+    expect('Område' in (await felt('print'))).toBe(false);
+  });
+
   it('builds a private enquiry without business fields', async () => {
     const r = await tolkSkjema(skjema({ ...gyldig, start: 'tegning', antall: '2–10', ingenHast: 'ja' }));
     if (!r.ok) throw new Error('forventet ok');

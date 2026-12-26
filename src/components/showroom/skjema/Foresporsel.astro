@@ -9,6 +9,9 @@ import { nettsti } from '@/lib/nettsti';
  * Used inline on /foresporsel/ and in the modal every enquiry button opens
  * (ForesporselModal.astro). `kort`: the plain contact form on Kontakt.
  *
+ * The contact form on a Studio page is marked as Studio, and the price
+ * calculator there fills in `kategori` (studio-kalkulator.ts); docs/crm.md.
+ *
  * Posts to /api/foresporsel/ (tolk.ts on Node, the PHP twin on one.com).
  * Works without JavaScript: both customer types' fields are then shown and
  * the server ignores what does not apply. With JavaScript the form sends in
@@ -19,6 +22,7 @@ import Ikon from '@/components/Ikon.astro';
 import Kvittering from './Kvittering.astro';
 import { startpunkter, type Startpunkt } from '../startpunkter';
 import { antallValg, type Kundetype } from './tolk';
+import { omradeFor } from '@/lib/navigasjon';
 import { MB, opplasting } from '@/lib/skjema/grenser';
 
 interface Props {
@@ -30,6 +34,12 @@ interface Props {
 
 const { variant = 'full', kundetype = 'privat', start = 'ide', id = 'skjema' } = Astro.props;
 const full = variant === 'full';
+// The enquiry is about 3D printing wherever it is opened from.
+const omrade = full ? 'print' : omradeFor(Astro.url.pathname);
+const eksempel =
+  omrade === 'studio'
+    ? 'For eksempel: vi trenger en ny nettside, og lurer på hva dere foreslår.'
+    : 'For eksempel: jeg lurer på om dere kan printe noe i PETG.';
 const f = (navn: string) => `${id}-${navn}`;
 const startvalg = startpunkter.find((s) => s.id === start) ?? startpunkter[0]!;
 const endelser = opplasting.tillatteEndelser.map((e) => `.${e}`).join(',');
@@ -48,6 +58,10 @@ const endelser = opplasting.tillatteEndelser.map((e) => `.${e}`).join(',');
     novalidate
   >
     <input type="hidden" name="skjema" value={full ? 'ide' : 'kontakt'} />
+    <input type="hidden" name="omrade" value={omrade} />
+    {omrade === 'studio' && <input type="hidden" name="kategori" value="" />}
+    {/* Filled in when the form is sent, so the same submission is only stored once (klient.ts). */}
+    <input type="hidden" name="idem" value="" />
 
     <div class="skjema__oppsummering" role="alert" tabindex="-1" data-oppsummering hidden>
       <p>
@@ -161,7 +175,7 @@ const endelser = opplasting.tillatteEndelser.map((e) => `.${e}`).join(',');
         rows={full ? 5 : 6}
         required
         maxlength="8000"
-        placeholder={full ? startvalg.eksempel : 'For eksempel: jeg lurer på om dere kan printe noe i PETG.'}
+        placeholder={full ? startvalg.eksempel : eksempel}
         aria-describedby={f('beskrivelse-feil')}
         data-beskrivelse
       ></textarea>
@@ -334,7 +348,7 @@ const endelser = opplasting.tillatteEndelser.map((e) => `.${e}`).join(',');
       </div>
     </div>
 
-    <!-- Left empty by people; bots fill it in. -->
+    {/* Left empty by people; bots fill it in. */}
     <div class="skjema__krukke" aria-hidden="true">
       <label for={f('nettside')}>Nettside</label>
       <input id={f('nettside')} name="nettside" type="text" tabindex="-1" autocomplete="off" />

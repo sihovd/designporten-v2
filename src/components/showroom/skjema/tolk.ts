@@ -114,6 +114,7 @@ export async function tolkSkjema(data: FormData): Promise<Tolkning> {
   } else {
     felter.push(['Melding', beskrivelse]);
   }
+  if (tekst(data, 'omrade') === 'studio') felter.push(['Område', 'Designporten Studio']);
   felter.push(
     [bedrift ? 'Kontaktperson' : 'Navn', navn],
     ['E-post', epost],

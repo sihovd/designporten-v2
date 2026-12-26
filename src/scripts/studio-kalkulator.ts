@@ -12,9 +12,10 @@ export function startStudioKalkulator(): void {
   const knapp = skjema.querySelector<HTMLButtonElement>('[data-kalk-send]')!;
   const { tom = '', tilbud = '' } = sum.dataset;
   let sisteTekst = '';
+  let valgt: string[] = [];
 
   function oppdater(): void {
-    const valgt = [...skjema!.querySelectorAll<HTMLInputElement>('[data-kalk-produkt]:checked')].map(
+    valgt = [...skjema!.querySelectorAll<HTMLInputElement>('[data-kalk-produkt]:checked')].map(
       (b) => b.value,
     );
     const a = anslag(valgt);
@@ -41,6 +42,9 @@ export function startStudioKalkulator(): void {
     if (felt.value.trim() === '' || felt.value === fylt) felt.value = sisteTekst;
     else if (!felt.value.includes(sisteTekst.trim())) felt.value = `${sisteTekst}${felt.value}`;
     fylt = felt.value;
+    // What the enquiry is about, for the CRM (docs/crm.md).
+    const kategori = felt.form?.querySelector<HTMLInputElement>('[name="kategori"]');
+    if (kategori) kategori.value = valgt.join(',');
     const stille = matchMedia('(prefers-reduced-motion: reduce)').matches;
     felt.scrollIntoView({ behavior: stille ? 'auto' : 'smooth', block: 'center' });
     felt.focus({ preventScroll: true });

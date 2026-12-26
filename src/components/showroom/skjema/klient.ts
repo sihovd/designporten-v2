@@ -7,6 +7,7 @@
  * already chosen (ForesporselModal.astro).
  */
 import { MB, opplasting, sjekkFil, sjekkTotal } from '@/lib/skjema/grenser';
+import { nyNokkel } from '@/lib/skjema/nokkel';
 import { kanForhandsvise3d, lagMiniatyr3d } from './miniatyr3d';
 
 interface Svar {
@@ -304,6 +305,9 @@ export function startSkjema(skjema: HTMLFormElement): void {
       return;
     }
     nullstillFeil();
+    // One key for every try of this form.
+    const idem = skjema.querySelector<HTMLInputElement>('[name="idem"]');
+    if (idem) idem.value ||= nyNokkel();
     send.disabled = true;
     send.setAttribute('aria-busy', 'true');
     status.textContent = 'Sender …';
