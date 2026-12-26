@@ -1,7 +1,8 @@
 /**
  * Price of one configured product. No pricing rules are invented: the price
  * is the product's own price plus the custom-text surcharge the product
- * declares. When any part is not set, the result is null (no price shown).
+ * declares (0 = the text is included). When any part is not set, the result
+ * is null (no price shown).
  */
 
 export interface ValgteValg {

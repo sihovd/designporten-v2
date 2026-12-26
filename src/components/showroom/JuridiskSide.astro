@@ -1,8 +1,10 @@
 ---
 /**
- * Legal pages. Their text is a draft until Designporten confirms it, and the
- * page says so plainly. Facts about how this website itself works (forms,
- * cart storage) are accurate for the code as built.
+ * Legal pages: terms, delivery, right of withdrawal and privacy. The texts
+ * are in force (docs/content/juridiske-sider.md lists what each promise rests
+ * on in the code, so a change there also changes the text). `oppdatert` is
+ * the date the content last changed; a purchase follows the terms that stood
+ * here when it was made.
  */
 import Side from '@/layouts/Side.astro';
 import SideHode from './SideHode.astro';
@@ -10,20 +12,54 @@ import SideHode from './SideHode.astro';
 interface Props {
   tittel: string;
   beskrivelse: string;
+  /** One or two sentences under the heading. */
+  ingress: string;
+  /** YYYY-MM-DD, the day the text last changed. */
+  oppdatert: string;
+  /** «Kort fortalt»: what most people come here to check. */
+  kort?: string[];
+  /** The sections in the slot, in order: their id and heading. */
+  innhold?: { id: string; navn: string }[];
 }
 
-const { tittel, beskrivelse } = Astro.props;
+const { tittel, beskrivelse, ingress, oppdatert, kort = [], innhold = [] } = Astro.props;
+const dato = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'long', timeZone: 'UTC' }).format(
+  new Date(`${oppdatert}T00:00:00Z`),
+);
 ---
 
 <Side tittel={tittel} beskrivelse={beskrivelse}>
-  <SideHode eyebrow="Vilkår og personvern" tittel={tittel} />
+  <SideHode eyebrow="Vilkår og personvern" tittel={tittel} ingress={ingress} />
   <div class="ramme juridisk">
-    <p class="juridisk__utkast" role="note">
-      <strong>Utkast og plassholdertekst.</strong> Teksten på denne siden er ikke bekreftet av Designporten
-      ennå og gjelder ikke som avtale. Den erstattes av den endelige teksten før lansering.
-    </p>
-    <div class="juridisk__tekst">
-      <slot />
+    {innhold.length > 0 && (
+      <nav class="juridisk__innhold" aria-labelledby="juridisk-innhold">
+        <p class="etikett" id="juridisk-innhold">
+          Innhold
+        </p>
+        <ol>
+          {innhold.map((d) => (
+            <li>
+              <a href={`#${d.id}`}>{d.navn}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+    <div class="juridisk__hoved">
+      {kort.length > 0 && (
+        <section class="juridisk__kort" aria-labelledby="kort-fortalt">
+          <h2 id="kort-fortalt">Kort fortalt</h2>
+          <ul>
+            {kort.map((k) => (
+              <li>{k}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div class="juridisk__tekst">
+        <slot />
+      </div>
+      <p class="juridisk__dato">Sist endret {dato}.</p>
     </div>
   </div>
 </Side>
@@ -31,33 +67,129 @@ const { tittel, beskrivelse } = Astro.props;
 <style>
   .juridisk {
     display: grid;
-    gap: var(--r-6);
-    padding-bottom: var(--r-seksjon);
+    gap: var(--r-7);
+    padding-block: var(--r-7) var(--r-seksjon);
   }
 
-  .juridisk > * {
+  .juridisk__hoved {
+    display: grid;
+    gap: var(--r-7);
     max-width: 68ch;
+    min-width: 0;
   }
 
-  .juridisk__utkast {
-    padding: var(--r-4) var(--r-5);
-    border-left: 3px solid var(--advarsel);
+  /* The list of sections is for wide screens; on a phone the headings carry the page. */
+  .juridisk__innhold {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .juridisk:has(.juridisk__innhold) {
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: var(--r-8);
+      align-items: start;
+    }
+
+    .juridisk__innhold {
+      position: sticky;
+      top: calc(var(--header-h) + var(--r-5));
+      display: grid;
+      gap: var(--r-3);
+    }
+  }
+
+  .juridisk__innhold ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .juridisk__innhold a {
+    display: block;
+    padding-block: 5px;
+    color: var(--dempet);
+    font-size: var(--fs-liten);
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .juridisk__innhold a:hover {
+    color: var(--lenke);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .juridisk__kort {
+    padding: var(--r-5);
+    border-radius: var(--radius-kort);
     background: var(--flate);
-    color: var(--advarsel);
+    box-shadow: var(--skygge-kort);
+  }
+
+  .juridisk__kort h2 {
+    margin-bottom: var(--r-3);
+    font-size: var(--fs-h3);
+  }
+
+  .juridisk__kort ul {
+    display: grid;
+    gap: var(--r-2);
+    margin: 0;
+    padding-left: 1.15em;
+  }
+
+  .juridisk__kort li::marker {
+    color: var(--handling);
   }
 
   .juridisk__tekst {
     display: grid;
-    gap: var(--r-4);
+    gap: var(--r-7);
+  }
+
+  .juridisk__tekst :global(section) {
+    display: grid;
+    gap: var(--r-3);
+    scroll-margin-top: calc(var(--header-h) + var(--r-5));
   }
 
   .juridisk__tekst :global(h2) {
-    margin-top: var(--r-5);
     font-size: var(--fs-h3);
   }
 
-  .juridisk__tekst :global(ul) {
+  .juridisk__tekst :global(h3) {
+    margin-top: var(--r-2);
+    font-family: var(--font-tekst);
+    font-size: var(--fs-tekst);
+    font-weight: var(--vekt-sterk);
+  }
+
+  .juridisk__tekst :global(:is(ul, ol):not([class])) {
+    display: grid;
+    gap: var(--r-2);
     margin: 0;
-    padding-left: var(--r-5);
+    padding-left: 1.35em;
+  }
+
+  .juridisk__tekst :global(address) {
+    font-style: normal;
+  }
+
+  .juridisk__dato {
+    padding-top: var(--r-4);
+    border-top: 1px solid var(--kant);
+    color: var(--dempet);
+    font-size: var(--fs-liten);
+  }
+
+  @media print {
+    .juridisk__innhold {
+      display: none;
+    }
+
+    .juridisk {
+      display: block;
+      padding-block: 0;
+    }
   }
 </style>

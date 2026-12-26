@@ -1,17 +1,122 @@
 ---
+/**
+ * Delivery. The options come from the shop's own settings, so the page and
+ * the payment always say the same: innstillinger.json here, and on one.com
+ * whatever Studio → Butikk og betaling has now (the server rewrites the list
+ * marked data-fraktliste, php/api/_katalog.php).
+ */
+import { nettsti } from '@/lib/nettsti';
 import JuridiskSide from '@/components/showroom/JuridiskSide.astro';
+import { butikk, fraktlinje } from '@/lib/handel/butikk';
+import { kontakt, virksomhet } from '@/lib/kontakt';
+
+const innhold = [
+  { id: 'priser', navn: 'Fraktmåter og priser' },
+  { id: 'leveringstid', navn: 'Leveringstid' },
+  { id: 'henting', navn: 'Hente selv' },
+  { id: 'avtalt', navn: 'Forespørsler og spesialdesign' },
+  { id: 'problemer', navn: 'Hvis pakken ikke kommer' },
+];
+const navn = Object.fromEntries(innhold.map((d) => [d.id, d.navn]));
+const linjer = butikk.frakt.map(fraktlinje);
 ---
 
-<JuridiskSide tittel="Frakt og levering" beskrivelse="Frakt og levering fra Designporten.">
-  <h2>Frakt</h2>
-  <p>
-    Fraktmåter og fraktpriser fylles inn når de er bekreftet. Til da avtaler vi frakt med deg for hver
-    bestilling.
-  </p>
+<JuridiskSide
+  tittel="Frakt og levering"
+  beskrivelse="Hva frakten koster, hvor lang tid det tar og hvordan du kan hente selv når du handler hos Designporten."
+  ingress="Hva frakten koster, hvor lang tid det tar, og hva du gjør hvis noe går galt."
+  oppdatert="2026-12-26"
+  innhold={innhold}
+>
+  <section id="priser">
+    <h2>{navn.priser}</h2>
+    <ul class="fraktliste" data-fraktliste>
+      {linjer.map((l) => (
+        <li>
+          <span>
+            <strong>{l.navn}</strong>
+            {l.tid && <small>{l.tid}</small>}
+          </span>
+          <b class="tall">{l.pris}</b>
+        </li>
+      ))}
+    </ul>
+    <p>
+      Du velger fraktmåte når du betaler, og ser totalen før du bekrefter. Prisen gjelder hele bestillingen,
+      ikke hver vare. Vi sender bare til adresser i Norge.
+    </p>
+  </section>
 
-  <h2>Leveringstid</h2>
-  <p>
-    Leveringstiden avhenger av hva som skal lages. Ferdige produkter og spesialdesign har ulik tid, og vi
-    oppgir den når vi svarer på bestillingen eller forespørselen.
-  </p>
+  <section id="leveringstid">
+    <h2>{navn.leveringstid}</h2>
+    <p>
+      Vi lager varen etter at du har bestilt den. Leveringstiden er regnet fra vi får bestillingen til varen
+      er hos deg eller klar til henting, i virkedager. Den er et anslag. Tar det lengre tid enn det vi har
+      skrevet, sier vi fra på e-post.
+    </p>
+    <p>
+      Kommer ikke varen i tide, har du rettigheter etter forbrukerkjøpsloven. De står i{' '}
+      <a href={nettsti('/vilkar/#forsinkelse')}>vilkårene</a>.
+    </p>
+  </section>
+
+  <section id="henting">
+    <h2>{navn.henting}</h2>
+    <p>
+      Velger du å hente, får du e-post når varen er klar, og så avtaler vi et tidspunkt. Du henter hos oss i{' '}
+      {virksomhet.adresse}, {virksomhet.poststed}. Vent til du har fått svar før du kommer, for vi har ingen
+      butikk med faste åpningstider.
+    </p>
+  </section>
+
+  <section id="avtalt">
+    <h2>{navn.avtalt}</h2>
+    <p>
+      Sender du en forespørsel, eller skal vi lage et spesialdesign, avtaler vi frakt og leveringstid med deg
+      sammen med prisen. Det kommer an på størrelsen, antallet og hvor mye som må tegnes først.
+    </p>
+  </section>
+
+  <section id="problemer">
+    <h2>{navn.problemer}</h2>
+    <p>
+      Er pakken forsinket, borte eller ødelagt, skriv til{' '}
+      <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a> med ordrenummeret, og et bilde hvis noe er
+      skadet. Varen er vårt ansvar til du har fått den, så vi tar saken med Posten.
+    </p>
+  </section>
 </JuridiskSide>
+
+<style>
+  .fraktliste {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--kant);
+  }
+
+  /* The rows may come from the server (Studio's options), so nothing in them is scoped. */
+  .fraktliste :global(li) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--r-5);
+    padding-block: var(--r-4);
+    border-bottom: 1px solid var(--kant);
+  }
+
+  .fraktliste :global(strong) {
+    display: block;
+    font-weight: 600;
+  }
+
+  .fraktliste :global(small) {
+    color: var(--dempet);
+    font-size: var(--fs-liten);
+  }
+
+  .fraktliste :global(b) {
+    flex: none;
+    font-weight: 600;
+  }
+</style>

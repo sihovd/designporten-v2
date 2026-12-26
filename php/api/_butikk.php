@@ -88,6 +88,12 @@ function dp_butikk_ore_ok(mixed $v): bool
     return $v === null || (is_int($v) && $v > 0);
 }
 
+/** The surcharge for custom text: like a price, but 0 = the text is included in the price. */
+function dp_butikk_tillegg_ok(mixed $v): bool
+{
+    return $v === 0 || dp_butikk_ore_ok($v);
+}
+
 function dp_butikk_tekst_ok(mixed $v): bool
 {
     return is_string($v) && trim($v) !== '';
@@ -154,10 +160,10 @@ function dp_butikk_produkt(array $p, array $o, array $ref): ?array
         $e = $o['egenTekst'];
         if ($e === null) $p['egenTekst'] = null;
         elseif (is_array($e) && is_int($e['maksTegn'] ?? null) && $e['maksTegn'] >= 1 && $e['maksTegn'] <= 60
-            && dp_butikk_ore_ok($e['tilleggOre'] ?? null)) {
+            && dp_butikk_tillegg_ok($e['tilleggOre'] ?? null)) {
             $p['egenTekst'] = ['maksTegn' => $e['maksTegn'], 'tilleggOre' => $e['tilleggOre'] ?? null];
         }
-    } elseif (!empty($p['egenTekst']) && array_key_exists('tilleggOre', $o) && dp_butikk_ore_ok($o['tilleggOre'])) {
+    } elseif (!empty($p['egenTekst']) && array_key_exists('tilleggOre', $o) && dp_butikk_tillegg_ok($o['tilleggOre'])) {
         // Studio's first version only set the surcharge.
         $p['egenTekst']['tilleggOre'] = $o['tilleggOre'];
     }

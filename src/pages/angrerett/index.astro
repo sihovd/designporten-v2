@@ -1,0 +1,322 @@
+---
+/**
+ * Right of withdrawal: when it applies, how to use it, a form that reaches
+ * us directly, and the standard form the law asks sellers to hand over
+ * (forskrift om angrerettskjema). The message form posts to the same route as
+ * the contact form, so it works without JavaScript and needs nothing new on
+ * the server. The order confirmation repeats the information in the e-mail
+ * itself (php/api/stripe/_ordre.php), because a link alone is not enough.
+ */
+import { nettsti } from '@/lib/nettsti';
+import Knapp from '@/components/Knapp.astro';
+import JuridiskSide from '@/components/showroom/JuridiskSide.astro';
+import { kontakt, virksomhet } from '@/lib/kontakt';
+
+const innhold = [
+  { id: 'nar', navn: 'Når du kan angre' },
+  { id: 'slik', navn: 'Slik angrer du' },
+  { id: 'kostnad', navn: 'Hva du får tilbake' },
+  { id: 'meld', navn: 'Si fra at du angrer' },
+  { id: 'skjema', navn: 'Angreskjema til utskrift' },
+];
+const navn = Object.fromEntries(innhold.map((d) => [d.id, d.navn]));
+
+const utkast = `Jeg vil angre dette kjøpet.
+
+Ordrenummer:
+Varer jeg angrer på:
+Dato jeg fikk varen:
+Adressen min:`;
+---
+
+<JuridiskSide
+  tittel="Angrerett"
+  beskrivelse="Når du kan angre et kjøp hos Designporten, hvordan du gjør det, og angreskjemaet du kan bruke."
+  ingress="Det er lov å ombestemme seg. Her står det når du kan angre, hvordan du gjør det og hva du får tilbake."
+  oppdatert="2026-12-26"
+  innhold={innhold}
+  kort={[
+    'Du har 14 dager på deg, regnet fra dagen etter at du fikk varen.',
+    'Varer med din egen tekst og ting vi lager etter dine ønsker, kan ikke angres.',
+    'Du betaler for å sende varen tilbake. Du får tilbake det du ga for varen, og frakten du betalte for å få den.',
+  ]}
+>
+  <section id="nar">
+    <h2>{navn.nar}</h2>
+    <div class="angre__valg">
+      <div>
+        <h3>Dette kan du angre</h3>
+        <ul>
+          <li>Varer fra Vårt utvalg uten egen tekst, også når de lages etter at du har bestilt.</li>
+          <li>Abonnementet Skaper. Da regnes fristen fra dagen etter at du kjøpte det.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Dette kan du ikke angre</h3>
+        <ul>
+          <li>Varer med teksten din på, som en nøkkelring med navn.</li>
+          <li>Skilt og andre ting du har designet i Skaperverksted.</li>
+          <li>Spesialdesign vi lager etter dine mål, tegninger eller ønsker.</li>
+        </ul>
+      </div>
+    </div>
+    <p>
+      Er det noe feil med varen, er det ikke angrerett, men reklamasjon. Da har du andre rettigheter, også for
+      varer med egen tekst. Les om det i <a href={nettsti('/vilkar/#reklamasjon')}>vilkårene</a>. Angreretten
+      gjelder når du handler som privatperson.
+    </p>
+  </section>
+
+  <section id="slik">
+    <h2>{navn.slik}</h2>
+    <ol>
+      <li>
+        <strong>Si fra innen fristen.</strong> Bruk <a href="#meld">skjemaet under</a>, skriv til{' '}
+        <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a> eller send <a href="#skjema">angreskjemaet</a>{' '}
+        i posten. Det holder at du har sendt meldingen før fristen er ute.
+      </li>
+      <li>
+        <strong>Send varen tilbake</strong> så snart du kan, og senest 14 dager etter at du sa fra. Legg ved
+        ordrenummeret. Adressen er {virksomhet.navn}, {virksomhet.adresse}, {virksomhet.poststed}.
+      </li>
+      <li>
+        <strong>Få pengene tilbake</strong> senest 14 dager etter at vi fikk meldingen din. Vi kan vente med å
+        betale til vi har fått varen, eller til du har vist at du har sendt den.
+      </li>
+    </ol>
+  </section>
+
+  <section id="kostnad">
+    <h2>{navn.kostnad}</h2>
+    <p>
+      Du får tilbake hele prisen for varen og det du betalte i frakt for å få den. Pengene går tilbake til
+      kortet du betalte med, uten gebyr. Å sende varen tilbake betaler du selv.
+    </p>
+    <p>
+      Du kan pakke opp varen og se på den slik du ville gjort i en butikk. Har du brukt den mer enn det, kan
+      vi trekke fra det varen har tapt seg i verdi.
+    </p>
+  </section>
+
+  <section id="meld">
+    <h2>{navn.meld}</h2>
+    <p>Fyll ut det du vet, og send. Meldingen går rett til oss, og du får svar på e-post.</p>
+    <form class="angre__melding" method="post" action={nettsti('/api/foresporsel/')} data-angremelding>
+      <input type="hidden" name="skjema" value="kontakt" />
+      <div class="angre__felt">
+        <label for="angre-beskrivelse">Meldingen din</label>
+        <textarea
+          id="angre-beskrivelse"
+          name="beskrivelse"
+          rows="7"
+          required
+          maxlength="4000"
+          set:text={utkast}
+        />
+      </div>
+      <div class="angre__rad">
+        <div class="angre__felt">
+          <label for="angre-navn">Navn</label>
+          <input id="angre-navn" name="navn" type="text" required maxlength="200" autocomplete="name" />
+        </div>
+        <div class="angre__felt">
+          <label for="angre-epost">E-post</label>
+          <input id="angre-epost" name="epost" type="email" required maxlength="200" autocomplete="email" />
+        </div>
+      </div>
+      <!-- Left empty by people; bots fill it in. -->
+      <div class="angre__krukke" aria-hidden="true">
+        <label for="angre-nettside">Nettside</label>
+        <input id="angre-nettside" name="nettside" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      <Knapp type="submit">Send meldingen</Knapp>
+    </form>
+  </section>
+
+  <section id="skjema">
+    <h2>{navn.skjema}</h2>
+    <p>
+      Du må ikke bruke dette skjemaet, men du kan. Fyll det ut og send det til oss på e-post eller i posten
+      hvis du vil gå fra avtalen.
+    </p>
+    <div class="angre__ark" data-angreskjema>
+      <p class="angre__arktittel">Angreskjema</p>
+      <p>
+        Til: {virksomhet.navn}, {virksomhet.adresse}, {virksomhet.poststed}, {kontakt.epost}
+      </p>
+      <p>
+        Jeg/vi underretter herved om at jeg/vi ønsker å gå fra min/vår avtale om kjøp av følgende varer eller
+        tjenester:
+      </p>
+      <p class="angre__linje">
+        <span class="visuelt-skjult">Skriv her</span>
+      </p>
+      <p class="angre__linje">
+        <span class="visuelt-skjult">Skriv her</span>
+      </p>
+      <p class="angre__par">
+        <span>Ordrenummer</span>
+        <span class="angre__linje"></span>
+      </p>
+      <p class="angre__par">
+        <span>Bestilt den / mottatt den</span>
+        <span class="angre__linje"></span>
+      </p>
+      <p class="angre__par">
+        <span>Forbrukerens navn</span>
+        <span class="angre__linje"></span>
+      </p>
+      <p class="angre__par">
+        <span>Forbrukerens adresse</span>
+        <span class="angre__linje"></span>
+      </p>
+      <p class="angre__par">
+        <span>Dato</span>
+        <span class="angre__linje"></span>
+      </p>
+      <p class="angre__par">
+        <span>Underskrift (bare når skjemaet sendes på papir)</span>
+        <span class="angre__linje"></span>
+      </p>
+    </div>
+    <p data-kun-js>
+      <Knapp variant="sekundar" data-skriv-ut>
+        Skriv ut skjemaet
+      </Knapp>
+    </p>
+  </section>
+</JuridiskSide>
+
+<script>
+  document.querySelector('[data-skriv-ut]')?.addEventListener('click', () => {
+    document.documentElement.classList.add('bare-angreskjema');
+    window.addEventListener(
+      'afterprint',
+      () => document.documentElement.classList.remove('bare-angreskjema'),
+      {
+        once: true,
+      },
+    );
+    window.print();
+  });
+</script>
+
+<style>
+  .angre__valg {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--r-5);
+  }
+
+  .angre__valg > div {
+    display: grid;
+    gap: var(--r-2);
+    align-content: start;
+  }
+
+  .angre__valg h3 {
+    margin-top: 0;
+  }
+
+  .angre__melding {
+    display: grid;
+    gap: var(--r-4);
+    justify-items: start;
+  }
+
+  .angre__melding > :not(.knapp) {
+    width: 100%;
+  }
+
+  .angre__rad {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--r-4);
+  }
+
+  .angre__felt {
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  .angre__felt label {
+    font-size: var(--fs-liten);
+    font-weight: var(--vekt-sterk);
+  }
+
+  .angre__felt :is(input, textarea) {
+    width: 100%;
+    min-height: var(--mal-beroring);
+    padding: var(--r-3) var(--r-4);
+    border: 1px solid var(--kant-sterk);
+    border-radius: var(--radius-skjema);
+    background: var(--flate);
+  }
+
+  .angre__felt textarea {
+    resize: vertical;
+    line-height: var(--lh-tekst);
+  }
+
+  .angre__krukke {
+    position: absolute;
+    left: -9999px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .angre__ark {
+    display: grid;
+    gap: var(--r-4);
+    padding: clamp(var(--r-5), 4vw, var(--r-7));
+    border: 1px solid var(--kant);
+    background: var(--flate);
+  }
+
+  .angre__arktittel {
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+  }
+
+  .angre__linje {
+    display: block;
+    min-height: 1.75rem;
+    border-bottom: 1px solid var(--kant-sterk);
+  }
+
+  .angre__par {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: var(--r-4);
+    align-items: end;
+  }
+
+  @media (max-width: 560px) {
+    .angre__par {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  [data-kun-js] {
+    display: none;
+  }
+
+  :global(.js) [data-kun-js] {
+    display: block;
+  }
+
+  /* «Skriv ut skjemaet» prints the form alone, on one sheet. */
+  @media print {
+    :global(.bare-angreskjema body) {
+      visibility: hidden;
+    }
+
+    :global(.bare-angreskjema) .angre__ark {
+      visibility: visible;
+      position: absolute;
+      inset: 0 0 auto;
+      border: 0;
+    }
+  }
+</style>

@@ -54,7 +54,7 @@ export const lagProduktSkjema = (bilde: SchemaContext['image']) =>
         .object({ bredde: z.number().positive(), dybde: z.number().positive(), hoyde: z.number().positive() })
         .nullable()
         .default(null),
-      /** Price in øre including VAT, or null while no price is set. */
+      /** Price in øre, all the customer pays for the product, or null while no price is set. */
       prisOre: z.number().int().positive().nullable().default(null),
       /** Material types the product can be printed in (first = default). */
       materialer: z
@@ -66,8 +66,8 @@ export const lagProduktSkjema = (bilde: SchemaContext['image']) =>
       egenTekst: z
         .object({
           maksTegn: z.number().int().min(1).max(60),
-          /** Extra price in øre for the text, or null when not set. */
-          tilleggOre: z.number().int().positive().nullable().default(null),
+          /** Extra price in øre for the text: 0 = included in the price, null = not set (then no price is shown). */
+          tilleggOre: z.number().int().nonnegative().nullable().default(null),
         })
         .nullable()
         .default(null),

@@ -1,29 +1,280 @@
 ---
+/**
+ * Terms of sale and use. Built on the Consumer Authority's standard terms for
+ * goods bought online, cut down to what this shop does. What the promises
+ * rest on in the code: docs/content/juridiske-sider.md.
+ */
+import { nettsti } from '@/lib/nettsti';
 import JuridiskSide from '@/components/showroom/JuridiskSide.astro';
 import { kontakt, virksomhet } from '@/lib/kontakt';
+
+const innhold = [
+  { id: 'om-vilkarene', navn: 'Om vilkårene' },
+  { id: 'selger', navn: 'Hvem du handler med' },
+  { id: 'pris', navn: 'Priser' },
+  { id: 'bestilling', navn: 'Bestilling og avtale' },
+  { id: 'betaling', navn: 'Betaling' },
+  { id: 'levering', navn: 'Levering' },
+  { id: 'forsinkelse', navn: 'Hvis varen er forsinket' },
+  { id: 'angrerett', navn: 'Angrerett' },
+  { id: 'reklamasjon', navn: 'Hvis noe er feil med varen' },
+  { id: 'spesialdesign', navn: 'Spesialdesign' },
+  { id: 'skaperverksted', navn: 'Skaperverksted og det du lager' },
+  { id: 'konto', navn: 'Konto og abonnementet Skaper' },
+  { id: 'personvern', navn: 'Personvern' },
+  { id: 'klage', navn: 'Klage og uenighet' },
+  { id: 'endringer', navn: 'Endringer i vilkårene' },
+];
+const navn = Object.fromEntries(innhold.map((d) => [d.id, d.navn]));
 ---
 
-<JuridiskSide tittel="Vilkår" beskrivelse="Kjøps- og bruksvilkår for Designporten.">
-  <h2>Hvem du handler med</h2>
-  <p>
-    {virksomhet.navn}, org.nr. {virksomhet.organisasjonsnummerVisning}, {virksomhet.adresse},{' '}
-    {virksomhet.poststed}.
-  </p>
-  <p>
-    E-post: <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>.
-  </p>
-  <h2>Bestillinger</h2>
-  <p>
-    Nettstedet tar ikke imot betaling ennå. En bestilling fra handlekurven sendes til oss som en forespørsel,
-    og vi avtaler pris, betaling og levering med deg før noe produseres.
-  </p>
+<JuridiskSide
+  tittel="Vilkår"
+  beskrivelse="Vilkår for kjøp hos Designporten og for bruk av Skaperverksted og konto: pris, betaling, levering, angrerett og reklamasjon."
+  ingress="Dette gjelder når du handler hos oss, lager noe i Skaperverksted eller har en konto."
+  oppdatert="2026-12-26"
+  innhold={innhold}
+  kort={[
+    `Du handler med ${virksomhet.navn}, et enkeltpersonforetak i Løken.`,
+    'Prisen på varen er det du betaler for den. Frakten ser du før du betaler.',
+    'Beløpet trekkes når du bestiller, fordi varen lages etter at du har bestilt den.',
+    'Du kan angre i 14 dager på varer uten egen tekst. Det vi lager etter dine ønsker, kan ikke angres.',
+    'Er noe feil med varen, ordner vi det. Skriv til oss, så finner vi en løsning.',
+  ]}
+>
+  <section id="om-vilkarene">
+    <h2>{navn['om-vilkarene']}</h2>
+    <p>
+      Vilkårene gjelder når du som privatperson kjøper noe på designporten.no, og når du bruker Skaperverksted
+      eller har en konto her. Kjøpet følger også norsk lov, først og fremst forbrukerkjøpsloven,
+      angrerettloven og digitalytelsesloven. Gir loven deg bedre rettigheter enn det som står her, er det
+      loven som gjelder.
+    </p>
+    <p>
+      Handler du for en bedrift eller en organisasjon, gjelder kjøpsloven i stedet for forbrukerkjøpsloven, og
+      du har ikke angrerett.
+    </p>
+  </section>
 
-  <h2>Spesialdesign</h2>
-  <p>Vilkår for spesialdesign, prototyper og småserier fylles inn når de er bekreftet.</p>
+  <section id="selger">
+    <h2>{navn.selger}</h2>
+    <address>
+      {virksomhet.navn}
+      <br />
+      Org.nr. {virksomhet.organisasjonsnummerVisning}
+      <br />
+      {virksomhet.adresse}, {virksomhet.poststed}
+      <br />
+      <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>
+    </address>
+    <p>I vilkårene er «vi» Designporten Hovde, og «du» er den som handler eller bruker nettstedet.</p>
+  </section>
 
-  <h2>Skaperverksted</h2>
-  <p>Vilkår for bruk av Skaperverksted og filene du lager der, fylles inn når de er bestemt.</p>
+  <section id="pris">
+    <h2>{navn.pris}</h2>
+    <p>
+      Prisen som står på en vare, er hele prisen for varen. Frakt kommer i tillegg. Fraktprisene står på siden{' '}
+      <a href={nettsti('/frakt-og-levering/')}>Frakt og levering</a>, og du ser totalen før du betaler.
+    </p>
+    <p>
+      Varer uten pris er ikke i salg ennå. Du kan spørre om dem med en uforpliktende forespørsel. Da avtaler
+      vi prisen før noe blir laget.
+    </p>
+    <p>
+      Er en pris åpenbart feil, for eksempel på grunn av en skrivefeil, er avtalen ikke bindende hvis du
+      forsto eller burde ha forstått at noe var galt. Da sier vi fra og betaler tilbake det du har betalt.
+    </p>
+  </section>
 
-  <h2>Angrerett, reklamasjon og selger</h2>
-  <p>Angrerett, reklamasjon og opplysninger om selger fylles inn når de er bekreftet.</p>
+  <section id="bestilling">
+    <h2>{navn.bestilling}</h2>
+    <p>Du kan bestille på to måter:</p>
+    <ul>
+      <li>
+        <strong>Med kort.</strong> Varer med pris betaler du fra handlekurven. Avtalen er bindende når
+        betalingen er gjennomført. Da får du en ordrebekreftelse på e-post med ordrenummer, varer, pris og
+        leveringsadresse.
+      </li>
+      <li>
+        <strong>Med en forespørsel.</strong> Varer uten pris og design fra Skaperverksted sendes til oss som
+        en forespørsel. Den forplikter deg ikke. Avtalen er først bindende når du har fått pris og
+        leveringstid fra oss på e-post og har svart ja.
+      </li>
+    </ul>
+    <p>
+      Se over ordrebekreftelsen når du får den, særlig teksten som skal stå på varen. Oppdager du en feil,
+      skriv til oss med en gang. Er varen ikke laget ennå, retter vi det.
+    </p>
+  </section>
+
+  <section id="betaling">
+    <h2>{navn.betaling}</h2>
+    <p>
+      Du betaler med kort på en sikker betalingsside hos Stripe. Kortnummeret går rett til dem, og vi får
+      aldri se det.
+    </p>
+    <p>
+      Beløpet trekkes når du bestiller. Det gjør vi fordi varene lages på bestilling, etter at du har valgt
+      farge, materiale og eventuell tekst. Kan vi ikke levere det du har bestilt, får du tilbake alt du har
+      betalt.
+    </p>
+  </section>
+
+  <section id="levering">
+    <h2>{navn.levering}</h2>
+    <p>
+      Vi sender til adresser i Norge, eller du kan hente hos oss. Priser og leveringstider står på siden{' '}
+      <a href={nettsti('/frakt-og-levering/')}>Frakt og levering</a>. Er ikke noe annet avtalt, får du varen
+      senest 30 dager etter at du bestilte.
+    </p>
+    <p>
+      Varen er vårt ansvar til du har fått den. Blir den borte eller ødelagt på veien, lager vi en ny eller
+      betaler deg tilbake.
+    </p>
+  </section>
+
+  <section id="forsinkelse">
+    <h2>{navn.forsinkelse}</h2>
+    <p>Blir vi forsinket, sier vi fra så snart vi vet det. Etter forbrukerkjøpsloven kan du da</p>
+    <ul>
+      <li>holde fast ved kjøpet og kreve at varen blir levert,</li>
+      <li>gi oss en rimelig ny frist, og heve kjøpet hvis varen ikke kommer innen den,</li>
+      <li>kreve erstatning hvis forsinkelsen har påført deg et tap.</li>
+    </ul>
+  </section>
+
+  <section id="angrerett">
+    <h2>{navn.angrerett}</h2>
+    <p>
+      Kjøper du en vare uten egen tekst, kan du angre i 14 dager etter at du fikk den. Du trenger ikke å si
+      hvorfor.
+    </p>
+    <p>
+      Angreretten gjelder ikke varer som er laget etter dine ønsker, som en nøkkelring med teksten du skrev,
+      et skilt du har designet i Skaperverksted eller et spesialdesign.
+    </p>
+    <p>
+      Hvordan du angrer, hvem som betaler returen og angreskjemaet står på siden{' '}
+      <a href={nettsti('/angrerett/')}>Angrerett</a>.
+    </p>
+  </section>
+
+  <section id="reklamasjon">
+    <h2>{navn.reklamasjon}</h2>
+    <p>
+      Skriv til <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a> innen rimelig tid etter at du oppdaget
+      feilen. To måneder er alltid tidsnok. Send gjerne med et bilde og ordrenummeret.
+    </p>
+    <p>
+      Du kan klage på varen i to år etter at du fikk den. Er varen eller deler av den ment å vare vesentlig
+      lenger, er fristen fem år.
+    </p>
+    <p>
+      Er det en mangel etter forbrukerkjøpsloven, kan du velge mellom at vi retter feilen eller lager varen på
+      nytt, uten at det koster deg noe. Du kan også ha krav på prisavslag, på å heve kjøpet og på erstatning.
+    </p>
+    <p>
+      Varene er 3D-printet, lag for lag. Tynne laglinjer og små forskjeller i fargen kommer av måten de er
+      laget på, og er ikke i seg selv en feil.
+    </p>
+  </section>
+
+  <section id="spesialdesign">
+    <h2>{navn.spesialdesign}</h2>
+    <p>
+      Skal vi lage noe spesielt til deg, avtaler vi hva som skal lages, prisen og leveringstiden på e-post før
+      vi begynner. Det du sender inn i skjemaet, forplikter deg ikke.
+    </p>
+    <p>
+      Du må ha lov til å bruke det du sender oss, for eksempel logoer, tegninger, bilder og 3D-modeller. Vi
+      kan si nei til å lage noe som er ulovlig eller farlig, eller som andre har rettighetene til.
+    </p>
+  </section>
+
+  <section id="skaperverksted">
+    <h2>{navn.skaperverksted}</h2>
+    <p>
+      Verktøyene i Skaperverksted kan du bruke uten konto. Koster en funksjon noe, ser du prisen før du
+      kjøper.
+    </p>
+    <p>
+      Det du lager, er ditt. Vi bruker det bare til å vise det for deg, til å lagre det hvis du ber om det, og
+      til å lage det hvis du bestiller. Publiserer du et skilt i galleriet «Nylig laget», kan alle se det, og
+      andre kan bruke det som utgangspunkt for sitt eget. Du kan fjerne det igjen når du vil.
+    </p>
+    <p>
+      Du har ansvar for at du har lov til å bruke tekst, bilder, logoer og figurer du legger inn. Vi kan
+      skjule skilt i galleriet som er ulovlige eller krenkende.
+    </p>
+    <p>
+      Filene er laget for 3D-printing, men vi kan ikke love at de passer til akkurat din printer. Verktøyene
+      er under utvikling og kan endre seg. Ta en kopi av filene du vil være sikker på å beholde.
+    </p>
+  </section>
+
+  <section id="konto">
+    <h2>{navn.konto}</h2>
+    <p>
+      En konto er gratis. Du kan slette den selv på <a href={nettsti('/konto/')}>Min konto</a>. Da slettes
+      også prosjektene du har lagret og skiltene du har publisert. Vi kan stenge en konto som brukes til noe
+      ulovlig eller til å skade tjenesten.
+    </p>
+    <p>
+      Skaper er et betalt abonnement med plass til flere prosjekter og flere funksjoner. Hva som er med, og
+      hva det koster, står på Min konto før du kjøper. Dette gjelder for Skaper:
+    </p>
+    <ul>
+      <li>Du velger om du vil betale per måned eller per år. Abonnementet fornyes til du sier det opp.</li>
+      <li>
+        Du kan si opp når du vil på Min konto. Abonnementet varer ut perioden du har betalt for, og blir ikke
+        fornyet.
+      </li>
+      <li>Endrer vi prisen, gjelder den nye prisen bare for dem som kjøper etter endringen.</li>
+      <li>Går en betaling ikke gjennom, beholder du abonnementet i sju dager mens du ordner det.</li>
+      <li>
+        Når abonnementet er slutt, kan du fortsatt åpne, endre og laste ned prosjektene dine. Du kan ikke
+        lagre nye før du er under grensen for en gratis konto.
+      </li>
+      <li>
+        Du kan angre i 14 dager etter at du kjøpte abonnementet, og får da tilbake det du har betalt. Skriv
+        til <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>.
+      </li>
+      <li>
+        Sletter du kontoen, avsluttes abonnementet med en gang. Du får ikke penger tilbake for resten av
+        perioden, med mindre du angrer innen fristen.
+      </li>
+    </ul>
+  </section>
+
+  <section id="personvern">
+    <h2>{navn.personvern}</h2>
+    <p>
+      Hva vi lagrer om deg, hvorfor og hvor lenge, står på siden{' '}
+      <a href={nettsti('/personvern/')}>Personvern</a>.
+    </p>
+  </section>
+
+  <section id="klage">
+    <h2>{navn.klage}</h2>
+    <p>
+      Er du ikke fornøyd, skriv til oss på <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>, så prøver
+      vi å finne en løsning sammen.
+    </p>
+    <p>
+      Blir vi ikke enige, kan du be{' '}
+      <a href="https://www.forbrukertilsynet.no/" rel="noopener">
+        Forbrukertilsynet
+      </a>{' '}
+      om mekling. Du kan også ringe dem på <a href="tel:+4723400600">23 40 06 00</a>. Kommer vi ikke fram til
+      en løsning der, kan saken tas videre til Forbrukerklageutvalget.
+    </p>
+  </section>
+
+  <section id="endringer">
+    <h2>{navn.endringer}</h2>
+    <p>
+      Vi kan endre vilkårene. For et kjøp gjelder alltid vilkårene som sto her da du bestilte. Datoen nederst
+      viser når siden sist ble endret.
+    </p>
+  </section>
 </JuridiskSide>

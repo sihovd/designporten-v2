@@ -20,6 +20,7 @@ const statiskeSider = [
   '/vilkar/',
   '/personvern/',
   '/frakt-og-levering/',
+  '/angrerett/',
 ];
 
 const xml = (verdi: string) =>

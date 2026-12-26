@@ -45,6 +45,7 @@ export const juridisk: readonly NavPunkt[] = [
   { navn: 'Personvern', href: nettsti('/personvern/') },
   { navn: 'Vilkår', href: nettsti('/vilkar/') },
   { navn: 'Frakt og levering', href: nettsti('/frakt-og-levering/') },
+  { navn: 'Angrerett', href: nettsti('/angrerett/') },
 ];
 
 /** True when `sti` (current path) is inside the section `href`. */

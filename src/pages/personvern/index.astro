@@ -1,60 +1,181 @@
 ---
+/**
+ * Privacy statement. Every sentence says what the code does today
+ * (docs/content/juridiske-sider.md lists where), so a change in what is
+ * stored, for how long or with whom also changes this page and its date.
+ */
 import { nettsti } from '@/lib/nettsti';
 import JuridiskSide from '@/components/showroom/JuridiskSide.astro';
 import { kontakt, virksomhet } from '@/lib/kontakt';
+
+const innhold = [
+  { id: 'ansvarlig', navn: 'Hvem som har ansvaret' },
+  { id: 'henvendelser', navn: 'Når du skriver til oss' },
+  { id: 'kjop', navn: 'Når du handler' },
+  { id: 'konto', navn: 'Når du har en konto' },
+  { id: 'galleri', navn: 'Når du publiserer et skilt' },
+  { id: 'mottakere', navn: 'Hvem som hjelper oss' },
+  { id: 'nettleser', navn: 'Informasjonskapsler og nettleseren' },
+  { id: 'rettigheter', navn: 'Rettighetene dine' },
+];
+const navn = Object.fromEntries(innhold.map((d) => [d.id, d.navn]));
 ---
 
-<JuridiskSide tittel="Personvern" beskrivelse="Hvordan Designporten bruker det du sender oss.">
-  <h2>Behandlingsansvarlig</h2>
-  <p>
-    {virksomhet.navn}, org.nr. {virksomhet.organisasjonsnummerVisning}, {virksomhet.adresse},{' '}
-    {virksomhet.poststed}, er ansvarlig for behandlingen av opplysninger som sendes gjennom nettstedet.
-  </p>
-  <p>
-    Spørsmål om personvern kan sendes til <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>.
-  </p>
-  <h2>Det du sender oss</h2>
-  <p>
-    Når du sender idéskjemaet eller kontaktskjemaet, får vi det du skriver, navnet ditt, e-postadressen din,
-    telefonnummeret hvis du oppgir det, og filene du laster opp. Vi bruker det bare til å svare på
-    henvendelsen og, hvis du bestiller, til å lage og levere det du har bestilt.
-  </p>
-  <p>Skjemaene sendes til Designporten på e-post. Vi deler ikke opplysningene med andre for markedsføring.</p>
+<JuridiskSide
+  tittel="Personvern"
+  beskrivelse="Hva Designporten lagrer om deg når du skriver til oss, handler eller har en konto, hvorfor, hvor lenge og hvem som får se det."
+  ingress="Hva vi lagrer om deg, hva vi bruker det til, og hvor lenge vi tar vare på det."
+  oppdatert="2026-12-26"
+  innhold={innhold}
+  kort={[
+    'Vi bruker opplysningene dine til å svare deg, levere det du bestiller og drive kontoen din. Ikke til noe annet.',
+    'Vi selger dem ikke, og nettstedet har verken sporing eller annonser.',
+    'Kortnummeret ditt går rett til Stripe. Vi ser det aldri.',
+    'Du kan når som helst be om å få se, rette eller slette det vi har om deg.',
+  ]}
+>
+  <section id="ansvarlig">
+    <h2>{navn.ansvarlig}</h2>
+    <p>
+      {virksomhet.navn}, org.nr. {virksomhet.organisasjonsnummerVisning}, {virksomhet.adresse},{' '}
+      {virksomhet.poststed}, er behandlingsansvarlig. Lurer du på noe om personvern, skriv til{' '}
+      <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>.
+    </p>
+  </section>
 
-  <h2>Handlekurven</h2>
-  <p>
-    Handlekurven lagres i nettleseren din (localStorage) og sendes ikke til oss før du selv sender en
-    bestilling.
-  </p>
+  <section id="henvendelser">
+    <h2>{navn.henvendelser}</h2>
+    <p>
+      Når du sender idéskjemaet eller kontaktskjemaet, får vi det du skriver, navnet ditt, e-postadressen din,
+      telefonnummeret hvis du oppgir det, og filene du laster opp. Vi bruker det bare til å svare på
+      henvendelsen og, hvis du bestiller, til å lage og levere det du har bestilt.
+    </p>
+    <p>
+      Skjemaene sendes til Designporten på e-post. Vi deler ikke opplysningene med andre for markedsføring.
+    </p>
+  </section>
 
-  <h2>Konto og skilt du deler</h2>
-  <p>
-    Lager du en konto, lagrer vi navnet ditt, e-postadressen din, passordet ditt (kryptert, slik at heller
-    ikke vi kan lese det), når kontoen ble laget og når du sist logget inn. Kontoen er gratis. Hvis du senere
-    betaler for en tjeneste, lagrer vi hvilken betalingsløsning du brukte og hvor lenge betalingen gjelder,
-    men aldri kortopplysninger.
-  </p>
-  <p>
-    Skiltene dine er private. Nedlasting eller handlekurven deler ingenting. Bare når du selv velger «Publiser
-    i galleriet» i Sign Forge, blir skiltet offentlig i «Nylig laget» med teksten på skiltet og navnet ditt,
-    og andre kan bruke det som mal. Skilt som ble delt før 17. oktober 2026, kan stå med «Gjest». Du kan
-    fjerne skiltene dine og slette hele kontoen under
-    <a href={nettsti('/konto/')}>Min konto</a>.
-  </p>
+  <section id="kjop">
+    <h2>{navn.kjop}</h2>
+    <p>
+      Vi lagrer navnet ditt, e-postadressen, telefonnummeret, leveringsadressen, hva du kjøpte, hva du betalte
+      og meldingen du eventuelt skrev. Vi trenger det for å lage varen, sende den og svare deg hvis noe går
+      galt. Grunnlaget er avtalen med deg (personvernforordningen artikkel 6 nr. 1 bokstav b).
+    </p>
+    <p>
+      Ordrer og betalinger må vi ta vare på i fem år etter utgangen av regnskapsåret. Det krever
+      bokføringsloven (artikkel 6 nr. 1 bokstav c).
+    </p>
+    <p>Handlekurven ligger bare i nettleseren din til du går til betaling eller sender en forespørsel.</p>
+  </section>
 
-  <h2>Informasjonskapsler og sporing</h2>
-  <p>
-    Nettstedet bruker ikke analyseverktøy eller sporingskapsler. Logger du inn, brukes én nødvendig
-    informasjonskapsel som holder deg innlogget i opptil 30 dager.
-  </p>
+  <section id="konto">
+    <h2>{navn.konto}</h2>
+    <p>
+      Vi lagrer navnet ditt, e-postadressen, passordet i en form som ikke kan leses, når kontoen ble laget,
+      når du godtok vilkårene og når du sist logget inn. Lagrer du prosjekter på kontoen, ligger de også her.
+      Grunnlaget er avtalen om kontoen (artikkel 6 nr. 1 bokstav b).
+    </p>
+    <p>
+      Kjøper du abonnementet Skaper, lagrer vi hva slags abonnement du har, hvor lenge det varer og hvilke
+      betalinger som er gjort. Kortopplysningene ligger bare hos Stripe.
+    </p>
+    <p>
+      For å stoppe dem som prøver å gjette passord, lagrer vi IP-adressen i omtrent et døgn når noen logger
+      inn eller lager konto. Det gjør vi fordi vi har en berettiget interesse i å holde kontoene trygge
+      (artikkel 6 nr. 1 bokstav f).
+    </p>
+    <p>
+      Opplysningene ligger der så lenge du har kontoen. Sletter du den på{' '}
+      <a href={nettsti('/konto/')}>Min konto</a>, slettes alt hos oss med en gang, også prosjektene og
+      skiltene du har publisert. Kvitteringer for det du har betalt, må tas vare på i fem år. De ligger hos
+      Stripe.
+    </p>
+  </section>
 
-  <h2>Dine rettigheter</h2>
-  <p>
-    Du kan be om innsyn i, retting av eller sletting av opplysningene dine. Kontaktinformasjonen for slike
-    henvendelser, behandlingsansvarlig og hvor lenge opplysningene lagres, fylles inn når Designporten har
-    bekreftet dem.
-  </p>
-  <p>
-    <a href={nettsti('/kontakt/')}>Kontakt oss</a>
-  </p>
+  <section id="galleri">
+    <h2>{navn.galleri}</h2>
+    <p>
+      Skiltene dine er private. Nedlasting og handlekurven deler ingenting. Bare når du selv velger «Publiser
+      i galleriet» i Sign Forge, blir skiltet synlig for alle i «Nylig laget», med teksten på skiltet og
+      navnet ditt, og andre kan bruke det som mal. Skilt som ble delt før 17. oktober 2026, kan stå med
+      «Gjest».
+    </p>
+    <p>
+      Du kan fjerne skiltene dine når du vil, i Sign Forge eller på <a href={nettsti('/konto/')}>Min konto</a>
+      .
+    </p>
+  </section>
+
+  <section id="mottakere">
+    <h2>{navn.mottakere}</h2>
+    <p>
+      Noen selskaper må ha opplysninger for å gjøre jobben sin for oss. De kan ikke bruke dem til noe annet.
+    </p>
+    <ul>
+      <li>
+        <strong>one.com</strong> driver serveren nettstedet ligger på, og e-posten vår.
+      </li>
+      <li>
+        <strong>Cloudflare</strong> tar imot trafikken til nettstedet og beskytter det mot angrep.
+      </li>
+      <li>
+        <strong>Stripe</strong> tar imot betalingen. Stripe har selv ansvar for det du skriver på
+        betalingssiden, og forklarer det i{' '}
+        <a href="https://stripe.com/en-no/privacy" rel="noopener">
+          sin egen personvernerklæring (på engelsk)
+        </a>
+        .
+      </li>
+      <li>
+        <strong>Posten</strong> får navnet og adressen din når vi sender noe til deg.
+      </li>
+    </ul>
+    <p>
+      Stripe og Cloudflare kan behandle opplysninger utenfor EØS, blant annet i USA. Da skjer det etter regler
+      EU har godkjent.
+    </p>
+  </section>
+
+  <section id="nettleser">
+    <h2>{navn.nettleser}</h2>
+    <p>
+      Nettstedet har ingen kapsler for statistikk eller annonser, og derfor heller ikke noe spørsmål om
+      samtykke. Dette lagres fordi nettstedet trenger det for å virke:
+    </p>
+    <ul>
+      <li>Logger du inn, holder én informasjonskapsel deg innlogget i opptil 30 dager.</li>
+      <li>
+        Handlekurven, prosjektene du lager uten konto og innstillingene i Skaperverksted ligger i nettleseren
+        på din egen enhet. Tømmer du nettleserdataene for designporten.no, blir de borte.
+      </li>
+      <li>Betalingssiden er Stripes egen og bruker deres informasjonskapsler.</li>
+      <li>
+        Henter du flere skrifttyper i Sign Forge, lastes de fra Fontsource og jsDelivr. De ser da IP-adressen
+        din, slik alle nettsteder du besøker gjør.
+      </li>
+    </ul>
+  </section>
+
+  <section id="rettigheter">
+    <h2>{navn.rettigheter}</h2>
+    <p>Du kan be oss om å</p>
+    <ul>
+      <li>få se hva vi har lagret om deg, og få en kopi,</li>
+      <li>rette noe som er feil,</li>
+      <li>slette opplysninger, eller slutte å bruke dem mens vi ser på en sak,</li>
+      <li>stoppe bruk som bygger på en berettiget interesse.</li>
+    </ul>
+    <p>
+      Skriv til <a href={`mailto:${kontakt.epost}`}>{kontakt.epost}</a>. Du får svar innen en måned. Noe må vi
+      beholde selv om du ber oss slette det, som ordrer loven krever at vi tar vare på.
+    </p>
+    <p>
+      Mener du at vi ikke følger reglene, kan du klage til{' '}
+      <a href="https://www.datatilsynet.no/" rel="noopener">
+        Datatilsynet
+      </a>
+      . Si gjerne fra til oss først, så vi kan rette det.
+    </p>
+  </section>
 </JuridiskSide>

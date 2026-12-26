@@ -13,8 +13,8 @@
  *
  * Built pages mark what comes from the catalogue: product grids
  * (data-produktrutenett with data-utvalg), the listing's filters and data,
- * and the homepage note. Those are rewritten from Studio's catalogue; the
- * rest of the page stays as built. The browser gets the same catalogue in
+ * the homepage note and the shipping options (data-fraktliste). Those are
+ * rewritten from Studio's catalogue; the rest of the page stays as built. The browser gets the same catalogue in
  * <script type="application/json" id="dp-katalog"> (src/lib/handel/overstyring.ts).
  */
 
@@ -282,12 +282,33 @@ function dp_katalog_klient(string $html, array $katalog, array $ref, ?string $si
     return $antall === 1 && is_string($ny) ? $ny : $html;
 }
 
+/** The shipping options on /frakt-og-levering/, the same rows as fraktlinje() in src/lib/handel/butikk.ts. */
+function dp_katalog_frakt(string $html, array $frakt): string
+{
+    if (!$frakt || !str_contains($html, 'data-fraktliste')) return $html;
+    $rader = '';
+    foreach ($frakt as $f) {
+        $min = (int) ($f['dagerMin'] ?? 0);
+        $maks = $min && !empty($f['dagerMaks']) ? max($min, (int) $f['dagerMaks']) : 0;
+        $tid = match (true) {
+            !$maks => '',
+            $maks === $min => $maks === 1 ? '1 virkedag' : "$maks virkedager",
+            default => "$min–$maks virkedager",
+        };
+        $rader .= '<li><span><strong>' . dp_katalog_html($f['navn'] ?? '') . '</strong>'
+            . ($tid !== '' ? '<small>' . $tid . '</small>' : '')
+            . '</span><b class="tall">' . ((int) $f['prisOre'] === 0 ? 'Gratis' : dp_butikk_kroner((int) $f['prisOre'])) . '</b></li>';
+    }
+    return (string) (preg_replace_callback('~(<ul\b[^>]*\sdata-fraktliste\b[^>]*>).*?(</ul>)~s', fn(array $m) => $m[1] . $rader . $m[2], $html, 1) ?? $html);
+}
+
 /**
- * A built page with Studio's catalogue in place. Pages without products are
- * returned unchanged.
+ * A built page with Studio's catalogue in place. Pages without products or
+ * shipping options are returned unchanged.
  */
 function dp_katalog_side(string $html, array $katalog): string
 {
+    $html = dp_katalog_frakt($html, $katalog['butikk']['frakt'] ?? []);
     $harKort = str_contains($html, 'data-produktrutenett');
     if (!$harKort && !str_contains($html, 'data-trenger-katalog')) return $html;
     $ref = dp_butikk_referanse($katalog);
@@ -336,6 +357,7 @@ function dp_katalog_produktside(array $katalog, string $id): ?string
     $hvis = [
         'plassholder' => $p['status'] === 'plassholder',
         'mal' => (bool) $p['mal'], 'utenMal' => !$p['mal'],
+        'malrad' => $p['mal'] || $p['status'] === 'plassholder',
         'egenTekst' => (bool) $p['egenTekst'],
         'generator' => (bool) $p['generator'],
         'relatert' => (bool) $relaterte,
