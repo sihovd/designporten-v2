@@ -49,8 +49,9 @@ const CMS_CRM_PER_EPOST = [8, 3600];
 /** Years after the last activity before a customer should be anonymised. */
 const CMS_CRM_LAGRINGSTID_AR = 3;
 const CMS_CRM_PER_SIDE = 25;
-/** Attachments waiting for an e-mail that has not gone out, all enquiries together. */
-const CMS_CRM_MAKS_VENTENDE_BYTE = 300 * 1024 * 1024;
+/** Days an enquiry's attachments stay on the server, and the room for all of them together. */
+const CMS_CRM_FILDAGER = 30;
+const CMS_CRM_MAKS_FILER_BYTE = 300 * 1024 * 1024;
 
 function cms_crm_json(mixed $verdi): string
 {
@@ -173,29 +174,54 @@ function cms_crm_kunde_for(array $a, string $epost, string $na): int
     return (int) $k['id'];
 }
 
-// ---------------------------------------------------------------- Attachments that wait for the e-mail
+// ---------------------------------------------------------------- Attachments
 
 /**
- * Attachments travel by e-mail (docs/crm.md). They are kept on the server only
- * until the e-mail that carries them has been handed over, so a mail server
- * that is down never costs a customer's files. The names a visitor chose are
- * never used on disk.
+ * Attachments go out with the e-mail and are also kept here for a while
+ * (docs/crm.md): an e-mail the server has handed over can still be lost on its
+ * way. The names a visitor chose are never used on disk.
  */
 function cms_crm_filmappe(int $id): string
 {
     return cms_datamappe() . '/henvendelser/' . $id;
 }
 
+/**
+ * Removes the files that have been kept for CMS_CRM_FILDAGER days, and the
+ * oldest ones before that when there is not room for $trenger more bytes.
+ * Files whose e-mail has not gone out stay while the enquiry is open. There is
+ * no cron on the host, so this runs with every new enquiry and when the list
+ * is opened. Returns whether there is room.
+ */
+function cms_crm_rydd_filer(int $trenger = 0): bool
+{
+    $byte = [];
+    foreach (glob(cms_datamappe() . '/henvendelser/*', GLOB_ONLYDIR) ?: [] as $mappe) {
+        $byte[(int) basename($mappe)] = array_sum(array_map('filesize', glob("$mappe/*.bin") ?: []));
+    }
+    if ($byte) {
+        ksort($byte);
+        $rader = array_column(cms_alle('SELECT id, status, varslet, opprettet FROM cms_henvendelser WHERE id IN (' . implode(', ', array_keys($byte)) . ')'), null, 'id');
+        $grense = gmdate('Y-m-d\TH:i:s\Z', time() - CMS_CRM_FILDAGER * 86400);
+        foreach (array_keys($byte) as $id) {
+            $rad = $rader[$id] ?? null;
+            if ($rad !== null && !$rad['varslet'] && in_array($rad['status'], CMS_HENVENDELSE_APNE, true)) continue;
+            if ($rad !== null && $rad['opprettet'] >= $grense && array_sum($byte) + $trenger <= CMS_CRM_MAKS_FILER_BYTE) continue;
+            cms_crm_slett_filer($id);
+            unset($byte[$id]);
+        }
+    }
+    return array_sum($byte) + $trenger <= CMS_CRM_MAKS_FILER_BYTE;
+}
+
 /** Returns false when the files could not be kept (no room, or the folder is not writable). */
 function cms_crm_behold_filer(int $id, array $vedlegg): bool
 {
+    $plass = cms_crm_rydd_filer(array_sum(array_map(fn($v) => strlen($v['innhold']), $vedlegg)));
     if (!$vedlegg) return true;
     $mappe = cms_crm_filmappe($id);
     $rot = dirname($mappe);
-    $byte = array_sum(array_map(fn($v) => strlen($v['innhold']), $vedlegg));
-    foreach (glob("$rot/*/*.bin") ?: [] as $fil) $byte += (int) filesize($fil);
-    if ($byte > CMS_CRM_MAKS_VENTENDE_BYTE) return false;
-    if (!is_dir($mappe) && !@mkdir($mappe, 0750, true)) return false;
+    if (!$plass || (!is_dir($mappe) && !@mkdir($mappe, 0750, true))) return false;
     // api/cms/.htaccess already closes data/; this holds if that file is ever lost.
     if (!is_file("$rot/.htaccess")) @file_put_contents("$rot/.htaccess", "Require all denied\n");
     foreach (array_values($vedlegg) as $nr => $v) {
@@ -260,7 +286,7 @@ function cms_crm_varsle(array $rad, ?array $vedlegg = null, ?array $aktor = null
         }
         if ($borte) $felter[] = ['Om vedleggene', 'Filene fulgte med det første varselet og ligger ikke lenger på serveren.'];
     }
-    $felter[] = ['Åpne i CMS-et', dp_adresse('cms/#henvendelser/' . $rad['referanse'])];
+    $felter[] = ['Åpne i kontrollrommet', dp_adresse('cms/#/henvendelser/' . $rad['referanse'])];
 
     $oppsett = dp_oppsett();
     $sendt = false;
@@ -273,10 +299,7 @@ function cms_crm_varsle(array $rad, ?array $vedlegg = null, ?array $aktor = null
     }
     $tekst = $sendt ? 'Varsel sendt på e-post' : ($oppsett === null ? 'Varselet ble ikke sendt: e-post er ikke satt opp' : 'Varselet kunne ikke sendes');
     cms_crm_loggfor($id, 'epost', $tekst, $aktor);
-    if ($sendt) {
-        cms_kjor('UPDATE cms_henvendelser SET varslet = 1 WHERE id = ?', [$id]);
-        cms_crm_slett_filer($id);
-    }
+    if ($sendt) cms_kjor('UPDATE cms_henvendelser SET varslet = 1 WHERE id = ?', [$id]);
     return $sendt;
 }
 
@@ -337,6 +360,7 @@ function cms_crm_detalj(array $rad): array
     return [
         'henvendelse' => cms_crm_linje($rad + ['k_navn' => $k['navn'], 'k_firma' => $k['firma']]) + [
             'felter' => $data['felter'] ?? [], 'avsender' => (object) ($data['avsender'] ?? []), 'vedlegg' => cms_crm_vedlegg($rad),
+            'filerTil' => gmdate('Y-m-d\TH:i:s\Z', strtotime($rad['opprettet']) + CMS_CRM_FILDAGER * 86400),
         ],
         'kunde' => cms_crm_kunde_ut($k),
         'logg' => array_map(fn($l) => [
@@ -628,6 +652,7 @@ function cms_crm_rute(string $r): void
     if ($r === 'henvendelser') {
         cms_metode('GET');
         cms_krev('crm');
+        cms_crm_rydd_filer();
         cms_svar(cms_crm_henvendelser((string) ($_GET['status'] ?? 'apne'), (string) ($_GET['omrade'] ?? ''), mb_substr((string) ($_GET['sok'] ?? ''), 0, 200))
             + ['valg' => cms_crm_valg()]);
     }

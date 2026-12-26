@@ -7,7 +7,7 @@
  */
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   harPhp,
@@ -176,7 +176,7 @@ describe('CRM', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     const { tekst } = epost(svar.data.referanse);
     assert.match(tekst, new RegExp(`Referanse: ${svar.data.referanse}`));
     assert.match(tekst, /Kan dere printe en holder til sykkelen\?/);
-    assert.ok(tekst.includes(`https://designporten.no/cms/#henvendelser/${svar.data.referanse}`));
+    assert.ok(tekst.includes(`https://designporten.no/cms/#/henvendelser/${svar.data.referanse}`));
   });
 
   test('uten JavaScript: skjemaet lagres likt og sender videre til kvitteringen', async () => {
@@ -197,11 +197,11 @@ describe('CRM', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     assert.equal(kunde.telefon, '900 00 000');
     assert.equal(h.felter.find(([n]) => n === 'Antall')[1], '11–100');
     assert.equal(h.felter.find(([n]) => n === 'Lenke til filer')[1], 'https://filer.example/tegning');
-    // delivered by e-mail, so the file is not kept on the server
+    // the file goes by e-mail, and a copy stays in the closed folder on the server
     assert.deepEqual(h.vedlegg, [
-      { navn: 'tegning.pdf', type: 'application/octet-stream', storrelse: 11, finnes: false },
+      { navn: 'tegning.pdf', type: 'application/octet-stream', storrelse: 11, finnes: true },
     ]);
-    assert.equal(existsSync(mappe(h.id)), false);
+    assert.deepEqual(readdirSync(mappe(h.id)), ['0.bin']);
     assert.equal(
       Buffer.from(epost(svar.data.referanse).vedlegg[0].innhold, 'base64').toString(),
       'PDF-innhold',
@@ -377,11 +377,48 @@ describe('CRM', { skip: !harPhp && 'PHP med pdo_sqlite er ikke installert' }, ()
     assert.equal(sendt.status, 200);
     assert.equal(sendt.data.henvendelse.varslet, true);
     assert.equal(epost(svar.data.referanse).vedlegg.length, 2);
-    assert.equal(existsSync(mappe(h.id)), false);
-    assert.equal((await admin.cms('henvendelse-fil', { sok: `&id=${h.id}&nr=1` })).status, 404);
-    // once more: the files are in the first e-mail, and the new one says so
-    assert.equal((await post('henvendelse-varsle-igjen', { id: h.id })).status, 200);
-    assert.match(epost(svar.data.referanse).tekst, /fulgte med det første varselet/);
+    // an e-mail can be lost on its way, so the files stay for a while
+    assert.equal((await admin.cms('henvendelse-fil', { sok: `&id=${h.id}&nr=1` })).status, 200);
+  });
+
+  test('vedleggene ligger på serveren i 30 dager, og de eldste viker når det ikke er plass', async () => {
+    const filer = [['skisse.png', 'bilde']];
+    const ny = async (valg) => henvendelse((await send(IDE_BEDRIFT, { filer, ...valg })).data.referanse);
+    const [gammel, uvarslet, fersk] = [await ny(), await ny({ epost: 'feil' }), await ny()].map(
+      (d) => d.henvendelse,
+    );
+    assert.equal(Date.parse(fersk.filerTil) - Date.parse(fersk.opprettet), 30 * 86400e3);
+    sql(rot, "UPDATE cms_henvendelser SET opprettet = '2026-01-01T00:00:00Z' WHERE id IN (?, ?)", [
+      gammel.id,
+      uvarslet.id,
+    ]);
+    const ligger = () => [gammel, uvarslet, fersk].map((h) => existsSync(mappe(h.id)));
+
+    await hent('henvendelser');
+    assert.deepEqual(ligger(), [false, true, true], 'filer uten varsel venter på det');
+    assert.equal((await admin.cms('henvendelse-fil', { sok: `&id=${gammel.id}&nr=0` })).status, 404);
+    // once more: the files were in the first e-mail, and the new one says so
+    assert.equal((await post('henvendelse-varsle-igjen', { id: gammel.id })).status, 200);
+    assert.match(epost(gammel.referanse).tekst, /fulgte med det første varselet/);
+
+    await post('henvendelse-status', { id: uvarslet.id, status: 'spam', endret: uvarslet.endret });
+    await hent('henvendelser');
+    assert.deepEqual(ligger(), [false, false, true]);
+
+    // full: the oldest makes room for the new one
+    truncateSync(join(mappe(fersk.id), '0.bin'), 300 * 1024 * 1024);
+    const neste = (await ny()).henvendelse;
+    assert.equal(existsSync(mappe(fersk.id)), false);
+    assert.equal(neste.vedlegg[0].finnes, true);
+    // full of files that still wait for their e-mail: the new ones only go by e-mail
+    truncateSync(join(mappe(neste.id), '0.bin'), 300 * 1024 * 1024);
+    sql(rot, 'UPDATE cms_henvendelser SET varslet = 0 WHERE id = ?', [neste.id]);
+    const siste = (await ny()).henvendelse;
+    assert.equal(siste.vedlegg[0].finnes, false);
+    assert.equal(siste.varslet, true);
+    assert.equal(epost(siste.referanse).vedlegg.length, 1);
+    const verst = await ny({ epost: 'feil' });
+    assert.match(verst.logg[0].tekst, /Be kunden sende dem på nytt/);
   });
 
   test('e-post er ikke satt opp: henvendelsen lagres likevel, og CMS-et sier hvorfor den ikke er varslet', async () => {
