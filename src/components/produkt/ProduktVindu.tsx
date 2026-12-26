@@ -116,12 +116,14 @@ export default function ProduktVindu({ lukk }: Props) {
             </div>
             {p.status === 'plassholder' && (
               <p class="produktvindu__plassholder">
-                Plassholder. Produktet og bildet viser retningen, men modell, mål og pris er ikke fastsatt
-                ennå.
+                Ikke i salg ennå. Dette er et konsept. Bildet viser ideen, men modell, mål og pris er ikke
+                bestemt.
               </p>
             )}
             <p class="produktvindu__beskrivelse">{p.kortBeskrivelse}</p>
-            <p class="produktvindu__mal mono">{mal ? `Mål ${mal}` : 'Mål ikke fastsatt ennå'}</p>
+            {(mal || p.status === 'plassholder') && (
+              <p class="produktvindu__mal mono">{mal ? `Mål ${mal}` : 'Mål er ikke bestemt ennå'}</p>
+            )}
             <ProduktValg key={apning} produkt={p} />
             <a class="produktvindu__side" href={p.href}>
               Se hele produktsiden

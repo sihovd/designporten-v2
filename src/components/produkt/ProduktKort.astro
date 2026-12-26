@@ -74,7 +74,7 @@ const Hvis = ({ felt, slutt }: { felt: string; slutt?: boolean }) => (mal ? hvis
       <Overskrift class="produktkort__navn">{p.navn}</Overskrift>
       <span class="produktkort__spec mono">{spesifikasjon}</span>
       <Fragment set:html={Hvis({ felt: 'plassholder' })} />
-      {(mal || p.status === 'plassholder') && <span class="produktkort__status mono">Plassholder</span>}
+      {(mal || p.status === 'plassholder') && <span class="produktkort__status mono">Ikke i salg ennå</span>}
       <Fragment set:html={Hvis({ felt: 'plassholder', slutt: true }) + Hvis({ felt: 'pris' })} />
       {p.prisOre !== null && (
         <span class="produktkort__pris tall">{mal ? malfelt('pris') : formaterKroner(p.prisOre)}</span>

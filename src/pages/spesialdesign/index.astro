@@ -62,7 +62,7 @@ const innganger = (['privat', 'bedrift'] as const).map((kundetype) => ({
       ))}
     </ul>
     <p class="innganger__merknad">
-      <span {...t.r('innganger.merknad')}>{t('innganger.merknad')}</span> Les mer
+      <span {...t.r('innganger.merknad')}>{t('innganger.merknad')}</span> Les mer{' '}
       <a href={nettsti('/bedrift/')}>for bedrifter</a>.
     </p>
   </section>

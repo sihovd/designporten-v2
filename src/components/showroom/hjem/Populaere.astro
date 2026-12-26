@@ -5,7 +5,7 @@ import { nettsti } from '@/lib/nettsti';
  * 2026-10-02, §4): five product cards in one row, each opening the product,
  * and a quiet link to the whole selection. Confirmed products come first;
  * until any are confirmed the catalogue's first products show, marked
- * «Plassholder» on the cards, with a line saying so.
+ * «Ikke i salg ennå» on the cards, with a line saying so.
  */
 import Ikon from '@/components/Ikon.astro';
 import ProduktRutenett from '@/components/produkt/ProduktRutenett.astro';
@@ -45,7 +45,7 @@ const bareplassholdere = utvalg.every((p) => p.status === 'plassholder');
     />
     <!-- The one.com server shows or hides this when Studio changes the catalogue (php/api/_katalog.php). -->
     <p class="ramme populaere__merknad" data-bare-plassholdere hidden={!bareplassholdere}>
-      Produktene er plassholdere med konseptbilder til det ekte utvalget er klart.
+      Dette er konsepter. De er ikke i salg ennå, men du kan sende oss en forespørsel om dem.
     </p>
   </section>
 )}

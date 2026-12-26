@@ -3,7 +3,9 @@ import { nettsti } from '@/lib/nettsti';
  * Choices for one product: colour, material (with what it tolerates), optional
  * custom text with a counter, the price for the choices and «Legg i
  * handlekurven». Used in the product window and on the product page, so both
- * behave the same.
+ * behave the same. Text makes the goods the customer's own, without a right
+ * of withdrawal, and that is told here, before the purchase
+ * (docs/content/juridiske-sider.md).
  */
 import { useId, useState } from 'preact/hooks';
 import { formaterKroner, leggTil } from '@/lib/handel/kurv';
@@ -100,19 +102,24 @@ export default function ProduktValg({ produkt, vedLagtTil }: Props) {
           <span class="produktvalg__teller mono" id={`${id}-teller`}>
             {tekst.length} / {p.egenTekst.maksTegn} tegn
           </span>
+          <p class="produktvalg__notis">
+            Med teksten din lages varen bare til deg, og da kan du ikke angre på kjøpet.
+          </p>
         </div>
       )}
 
-      <p class="produktvalg__forelopig">
-        Farger og materialer er foreløpige. Hva som faktisk er på lager, er ikke bekreftet ennå.
-      </p>
+      {p.status === 'plassholder' && (
+        <p class="produktvalg__forelopig">Farger og materialer er forslag, og kan bli endret.</p>
+      )}
 
       <div class="produktvalg__sum">
         <p class="produktvalg__pris" aria-live="polite">
           {pris !== null ? (
             <span class="tall">{formaterKroner(pris)}</span>
           ) : (
-            <span class="produktvalg__ingenpris">Pris ikke fastsatt</span>
+            <span class="produktvalg__ingenpris">
+              {p.prisOre !== null ? 'Pris med egen tekst avtales' : 'Pris ikke fastsatt'}
+            </span>
           )}
           <small class="mono">
             {[materiale, valgtFarge?.navn, harTekst(valg) ? 'egen tekst' : null].filter(Boolean).join(' · ')}

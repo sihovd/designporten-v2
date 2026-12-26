@@ -113,8 +113,9 @@ const strukturert =
         <Fragment set:html={H('plassholder')} />
         {(mal || plassholder) && (
           <p class="produktside__plassholder">
-            <strong>Plassholder.</strong> Produktet og bildet viser retningen, men modell, mål og pris er ikke
-            fastsatt ennå. Du kan likevel sende en uforpliktende forespørsel.
+            <strong>Ikke i salg ennå.</strong> Dette er et konsept. Bildet viser ideen, men modell, mål og
+            pris er ikke bestemt. Vil du ha noe slikt, kan du legge det i handlekurven og sende en
+            uforpliktende forespørsel.
           </p>
         )}
         <Fragment set:html={H('plassholder', true)} />
@@ -127,14 +128,19 @@ const strukturert =
         </div>
 
         <dl class="produktside__fakta">
-          <div>
-            <dt class="mono">Mål</dt>
-            <Fragment set:html={H('mal')} />
-            {(mal || malTekst) && <dd class="tall">{malTekst}</dd>}
-            <Fragment set:html={H('mal', true) + H('utenMal')} />
-            {(mal || !malTekst) && <dd class="tall dempet">Ikke fastsatt ennå</dd>}
-            <Fragment set:html={H('utenMal', true)} />
-          </div>
+          <!-- a product for sale without measurements leaves the row out instead of saying it is undecided -->
+          <Fragment set:html={H('malrad')} />
+          {(mal || malTekst || plassholder) && (
+            <div>
+              <dt class="mono">Mål</dt>
+              <Fragment set:html={H('mal')} />
+              {(mal || malTekst) && <dd class="tall">{malTekst}</dd>}
+              <Fragment set:html={H('mal', true) + H('utenMal')} />
+              {(mal || !malTekst) && <dd class="tall dempet">Ikke bestemt ennå</dd>}
+              <Fragment set:html={H('utenMal', true)} />
+            </div>
+          )}
+          <Fragment set:html={H('malrad', true)} />
           <div>
             <dt class="mono">Materialer</dt>
             <dd>{mal ? malfelt('materialer') : p.materialer.map((m) => m.type).join(', ')}</dd>
