@@ -166,7 +166,7 @@ function dp_lag_kasse(array $linjer, array $katalog): array
         $p = $produkter[$l['produktId']] ?? null;
         if (!$p) return ['ok' => false, 'grunn' => 'Et produkt i handlekurven finnes ikke lenger.'];
         if (($p['status'] ?? '') !== 'bekreftet') return ['ok' => false, 'grunn' => "«{$p['navn']}» er ikke klart for salg ennå."];
-        $tekst = trim((string) ($l['valg']['tekst'] ?? ''));
+        $tekst = trim((string) preg_replace('/\s+/u', ' ', (string) ($l['valg']['tekst'] ?? '')));
         // beregnPris (pris.ts): the product's own price plus its text surcharge, or none.
         $pris = $p['prisOre'];
         if ($pris !== null && $p['egenTekst'] && $tekst !== '') {
@@ -202,7 +202,52 @@ function dp_lag_kasse(array $linjer, array $katalog): array
     return ['ok' => true, 'linjer' => $ut];
 }
 
-/** Same parameters as stripeParametre() in kasse.ts. Prices include VAT; Norwegian addresses only. */
+/** «2 × Nøkkelring med navn: », how a line starts in the session's metadata. Same as varelinjestart() in kasse.ts. */
+function dp_varelinjestart(int $antall, string $navn): string
+{
+    return "$antall × $navn: ";
+}
+
+/**
+ * What to make, line by line, for the session's metadata (varer1, varer2 …).
+ * Stripe's line items only give the product's name back, so without this a
+ * paid order would not say which colour, material or text was chosen. Whole
+ * lines, at most 500 characters a value and 45 values: Stripe takes 50 keys.
+ * Same as varerTilMetadata() in kasse.ts.
+ */
+function dp_varer_til_metadata(array $linjer): array
+{
+    $deler = [];
+    foreach ($linjer as $l) {
+        $linje = mb_substr(dp_varelinjestart((int) $l['antall'], $l['navn']) . $l['beskrivelse'], 0, 500);
+        $siste = count($deler) - 1;
+        if ($siste >= 0 && mb_strlen($deler[$siste]) + 1 + mb_strlen($linje) <= 500) $deler[$siste] .= "\n" . $linje;
+        else $deler[] = $linje;
+    }
+    $ut = [];
+    foreach (array_slice($deler, 0, 45) as $i => $del) $ut['varer' . ($i + 1)] = $del;
+    return $ut;
+}
+
+/** The lines dp_varer_til_metadata() put in a session. Empty for sessions made before 2026-12. */
+function dp_varer_fra_metadata(array $meta): array
+{
+    $ut = [];
+    for ($i = 1; is_string($meta["varer$i"] ?? null) && $meta["varer$i"] !== ''; $i++) {
+        array_push($ut, ...explode("\n", $meta["varer$i"]));
+    }
+    return $ut;
+}
+
+/** The note above the pay button on Stripe's page. Same as betalingsmerknad() in kasse.ts. */
+function dp_betalingsmerknad(string $base): string
+{
+    return 'Varene lages når du har bestilt, og derfor trekkes beløpet nå. Du kan angre i 14 dager etter at du fikk varen, '
+        . 'men ikke på varer med din egen tekst. '
+        . "Når du betaler, godtar du [vilkårene]($base/vilkar/). Les mer om [angreretten]($base/angrerett/).";
+}
+
+/** Same parameters as stripeParametre() in kasse.ts. Norwegian addresses only. */
 function dp_stripe_parametre(array $linjer, array $kunde, array $frakt, string $base, string $ref): array
 {
     $p = [
@@ -220,7 +265,8 @@ function dp_stripe_parametre(array $linjer, array $kunde, array $frakt, string $
             'navn' => mb_substr($kunde['navn'], 0, 500),
             'telefon' => mb_substr($kunde['telefon'], 0, 500),
             'melding' => mb_substr($kunde['melding'], 0, 500),
-        ], fn($v) => $v !== ''),
+        ], fn($v) => $v !== '') + dp_varer_til_metadata($linjer),
+        'custom_text' => ['submit' => ['message' => dp_betalingsmerknad($base)]],
         'line_items' => [],
         'shipping_options' => [],
     ];

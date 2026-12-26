@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_konto.php';
 require_once __DIR__ . '/_epost.php';
+require_once __DIR__ . '/../_kjop.php';
 require_once dirname(__DIR__) . '/stripe/_stripe.php';
 
 const KONTO_PERIODER = ['maned' => 'month', 'ar' => 'year'];
@@ -161,6 +162,14 @@ function konto_kontoside(string $sok = ''): string
     return konto_offentlig_adresse() . konto_base() . 'konto/' . $sok;
 }
 
+/** The note above the pay button on Stripe's page: it renews, how to stop it, withdrawal and terms. */
+function konto_betalingsmerknad(): string
+{
+    $base = konto_offentlig_adresse() . konto_base();
+    return 'Abonnementet fornyes til du sier det opp på Min konto. Du kan angre i 14 dager og får da pengene tilbake. '
+        . "Når du betaler, godtar du [vilkårene]({$base}vilkar/). Les mer om [angreretten]({$base}angrerett/).";
+}
+
 /**
  * A Checkout Session for a package, monthly or yearly. Refused while the
  * member already has a subscription that is not ended (they change it in
@@ -192,6 +201,7 @@ function konto_start_abonnement(array $m, mixed $plan, mixed $periode): string
         'cancel_url' => konto_kontoside('?abonnement=avbrutt'),
         'metadata' => $meta,
         'subscription_data' => ['metadata' => $meta],
+        'custom_text' => ['submit' => ['message' => konto_betalingsmerknad()]],
     ], 'dp-kjop-' . $m['id'] . '-' . bin2hex(random_bytes(8)));
     $url = (string) ($okt['url'] ?? '');
     if (!str_starts_with($url, 'https://')) throw new KontoFeil('Fikk ikke kontakt med betalingsløsningen. Prøv igjen om litt.', 502);
@@ -451,11 +461,12 @@ function konto_periodeslutt(array $m): ?string
     return konto_tid(strtotime($m['betalt_til']) - KONTO_FORNYELSE_TIMER * 3600);
 }
 
-/** Sends one message to the member; a failure is logged and never stops a payment from counting. */
-function konto_send_trygt(array $m, string $emne, string $tekst): void
+/** Sends one message to the member, with $etter below the signature; a failure is logged and never stops a payment from counting. */
+function konto_send_trygt(array $m, string $emne, string $tekst, string $etter = ''): void
 {
     try {
-        konto_send_epost($m['epost'], $emne, "Hei {$m['navn']},\n\n$tekst\n\nDu ser og endrer abonnementet under Min konto:\n" . konto_kontoside() . "\n\nHilsen Designporten\n");
+        konto_send_epost($m['epost'], $emne, "Hei {$m['navn']},\n\n$tekst\n\nDu ser og endrer abonnementet under Min konto:\n" . konto_kontoside()
+            . "\n\nHilsen Designporten\n" . ($etter !== '' ? "\n\n$etter\n" : ''));
     } catch (Throwable $e) {
         error_log('Designporten konto: e-post om abonnementet ble ikke sendt: ' . $e->getMessage());
     }
@@ -492,7 +503,12 @@ function konto_abonnement_epost(array $for, array $etter): ?string
             "Takk! Abonnementet ditt på $navn er i gang" . ($periode ? " med $periode betaling" : '') . '. '
             . 'Du har nå plass til ' . (konto_planer()[$etter['plan']]['prosjekter'] ?? '') . ' prosjekter på kontoen'
             . (in_array('csv', konto_planer()[$etter['plan']]['tjenester'] ?? [], true) ? ' og CSV-batch i Sign Forge' : '') . ".\n\n"
-            . 'Neste fornyelse er ' . konto_dato(konto_periodeslutt($etter)) . '. Du kan si opp når du vil, og beholder pakken ut perioden du har betalt for.');
+            . 'Neste fornyelse er ' . konto_dato(konto_periodeslutt($etter)) . '. Du kan si opp når du vil, og beholder pakken ut perioden du har betalt for.',
+            dp_kjop_vilkar([
+                'Du kan angre i 14 dager, regnet fra dagen etter at du kjøpte abonnementet. Du trenger ikke å si hvorfor.',
+                'Skriv til ' . DP_SELGER['epost'] . ' at du vil angre, eller bruk skjemaet nederst. Da avslutter vi abonnementet og '
+                    . 'betaler tilbake det du har betalt, senest 14 dager etter at vi fikk meldingen din.',
+            ], "Abonnementet $navn, kjøpt " . dp_kjop_dato(), false));
         konto_varsle_designporten($etter, 'nytt abonnement');
         return 'velkommen';
     }

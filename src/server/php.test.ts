@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { kontakt, virksomhet } from '@/lib/kontakt';
 import { opplasting } from '@/lib/skjema/levering';
 import { antallValg } from '@/components/showroom/skjema/tolk';
 import { startpunkter } from '@/components/showroom/startpunkter';
@@ -28,5 +29,18 @@ describe('PHP routes', () => {
     expect(felles).toContain(
       `const DP_ENDELSER = [${opplasting.tillatteEndelser.map((e) => `'${e}'`).join(', ')}];`,
     );
+  });
+
+  it('name the same seller in the order confirmation as on the site', () => {
+    const kjop = readFileSync('php/api/_kjop.php', 'utf8');
+    for (const [nokkel, verdi] of [
+      ['navn', virksomhet.navn],
+      ['orgnr', virksomhet.organisasjonsnummerVisning],
+      ['adresse', virksomhet.adresse],
+      ['poststed', virksomhet.poststed],
+      ['epost', kontakt.epost],
+    ]) {
+      expect(kjop).toContain(`'${nokkel}' => '${verdi}',`);
+    }
   });
 });

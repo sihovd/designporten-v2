@@ -84,6 +84,7 @@ for (const fil of [
   'api/bestilling/index.php',
   'api/kasse/index.php',
   'api/kasse/okt/index.php',
+  'api/_kjop.php',
   'api/stripe/_stripe.php',
   'api/stripe/webhook/index.php',
   'api/stripe/.htaccess',

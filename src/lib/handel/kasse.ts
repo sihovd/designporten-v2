@@ -53,7 +53,7 @@ export function lagKasse(b: Bestilling, finn: (id: string) => ProduktVisning | u
     }
     const ukjente = Object.keys(l.valg).filter((k) => !['farge', 'materiale', 'tekst'].includes(k));
     if (ukjente.length) return { ok: false, grunn: 'Handlekurven inneholder ukjente valg.' };
-    const tekst = (l.valg.tekst ?? '').trim();
+    const tekst = (l.valg.tekst ?? '').replace(/\s+/g, ' ').trim();
     if (tekst && (!p.egenTekst || tekst.length > p.egenTekst.maksTegn)) {
       return { ok: false, grunn: `Teksten for «${p.navn}» er for lang eller ikke tillatt.` };
     }
@@ -77,9 +77,59 @@ export interface Kassekunde {
   melding: string;
 }
 
+/** «2 × Nøkkelring med navn: », how a line starts in the session's metadata. */
+export function varelinjestart(antall: number, navn: string): string {
+  return `${antall} × ${navn}: `;
+}
+
+/**
+ * What to make, line by line, for the session's metadata (varer1, varer2 …).
+ * Stripe's line items only give the product's name back, so without this a
+ * paid order would not say which colour, material or text was chosen. Whole
+ * lines, at most 500 characters a value and 45 values: Stripe takes 50 keys.
+ */
+export function varerTilMetadata(linjer: Kasselinje[]): string[] {
+  const deler: string[] = [];
+  for (const l of linjer) {
+    const linje = (varelinjestart(l.antall, l.navn) + l.beskrivelse).slice(0, 500);
+    const siste = deler.at(-1);
+    if (siste !== undefined && siste.length + 1 + linje.length <= 500)
+      deler[deler.length - 1] += `\n${linje}`;
+    else deler.push(linje);
+  }
+  return deler.slice(0, 45);
+}
+
+/** The lines varerTilMetadata() put in a session. Empty for sessions made before 2026-12. */
+export function varerFraMetadata(meta: Record<string, string | undefined>): string[] {
+  const ut: string[] = [];
+  for (let i = 1; meta[`varer${i}`]; i++) ut.push(...meta[`varer${i}`]!.split('\n'));
+  return ut;
+}
+
+/** Each Stripe line's name with its choices, from the first unused line for the same number of the same product. */
+export function navnMedValg(linjer: { navn: string; antall: number }[], varer: string[]): string[] {
+  const igjen = [...varer];
+  return linjer.map((l) => {
+    const start = varelinjestart(l.antall, l.navn);
+    const i = igjen.findIndex((v) => v.startsWith(start));
+    if (i < 0) return l.navn;
+    return `${l.navn} (${igjen.splice(i, 1)[0]!.slice(start.length)})`;
+  });
+}
+
+/** The note above the pay button on Stripe's page: charged now, withdrawal and terms (docs/content/juridiske-sider.md). */
+export function betalingsmerknad(base: string): string {
+  return (
+    'Varene lages når du har bestilt, og derfor trekkes beløpet nå. Du kan angre i 14 dager etter at du fikk varen, ' +
+    'men ikke på varer med din egen tekst. ' +
+    `Når du betaler, godtar du [vilkårene](${base}/vilkar/). Les mer om [angreretten](${base}/angrerett/).`
+  );
+}
+
 /**
  * Parameters for POST https://api.stripe.com/v1/checkout/sessions
- * (application/x-www-form-urlencoded). Prices include VAT; Norwegian addresses only.
+ * (application/x-www-form-urlencoded). Norwegian addresses only.
  */
 export function stripeParametre(
   linjer: Kasselinje[],
@@ -102,6 +152,8 @@ export function stripeParametre(
   p.set('metadata[navn]', kunde.navn.slice(0, 500));
   if (kunde.telefon) p.set('metadata[telefon]', kunde.telefon.slice(0, 500));
   if (kunde.melding) p.set('metadata[melding]', kunde.melding.slice(0, 500));
+  varerTilMetadata(linjer).forEach((v, i) => p.set(`metadata[varer${i + 1}]`, v));
+  p.set('custom_text[submit][message]', betalingsmerknad(base));
   linjer.forEach((l, i) => {
     const k = `line_items[${i}]`;
     p.set(`${k}[quantity]`, String(l.antall));

@@ -149,6 +149,9 @@ describe('Skaper som Stripe-abonnement', hopp, () => {
     assert.equal(okt.subscription_data.metadata.periode, 'maned');
     assert.match(okt.success_url, /\/konto\/\?abonnement=ferdig&okt=\{CHECKOUT_SESSION_ID\}$/);
     assert.match(okt.cancel_url, /\/konto\/\?abonnement=avbrutt$/);
+    // it renews, withdrawal and terms: told above the pay button
+    assert.match(okt.custom_text.submit.message, /fornyes til du sier det opp/);
+    assert.match(okt.custom_text.submit.message, /\]\(http[^)]+\/vilkar\/\)/);
     // no card data and no free-form amount: a Stripe price at 59 kr/month incl. VAT
     const pris = t.priser[okt.line_items[0].price];
     assert.equal(pris.unit_amount, 5900);
@@ -214,6 +217,11 @@ describe('Skaper som Stripe-abonnement', hopp, () => {
     assert.equal(post.length, 1);
     assert.match(post[0].tekst, /månedlig betaling/);
     assert.match(post[0].tekst, /50 prosjekter/);
+    // the withdrawal information and form stand in the e-mail itself (php/api/_kjop.php)
+    assert.match(post[0].tekst, /Du kan angre i 14 dager/);
+    assert.match(post[0].tekst, /Angreskjema/);
+    assert.match(post[0].tekst, /Abonnementet Skaper, kjøpt \d+\. [a-z]+ \d{4}/);
+    assert.match(post[0].tekst, /org\.nr\. 835 792 552/);
 
     // then the webhook brings the same news: no second welcome
     const sub = abonnement();

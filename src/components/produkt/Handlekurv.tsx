@@ -236,7 +236,13 @@ export default function Handlekurv({ produkter: bygget }: Props) {
                 <div class="kurvlinje__tekst">
                   {p ? <a href={p.href}>{l.navn}</a> : <span>{l.navn}</span>}
                   <span class="kurvlinje__valg">{valgTekst(l, p)}</span>
-                  {p?.status === 'plassholder' && <span class="kurvlinje__status mono">Plassholder</span>}
+                  {p?.status === 'plassholder' && (
+                    <span class="kurvlinje__status mono">Ikke i salg ennå</span>
+                  )}
+                  {/* told before the purchase, as the law asks (docs/content/juridiske-sider.md) */}
+                  {p && l.valg.tekst?.trim() && (
+                    <span class="kurvlinje__merknad">Lages bare til deg, og kan ikke angres.</span>
+                  )}
                   {erDesign && <span class="kurvlinje__kilde mono">Laget i Skaperverksted</span>}
                   {!erDesign && !p && (
                     <span class="kurvlinje__feil">Finnes ikke lenger. Fjern varen for å sende.</span>
@@ -313,8 +319,9 @@ export default function Handlekurv({ produkter: bygget }: Props) {
         </dl>
         {kortMulig && (
           <p class="kurv__ingenbetaling">
-            <strong>Du betaler med kort hos Stripe.</strong> Der velger du frakt og skriver inn
-            leveringsadressen. Vi får beskjed så snart betalingen er gjennomført.
+            <strong>Du betaler med kort hos Stripe.</strong> Der velger du{' '}
+            <a href={nettsti('/frakt-og-levering/')}>frakt</a> og skriver inn leveringsadressen. Varene lages
+            når du har bestilt, og derfor trekkes beløpet med en gang.
           </p>
         )}
         {!kortMulig && kort?.aktiv && utenKort && (
@@ -391,6 +398,13 @@ export default function Handlekurv({ produkter: bygget }: Props) {
                 ? 'Gå til betaling'
                 : leverandor.sendeTekst}
           </button>
+          {kortMulig && (
+            <p class="kurv__hjelp">
+              Når du betaler, godtar du <a href={nettsti('/vilkar/')}>vilkårene</a>. Du har 14 dagers{' '}
+              <a href={nettsti('/angrerett/')}>angrerett</a>
+              {linjer.some((l) => l.valg.tekst?.trim()) ? ', men ikke på varer med din egen tekst' : ''}.
+            </p>
+          )}
           <p class="kurv__hjelp">
             {kortMulig
               ? 'Vi bruker opplysningene bare til å behandle bestillingen. '

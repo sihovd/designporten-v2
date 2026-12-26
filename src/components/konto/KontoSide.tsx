@@ -421,7 +421,7 @@ function Pakkeliste({ planer, kjop }: { planer: Record<string, Plan>; kjop: Kjop
             <span>
               <strong>{p.navn}</strong>
               <small>
-                Plass til {p.prosjekter} prosjekter på kontoen{csv}.{pris ? ` ${pris}, inkl. mva.` : ''}
+                Plass til {p.prosjekter} prosjekter på kontoen{csv}.{pris ? ` ${pris}.` : ''}
               </small>
               {pris && (!p.kanKjopes || !kjop.aktiv) && <small>Kan ikke kjøpes ennå.</small>}
             </span>
@@ -608,8 +608,7 @@ function Medlemskap({
             />
             <span>
               {PERIODE[p]}:{' '}
-              <strong>{p === 'maned' ? `${plan.pris?.maned} kr/mnd` : `${plan.pris?.ar} kr/år`}</strong> inkl.
-              mva
+              <strong>{p === 'maned' ? `${plan.pris?.maned} kr/mnd` : `${plan.pris?.ar} kr/år`}</strong>
             </span>
           </label>
         ))}
@@ -620,6 +619,11 @@ function Medlemskap({
       <button type="submit" class="konto__knapp" disabled={sender || !medlem.epostBekreftet}>
         {sender ? 'Går til betaling …' : `Kjøp ${navn}`}
       </button>
+      <p class="konto__dempet">
+        Abonnementet fornyes til du sier det opp. Du kan angre i 14 dager og får da pengene tilbake. Når du
+        kjøper, godtar du <a href={nettsti('/vilkar/#konto')}>vilkårene</a>. Les mer om{' '}
+        <a href={nettsti('/angrerett/')}>angreretten</a>.
+      </p>
       <p class="konto__dempet">
         Du betaler med kort hos Stripe, og kommer tilbake hit etterpå. Vi ser aldri kortnummeret ditt.
       </p>

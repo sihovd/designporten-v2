@@ -77,6 +77,10 @@ test('checkout prices come from the catalogue, never from the browser', async ({
   expect(sendt.shipping_options[0].shipping_rate_data.fixed_amount.amount).toBe('4500');
   expect(sendt.success_url).toContain('/designporten-test/handlekurv/betalt/?okt={CHECKOUT_SESSION_ID}');
   expect(sendt.shipping_address_collection.allowed_countries).toEqual(['NO']);
+  // the choices travel with the session, because Stripe's line items only give the name back
+  expect(sendt.metadata.varer1).toMatch(/^2 × Spiralvase: Farge: .+, Materiale: PLA$/);
+  expect(sendt.custom_text.submit.message).toContain('/designporten-test/vilkar/');
+  expect(sendt.custom_text.submit.message).toContain('/designporten-test/angrerett/');
 });
 
 test('unsellable carts, bad fields and a failing Stripe are refused', async ({ request }) => {
@@ -117,7 +121,7 @@ test('the thank-you check asks Stripe, not the URL', async ({ request }) => {
 });
 
 test('webhook: only a valid signature delivers a paid order, and only once', async ({ request }) => {
-  const hendelse = (id: string, extra: object = {}) =>
+  const hendelse = (id: string, extra: object = {}, okt: object = {}) =>
     JSON.stringify({
       type: 'checkout.session.completed',
       livemode: false,
@@ -135,7 +139,12 @@ test('webhook: only a valid signature delivers a paid order, and only once', asy
             },
           },
           shipping_cost: { amount_total: 4500 },
-          metadata: { navn: 'Lokal Test', melding: 'Kun lokal test' },
+          metadata: {
+            navn: 'Lokal Test',
+            melding: 'Kun lokal test',
+            varer1: '1 × Spiralvase: Farge: Sand, Materiale: PLA Matt',
+          },
+          ...okt,
         },
       },
       ...extra,
@@ -172,6 +181,8 @@ test('webhook: only a valid signature delivers a paid order, and only once', asy
   expect(nyeste.tekst).toContain('Betalt ordre DP-20261109-TEST1 fra Lokal Test');
   expect(nyeste.tekst).toContain('Testveien 1');
   expect(nyeste.tekst).toContain('TESTMODUS');
+  // what to make, not only the product's name
+  expect(nyeste.tekst).toContain('1 × Spiralvase (Farge: Sand, Materiale: PLA Matt) – 123');
 
   // With the CMS, the order is saved for Studio first: e-mail down still answers 200
   // (Studio shows it as not notified), and a retry neither saves nor e-mails it twice.
@@ -198,8 +209,33 @@ test('webhook: only a valid signature delivers a paid order, and only once', asy
   const kunde = JSON.parse(await readFile('var/php-mail/kunde-DP-20261109-TEST1.json', 'utf8'));
   expect(kunde.tekst).toContain('Til: local@example.invalid');
   expect(kunde.tekst).toContain('Takk for bestillingen – ordre DP-20261109-TEST1');
+  expect(kunde.tekst).toContain('1 × Spiralvase (Farge: Sand, Materiale: PLA Matt) – 123');
   expect(kunde.tekst).toContain('Totalt betalt: 291');
   expect(kunde.tekst).toContain('TESTMODUS');
+  // not registered for VAT, so nothing may say that VAT is included
+  expect(kunde.tekst).not.toMatch(/mva/i);
+  // the information and the form the law wants in the e-mail itself
+  expect(kunde.tekst).toContain('org.nr. 835 792 552');
+  expect(kunde.tekst).toContain('Du kan angre i 14 dager');
+  expect(kunde.tekst).toContain('ønsker å gå fra min/vår avtale');
+  expect(kunde.tekst).toContain('Ordrenummer: DP-20261109-TEST1');
+  expect(kunde.tekst).toContain('https://designporten.no/vilkar/');
+
+  // goods with the customer's own text: no withdrawal, and the delivery they chose has its name
+  const navnet = hendelse(
+    'cs_test_egentekst12345',
+    {},
+    {
+      client_reference_id: 'DP-20261109-TEST2',
+      metadata: { navn: 'Lokal Test', varer1: '1 × Spiralvase: Farge: Sand, Materiale: PLA, Tekst: «Kari»' },
+    },
+  );
+  expect((await send(navnet, signer(navnet), { 'X-DP-Test-Katalog': 'pris' })).status()).toBe(200);
+  const egen = JSON.parse(await readFile('var/php-mail/kunde-DP-20261109-TEST2.json', 'utf8'));
+  expect(egen.tekst).toContain('Tekst: «Kari»');
+  expect(egen.tekst).toContain('Derfor kan du ikke angre på kjøpet');
+  expect(egen.tekst).not.toContain('ønsker å gå fra min/vår avtale');
+  expect(egen.tekst).toContain('Levering: Testfrakt, 2–4 virkedager – 45');
 
   // other events are acknowledged and ignored
   const annen = JSON.stringify({ type: 'payment_intent.created', data: { object: { id: 'pi_1' } } });

@@ -5,6 +5,7 @@
  * Orders, refunds and disputes are handled in the Stripe dashboard.
  */
 import type { APIRoute } from 'astro';
+import { navnMedValg, varerFraMetadata } from '@/lib/handel/kasse';
 import { formaterKroner } from '@/lib/handel/kurv';
 import { lever } from '@/lib/skjema/levering';
 import { env, sjekkSignatur, stripe } from '@/server/stripe';
@@ -52,12 +53,16 @@ async function meldOrdre(okt: Okt): Promise<boolean> {
     'GET',
     `/checkout/sessions/${okt.id}/line_items?limit=100`,
   );
-  const varer =
-    linjer.ok && Array.isArray(linjer.data.data)
-      ? linjer.data.data.map(
-          (l) => `${l.quantity ?? 1} × ${l.description ?? 'Vare'}  ${formaterKroner(l.amount_total)}`,
-        )
-      : ['(Varelinjene kunne ikke hentes. Se ordren i Stripe-dashbordet.)'];
+  // Stripe only gives the product's name back; colour, material and text are in the metadata
+  const bestilt = varerFraMetadata(okt.metadata);
+  const kjopt = linjer.ok && Array.isArray(linjer.data.data) ? linjer.data.data : null;
+  const navn = navnMedValg(
+    (kjopt ?? []).map((l) => ({ navn: l.description ?? 'Vare', antall: l.quantity ?? 1 })),
+    bestilt,
+  );
+  const varer = kjopt
+    ? kjopt.map((l, i) => `${l.quantity ?? 1} × ${navn[i]} – ${formaterKroner(l.amount_total)}`)
+    : [...bestilt, '(Varelinjene kunne ikke hentes. Se ordren i Stripe-dashbordet.)'];
   const kunde = okt.customer_details ?? {};
   const resultat = await lever({
     type: 'bestilling',
